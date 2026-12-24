@@ -8,7 +8,8 @@ import { useStore } from '../store/store.jsx'
 import { finalPrice, money, rules, today } from '../lib/utils.js'
 import { PAYMENT_METHODS } from '../data/seed.js'
 import Bag from '../components/Bag.jsx'
-import { useCatalog } from '../components/ProductCard.jsx'
+import { toProduct } from '../features/catalog/catalogSlice.js'
+import { useApi, useSettled } from '../lib/useApi.js'
 import ProductImage from '../components/ProductImage.jsx'
 
 const nav = [['New in', '/shop?sort=newest'], ['Women', '/shop?gender=Women'], ['Men', '/shop?gender=Men'], ['Kids', '/shop?gender=Kids'], ['Shoes', '/category/Shoes'], ['Bags', '/category/Bags'], ['Accessories', '/category/Accessories'], ['Sale', '/shop?sale=1']]
@@ -21,22 +22,24 @@ function Search({ onDone }) {
   const [q, setQ] = useState(current)
   const [open, setOpen] = useState(false)
   const go = useNavigate()
-  const catalog = useCatalog()
   useEffect(() => setQ(current), [current])
   const text = q.trim().toLowerCase()
-  const found = text.length > 1 ? catalog.filter((p) => `${p.name} ${p.brand} ${p.sub}`.toLowerCase().includes(text)) : []
+  const term = useSettled(text)
+  const results = useApi(open && term.length > 1 ? '/products' : null, { q: term.slice(0, 100), limit: 5 })
+  const found = (results.data || []).map(toProduct)
+  const waiting = results.loading || term !== text
   const leave = (to) => { setOpen(false); document.activeElement?.blur(); go(to); onDone?.() }
   return (
     <form role="search" className="relative w-full" onSubmit={(e) => { e.preventDefault(); leave(text ? `/shop?q=${encodeURIComponent(q.trim())}` : '/shop') }}
       onFocus={() => setOpen(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
       {open && text.length > 1 && (
         <div className="absolute inset-x-0 top-full z-40 mt-2 overflow-hidden rounded-2xl border border-ink/10 bg-white text-sm shadow-xl">
-          {found.slice(0, 5).map((p) => (
-            <button type="button" key={p.id} onClick={() => leave(`/product/${p.id}`)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-mist focus-visible:bg-mist">
+          {found.map((p) => (
+            <button type="button" key={p.id} onClick={() => leave(`/product/${p.slug}`)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-mist focus-visible:bg-mist">
               <span className="w-10 shrink-0 rounded-lg bg-mist p-1"><ProductImage product={p} /></span><span className="flex-1">{p.name}</span><span>{money(finalPrice(p))}</span>
             </button>
           ))}
-          {found.length ? <button className="w-full border-t border-ink/10 px-3 py-3 text-left font-medium hover:bg-mist">See all results</button> : <p className="p-3">Nothing matches “{q.trim()}”. Try a shorter word.</p>}
+          {found.length ? <button className="w-full border-t border-ink/10 px-3 py-3 text-left font-medium hover:bg-mist">See all results</button> : <p className="p-3" role="status">{waiting ? 'Searching…' : results.error ? results.error.message : <>Nothing matches “{q.trim()}”. Try a shorter word.</>}</p>}
         </div>
       )}
       <FiSearch className="pointer-events-none absolute top-3 left-3 text-ink/60" />

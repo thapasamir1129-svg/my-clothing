@@ -9,6 +9,7 @@ async function start() {
   console.log('Database connected.')
 
   const app = createApp({
+    requestsPerMinute: env.REQUESTS_PER_MINUTE,
     clientOrigins: env.CLIENT_ORIGINS,
     trustProxy: env.TRUST_PROXY,
     log: env.NODE_ENV === 'development',

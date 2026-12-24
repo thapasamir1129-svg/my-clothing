@@ -1,15 +1,11 @@
-import mongoose from 'mongoose'
 import { AuditLog } from '../models/AuditLog.js'
 import { Category } from '../models/Category.js'
 import { Product } from '../models/Product.js'
-import { Seller } from '../models/Seller.js'
 import { ApiError } from '../utils/ApiError.js'
 import { imageFromId } from './upload.service.js'
 
-const { trusted } = mongoose // marks query operators written here, not sent by a user, as safe
-const PARTS = [['seller'], ['category', 'name slug'], ['subcategory', 'name slug']].map(([path, select]) => ({ path, select }))
+export const PARTS = [['seller'], ['category', 'name slug'], ['subcategory', 'name slug']].map(([path, select]) => ({ path, select }))
 const missing = () => new ApiError(404, 'NOT_FOUND', 'That product was not found.')
-const SORTS = { popular: { views: -1 }, newest: { createdAt: -1 }, best: { sold: -1 }, low: { finalPrice: 1 }, high: { finalPrice: -1 } }
 
 export function toProduct(p) {
   const place = (c) => c && { id: c.id, name: c.name, slug: c.slug }
@@ -25,39 +21,20 @@ export function toProduct(p) {
   }
 }
 
-async function page(filter, { sort = 'newest', page, limit }) {
+async function page(filter, { page, limit }) {
   const [items, total] = await Promise.all([
-    Product.find(filter).sort({ ...SORTS[sort], _id: -1 }).skip((page - 1) * limit).limit(limit).populate(PARTS),
+    Product.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).populate(PARTS),
     Product.countDocuments(filter),
   ])
   return { data: items.map(toProduct), page, totalPages: Math.max(1, Math.ceil(total / limit)), total }
 }
 
-const openShops = () => Seller.distinct('_id', { status: 'approved', suspended: false })
-
-export async function searchProducts(query) {
-  const { q, category, sub, brand, size, color, gender, min, max, sale, inStock } = query
-  const filter = { hidden: false, seller: trusted({ $in: await openShops() }) }
-  const idsOf = async (slug, extra) => trusted({ $in: await Category.distinct('_id', { slug, ...extra }) })
-  if (q) filter.$text = trusted({ $search: q })
-  if (category) filter.category = await idsOf(category, { parent: null })
-  if (sub) filter.subcategory = await idsOf(sub, { parent: trusted({ $ne: null }) })
-  if (brand) filter.brand = trusted({ $in: brand })
-  if (gender) filter.gender = trusted({ $in: gender === 'Kids' ? ['Kids'] : [gender, 'Unisex'] })
-  if (min != null || max != null) filter.finalPrice = trusted({ ...(min != null && { $gte: min }), ...(max != null && { $lte: max }) })
-  if (sale) filter.discountPrice = trusted({ $ne: null })
-  if (inStock) filter.stock = trusted({ $gt: 0 })
-  // Size and colour must match on the same variant, and that variant must be in stock if asked.
-  if (size || color) {
-    filter.variants = trusted({ $elemMatch: { ...(size && { size: { $in: size } }), ...(color && { color: { $in: color } }), ...(inStock && { stock: { $gt: 0 } }) } })
-  }
-  return page(filter, query)
-}
-
-export async function getListedProduct(slug) {
-  const product = await Product.findOne({ slug, hidden: false }).populate(PARTS)
+// Finds a product by its address or its ID, and counts the view.
+export async function getListedProduct(key) {
+  const product = await Product.findOne({ ...(/^[0-9a-f]{24}$/i.test(key) ? { _id: key } : { slug: key }), hidden: false }).populate(PARTS)
   const view = product && toProduct(product)
   if (!view?.listed) throw missing()
+  await Product.updateOne({ _id: product._id }, { $inc: { views: 1 } }, { timestamps: false })
   return view
 }
 

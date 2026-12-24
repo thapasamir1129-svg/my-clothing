@@ -25,6 +25,8 @@ export async function resubmitShop(shop, details) {
 
 export const listShops = () => Seller.find().sort({ createdAt: -1, _id: -1 }).populate('user')
 
+export const listOpenShops = () => Seller.find({ status: 'approved', suspended: false }).sort({ shopName: 1 })
+
 export async function reviewShop(adminId, id, { status, note }) {
   const shop = await Seller.findByIdAndUpdate(id, { status, note: status === 'rejected' ? note : '' }, { returnDocument: 'after' }).populate('user')
   if (!shop) throw new ApiError(404, 'NOT_FOUND', 'That shop was not found.')

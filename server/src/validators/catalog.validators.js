@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { slugify } from '../utils/slugify.js'
 import { COLORS, GENDERS, SHOP_TYPES, SIZES } from '../config/catalog.js'
 
 const text = (max) => z.string('This field is required.').trim().min(1, 'This field is required.').max(max, `Use ${max} characters or fewer.`)
@@ -13,12 +14,15 @@ export const slugParams = z.object({ slug: z.string().max(100) })
 export const pageQuery = z.object({ page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(20) })
 
 const list = z.string().max(300).transform((s) => s.split(',').map((x) => x.trim()).filter(Boolean)).optional()
+const slugs = list.transform((all) => all?.map(slugify)) // names work as well as slugs
 const price = z.coerce.number().int().min(0).optional()
 const yes = z.literal('1').optional()
 export const productQuery = pageQuery.extend({
-  q: z.string().trim().max(100).optional(), category: z.string().max(100).optional(), sub: z.string().max(100).optional(),
+  q: z.string().trim().max(100).optional(), section: z.string().max(100).transform(slugify).optional(), shop: z.string().max(100).optional(),
+  ids: z.string().max(2500).transform((s) => s.split(',').filter(Boolean)).pipe(z.array(id).max(100)).optional(),
+  category: slugs, sub: slugs,
   brand: list, size: list, color: list, gender: z.enum(['Men', 'Women', 'Kids']).optional(),
-  min: price, max: price, sale: yes, inStock: yes, sort: z.enum(['popular', 'newest', 'best', 'low', 'high']).default('popular'),
+  min: price, max: price, sale: yes, inStock: yes, sort: z.enum(['popular', 'newest', 'best', 'low', 'high', 'deal']).default('popular'),
 })
 
 export const productBody = z.object({

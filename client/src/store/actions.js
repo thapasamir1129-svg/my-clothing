@@ -8,67 +8,34 @@ export const myShop = (d) => (d.session && d.sellers.find((s) => s.userId === d.
 const fail = (message) => { throw new Error(message) }
 export const notify = (d, to, text) => d.notifications.unshift({ id: uid('n'), to, text, date: today(), read: false })
 
-// Links the signed-in account to its demo data (orders, wishlist, addresses), matched by email.
+// Links the signed-in account to its demo data (orders, returns, notifications), matched by email.
 export function syncAccount(d, account) {
   if (!account) { d.session = null; return }
   let user = d.users.find((u) => u.email === account.email)
-  if (!user) d.users.push(user = { id: account.id, email: account.email, addresses: [], wishlist: [], active: true })
+  if (!user) d.users.push(user = { id: account.id, email: account.email, active: true })
   Object.assign(user, { name: account.name, phone: account.phone, role: account.role })
   d.session = user.id
 }
 
-// Copies the server's catalogue into the demo data, which the bag and checkout still use.
+// Copies the server's catalogue into the demo data, which the dashboards still use.
 export function syncCatalog(d, { categories, products, sellers }) {
-  const soldOut = new Set(d.products.filter((p) => !p.stock).map((p) => p.id))
   Object.assign(d, { categories, products, sellers: sellers.map(({ mine, owner, ...s }) => ({ ...s, owner, userId: mine ? d.session : undefined })) })
-  const back = new Set(products.filter((p) => p.stock && soldOut.has(p.id)).map((p) => p.id))
-  d.waitlist.filter((w) => back.has(w.productId)).forEach((w) => notify(d, w.userId, `${products.find((p) => p.id === w.productId).name} is back in stock.`))
-  d.waitlist = d.waitlist.filter((w) => !back.has(w.productId))
 }
 
-export function toggleWish(d, productId) {
-  const user = me(d)
-  if (user?.role !== 'customer') fail('Log in as a customer to use the wishlist.')
-  const has = user.wishlist.includes(productId)
-  user.wishlist = has ? user.wishlist.filter((x) => x !== productId) : [...user.wishlist, productId]
-  return !has
+// Tells people about products they were waiting for. The server takes this over with notifications in Phase 9.
+export function backInStock(d, products) {
+  for (const p of products) {
+    d.waitlist.filter((w) => w.productId === p.id && w.userId === d.session).forEach((w) => notify(d, w.userId, `${p.name} is back in stock.`))
+    d.waitlist = d.waitlist.filter((w) => w.productId !== p.id || w.userId !== d.session)
+  }
 }
-
-const sameLine = (a, b) => a.productId === b.productId && a.size === b.size && a.color === b.color
 
 // Stock belongs to one colour and size.
 export const variantOf = (product, color, size) => product.variants.find((v) => v.color === color && v.size === size)
 export const stockOf = (product, color, size) => variantOf(product, color, size)?.stock || 0
-function moveStock(d, item, change) {
-  const p = d.products.find((x) => x.id === item.productId)
-  const v = p && variantOf(p, item.color, item.size)
-  if (!v) return
-  v.stock += change; p.stock += change; p.sold = Math.max(0, p.sold - change)
-}
 
-export function addToCart(d, productId, size, color, qty = 1) {
-  const p = d.products.find((x) => x.id === productId)
-  if (!p?.listed) fail('This product is no longer available.')
-  const line = { productId, size, color, qty }
-  const found = d.cart.find((l) => sameLine(l, line))
-  const stock = stockOf(p, color, size)
-  if ((found?.qty || 0) + qty > stock) fail(stock ? `Only ${stock} in stock in this colour and size.` : 'This colour and size is sold out.')
-  if (found) found.qty += qty
-  else d.cart.push(line)
-}
-
-export function setQty(d, line, qty) {
-  const found = d.cart.find((l) => sameLine(l, line))
-  if (!found) return
-  if (qty < 1) { d.cart = d.cart.filter((l) => l !== found); return }
-  const p = d.products.find((x) => x.id === line.productId)
-  const stock = p ? stockOf(p, line.color, line.size) : 0
-  if (qty > found.qty && qty > stock) fail(`Only ${stock} in stock.`)
-  found.qty = qty
-}
-
-export const cartLines = (d) =>
-  d.cart.map((l) => ({ ...l, product: d.products.find((p) => p.id === l.productId && p.listed) })).filter((l) => l.product)
+// The bag itself is in features/shopping. The store copies it here for the demo checkout.
+export const cartLines = (d) => d.cart.filter((l) => l.product?.listed)
 
 export function quote(d, code = '', district = 'Kathmandu') {
   const lines = cartLines(d)
@@ -118,7 +85,6 @@ export function placeOrder(d, { address, method, code }) {
       payment: { method, status: method === 'Cash on Delivery' ? 'Pay on delivery' : 'Awaiting payment', ref: '' },
       address, history: [{ status: 'Pending', date: today() }],
     })
-    for (const l of lines) moveStock(d, l, -l.qty)
     notify(d, sellerId, `New order ${id}.`)
     return id
   })
@@ -158,7 +124,6 @@ export function setOrderStatus(d, orderId, status) {
   o.history.push({ status, date: today() })
   if (status === 'Delivered' && o.payment.method === 'Cash on Delivery') o.payment.status = 'Paid'
   if (status === 'Rejected' || status === 'Cancelled') {
-    o.items.forEach((i) => moveStock(d, i, i.qty))
     if (['Paid', 'Awaiting verification'].includes(o.payment.status)) {
       d.refunds.unshift({ id: uid('rf'), orderId: o.id, userId: o.customerId, type: 'Refund', reason: `Order ${status.toLowerCase()}`, amount: o.total, status: 'Requested', date: today() })
     } else o.payment.status = 'Cancelled'

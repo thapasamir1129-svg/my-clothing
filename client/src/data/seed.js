@@ -16,14 +16,13 @@ const shopId = (n) => fixedId('5e11e2', n)
 const productId = (n) => fixedId('ca7a10', n)
 
 const person = (id, role, name, email, extra = {}) => ({
-  id, role, name, email, phone: '9800000000', addresses: [], wishlist: [], active: true, ...extra,
+  id, role, name, email, phone: '9800000000', active: true, ...extra,
 })
 
 export function makeSeed() {
   const users = [
     person('u-admin', 'admin', 'Marketplace Admin', 'admin@myclothing.test'),
     person('u-cust', 'customer', 'Sita Sharma', 'customer@myclothing.test', {
-      addresses: [{ id: 'a-1', name: 'Sita Sharma', phone: '9800000000', line: 'Baneshwor, Ward 10', city: 'Kathmandu', district: 'Kathmandu' }],
     }),
     person('u-cust2', 'customer', 'Ramesh Thapa', 'ramesh@myclothing.test'),
     person('u-s1', 'seller', 'Anil Shrestha', 'seller@myclothing.test'),

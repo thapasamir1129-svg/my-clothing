@@ -5,7 +5,10 @@ import { catalogStale, loadCatalog } from '../features/catalog/catalogSlice.js'
 import { bagToggled, showToast } from '../features/ui/uiSlice.js'
 import { makeSeed, migrate } from '../data/seed.js'
 import { Dialog } from '../components/Dialog.jsx'
-import { me, myShop, syncAccount, syncCatalog } from './actions.js'
+import { api } from '../api/client.js'
+import { adoptOldBag } from '../features/shopping/browserBag.js'
+import { loadShopping, ownerOf } from '../features/shopping/shoppingSlice.js'
+import { backInStock, me, myShop, syncAccount, syncCatalog } from './actions.js'
 
 // TEMPORARY: the browser-only demo database. Each phase moves part of it to the API, and it is deleted in Phase 9.
 const KEY = 'my-clothing-db-v1'
@@ -14,7 +17,9 @@ export const useStore = () => useContext(Context)
 
 function load() {
   try {
-    return migrate(JSON.parse(localStorage.getItem(KEY)))
+    const saved = migrate(JSON.parse(localStorage.getItem(KEY)))
+    if (saved.cart.some((l) => !l.product)) { adoptOldBag(saved.cart); saved.cart = [] }
+    return saved
   } catch {
     return makeSeed()
   }
@@ -69,6 +74,20 @@ export function StoreProvider({ children }) {
   useEffect(() => { if (ready) { dispatch(catalogStale()); dispatch(loadCatalog()) } }, [ready, account?.id, dispatch])
   useLayoutEffect(() => { if (catalog.data) run((d) => syncCatalog(d, catalog.data)) }, [catalog.data, run])
 
+  // Load the bag, wishlist and addresses, and copy the bag to the demo checkout.
+  const shopping = useSelector((s) => s.shopping)
+  const owner = useSelector(ownerOf)
+  const bagReady = ready && shopping.owner === owner
+  const loadBag = useCallback(() => dispatch(loadShopping()).catch((e) => toast(e.message, true)), [dispatch, toast])
+  useEffect(() => { if (ready) loadBag() }, [ready, owner, loadBag])
+  useLayoutEffect(() => { if (bagReady) run((d) => { d.cart = shopping.lines }) }, [bagReady, shopping.lines, run])
+
+  // Is anything this customer waited for back in stock?
+  useEffect(() => {
+    const ids = account ? ref.current.waitlist.filter((w) => w.userId === ref.current.session).map((w) => w.productId) : []
+    if (ids.length) api.get('/products', { params: { ids: ids.join(), limit: 100, inStock: 1 } }).then(({ data }) => data.length && run((d) => backInStock(d, data)), () => {})
+  }, [account?.id, run])
+
   // Runs a server request. Shows its error in the form and as a message, and returns false if it failed.
   const attempt = useCallback(async (request, success, form) => {
     try {
@@ -85,17 +104,17 @@ export function StoreProvider({ children }) {
 
   // Who you are always comes from the server, never from browser storage.
   const demoUser = me(db)
-  const user = account && demoUser?.email === account.email ? { ...demoUser, ...account, id: demoUser.id } : null
+  const user = account && demoUser?.email === account.email ? { ...demoUser, ...account, id: demoUser.id, wishlist: shopping.wishlist, addresses: shopping.addresses } : null
   // True once the server has answered and the demo data is on the same account.
   const accountReady = ready && (account ? !!user : !demoUser)
 
-  const reset = () => run((d) => { Object.assign(d, makeSeed()) }, 'Demo data restored.')
+  const reset = () => run((d) => { const { cart, categories, products, sellers } = d; Object.assign(d, makeSeed(), { cart, categories, products, sellers }) }, 'Demo data restored.')
   const confirm = (message, onYes) => setDialog({ message, onYes })
 
-  const catalogStatus = db.products.length ? 'ready' : catalog.status
+  const catalogStatus = db.categories.length ? 'ready' : catalog.status
 
   return (
-    <Context.Provider value={{ db, run, toast, confirm, reset, bagOpen, setBagOpen, user, accountReady, catalogStatus, shop: user && myShop(db), attempt, logOut }}>
+    <Context.Provider value={{ db, run, toast, confirm, reset, bagOpen, setBagOpen, user, accountReady, catalogStatus, bag: { ready: bagReady, error: shopping.error && { message: shopping.error }, retry: loadBag }, shop: user && myShop(db), attempt, logOut }}>
       {children}
       <div ref={toastBox} popover="manual" className="toasts" role="status">
         {toasts.map((t) => (

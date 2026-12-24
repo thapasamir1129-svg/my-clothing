@@ -1,8 +1,8 @@
 import { createSlice } from '@reduxjs/toolkit'
 import { api } from '../../api/client.js'
 
-// TEMPORARY SHAPE: loads the whole catalogue at once, because cart and checkout still run in the browser.
-// Phase 6 switches the shop pages to the server's search and pages.
+// Categories and shops for everyone, plus the product lists used by the seller and admin dashboards.
+// Shop pages ask the server for just the products they show (lib/useApi.js).
 const catalogSlice = createSlice({
   name: 'catalog',
   initialState: { status: 'loading', data: null },
@@ -21,7 +21,7 @@ const day = (iso) => iso.slice(0, 10)
 
 // Server shapes to the ones the pages use.
 export const toProduct = (p) => ({
-  id: p.id, slug: p.slug, sellerId: p.seller.id, name: p.name, brand: p.brand, description: p.description, gender: p.gender, sku: p.sku,
+  id: p.id, slug: p.slug, sellerId: p.seller.id, seller: p.seller, name: p.name, brand: p.brand, description: p.description, gender: p.gender, sku: p.sku,
   category: p.category?.name || 'Removed', sub: p.subcategory?.name || 'Removed', categoryId: p.category?.id, subId: p.subcategory?.id,
   price: rupees(p.price), discountPrice: p.discountPrice ? rupees(p.discountPrice) : 0,
   stock: p.stock, variants: p.variants, colors: [...new Set(p.variants.map((v) => v.color))], sizes: [...new Set(p.variants.map((v) => v.size))],
@@ -42,26 +42,25 @@ async function allPages(path) {
 }
 
 let latest = 0
-// Sellers also get their own hidden products, and admins get everything.
 export const loadCatalog = () => async (dispatch, getState) => {
   const request = ++latest
   const role = getState().auth.user?.role
   try {
-    const [categories, products, own, shop, shops] = await Promise.all([
+    const [categories, shops, products, mine, all] = await Promise.all([
       api.get('/categories'),
-      allPages(role === 'admin' ? '/admin/products' : '/products'),
-      role === 'seller' ? allPages('/seller/products').catch((e) => { if (e.status === 403) return []; throw e }) : [], // 403: not approved yet
+      api.get('/shops'),
+      role === 'admin' ? allPages('/admin/products')
+        : role === 'seller' ? allPages('/seller/products').catch((e) => { if (e.status === 403) return []; throw e }) : [], // 403: not approved yet
       role === 'seller' ? api.get('/seller/shop') : null,
       role === 'admin' ? api.get('/admin/sellers') : null,
     ])
     if (request !== latest) return // a newer load has started
-    const everything = new Map([...products, ...own].map((p) => [p.id, p]))
-    const sellers = new Map([...everything.values()].map((p) => [p.seller.id, toShop(p.seller)]))
-    if (shop?.data) sellers.set(shop.data.id, { ...toShop(shop.data), mine: true })
-    for (const s of shops?.data || []) sellers.set(s.id, toShop(s))
+    const sellers = new Map(shops.data.map((s) => [s.id, toShop(s)]))
+    if (mine?.data) sellers.set(mine.data.id, { ...toShop(mine.data), mine: true })
+    for (const s of all?.data || []) sellers.set(s.id, toShop(s))
     dispatch(catalogLoaded({
       categories: categories.data.map((c) => ({ id: c.id, name: c.name, subs: c.subs.map((s) => s.name), subIds: Object.fromEntries(c.subs.map((s) => [s.name, s.id])) })),
-      products: [...everything.values()].map(toProduct),
+      products: products.map(toProduct),
       sellers: [...sellers.values()],
     }))
   } catch {

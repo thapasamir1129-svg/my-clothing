@@ -36,7 +36,6 @@ const productSchema = new mongoose.Schema({
   views: { type: Number, default: 0 },
 }, { timestamps: true, optimisticConcurrency: true })
 
-productSchema.index({ name: 'text', brand: 'text', description: 'text' }, { weights: { name: 5, brand: 3, description: 1 } })
 productSchema.index({ category: 1, hidden: 1, finalPrice: 1 })
 productSchema.index({ seller: 1, createdAt: -1 })
 productSchema.index({ 'variants.sku': 1 }, { unique: true })

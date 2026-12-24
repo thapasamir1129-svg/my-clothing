@@ -59,6 +59,13 @@
 - PAN certificates are not collected yet. They need private file storage.
 - Photos go straight from the browser to Cloudinary, using a signature that only allows the seller's own folder.
 
+## Shopping
+- The server searches, filters, counts, sorts and pages. A search word matches the start of a word in a product, brand, colour, category or shop name.
+- Size, colour and "in stock" must be true of the same variant. Sold-out products always come last.
+- Bags hold only product, variant and quantity. Prices and stock are read again every time.
+- A guest's bag joins the account at login. The larger quantity wins, so sending it twice does no harm.
+- The star rating filter returns when reviews move to the server.
+
 ## Multi-vendor order flow
 1. The client sends variant IDs, quantities, address, coupon code and payment method. It never sends prices.
 2. The server reloads prices, checks stock and calculates every total.
@@ -78,7 +85,7 @@
 
 ## API plan (`/api/v1`)
 - **Auth:** `POST /auth/register, /login, /refresh, /logout, /forgot-password, /reset-password`; `GET /auth/me`
-- **Catalog:** `GET /products, /products/:slug, /products/:slug/related, /categories, /shops/:slug`
+- **Catalog:** `GET /products, /products/:slug, /products/:slug/related, /products/filters, /categories, /shops, /home`
 - **Customer:** `/cart`, `/wishlist`, `/addresses`, `/reviews`, `/notifications`, `/returns`, `/complaints`
 - **Checkout:** `POST /checkout/quote`, `POST /orders`, `GET /orders`, `GET /orders/:number`, `POST /orders/track`
 - **Payments:** `POST /payments/:orderId/start`, `GET /payments/esewa/return`, `GET /payments/khalti/return`

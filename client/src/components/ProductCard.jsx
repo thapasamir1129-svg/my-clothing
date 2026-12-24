@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FiColumns, FiHeart, FiShoppingBag } from 'react-icons/fi'
+import { useDispatch } from 'react-redux'
+import { addToBag, setWish } from '../features/shopping/shoppingSlice.js'
 import { useStore } from '../store/store.jsx'
 import * as act from '../store/actions.js'
 import { average, finalPrice, money, offPct } from '../lib/utils.js'
@@ -47,25 +49,31 @@ export function Options({ product, size, setSize, color, setColor, error, childr
 
 // Choosing options and adding to the bag. The size is never guessed, unless there is only one.
 export function useBuy(product) {
-  const { run, setBagOpen } = useStore()
+  const { attempt, setBagOpen } = useStore()
+  const dispatch = useDispatch()
+  const [busy, setBusy] = useState(false)
   const [size, setSize] = useState(product.sizes.length === 1 ? product.sizes[0] : '')
   const [color, setColor] = useState(product.colors[0])
   const [error, setError] = useState('')
-  const add = (qty = 1, open = true) => {
+  const add = async (qty = 1, open = true) => {
     if (!size) { setError('Choose a size first.'); return false }
-    if (!run((d) => act.addToCart(d, product.id, size, color, qty))) return false
-    if (open) setBagOpen(true)
-    return true
+    setBusy(true)
+    const added = await attempt(() => dispatch(addToBag(product, act.variantOf(product, color, size).id, qty)))
+    setBusy(false)
+    if (added && open) setBagOpen(true)
+    return added
   }
   // Changing colour clears a size that colour does not have.
   const pickColor = (c) => { setColor(c); if (size && product.sizes.length > 1 && !act.stockOf(product, c, size)) setSize('') }
-  return { size, color, error, stock: size ? act.stockOf(product, color, size) : product.stock, setColor: pickColor, setSize: (s) => { setSize(s); setError('') }, add }
+  return { size, color, error, stock: size ? act.stockOf(product, color, size) : product.stock, setColor: pickColor, setSize: (s) => { setSize(s); setError('') }, add, busy }
 }
 
 export function useWish(product) {
-  const { user, run } = useStore()
+  const { user, toast, attempt } = useStore()
+  const dispatch = useDispatch()
   const wished = !!user?.wishlist.includes(product.id)
-  const toggle = () => run((d) => act.toggleWish(d, product.id), wished ? 'Removed from wishlist.' : 'Saved to wishlist.')
+  const toggle = () => (user?.role !== 'customer' ? toast('Log in as a customer to use the wishlist.', true)
+    : attempt(() => dispatch(setWish(product.id, !wished)), wished ? 'Removed from wishlist.' : 'Saved to wishlist.'))
   return [wished, toggle]
 }
 
@@ -91,8 +99,8 @@ function QuickView({ product, onClose }) {
           <p className="mt-2 text-sm text-ink/70">{product.description}</p>
           <Options product={product} {...buy} />
           <div className="mt-6 flex flex-wrap gap-2">
-            <button className="btn btn-dark flex-1" disabled={!product.stock} onClick={() => { if (buy.add(1, false)) onClose(true) }}>{product.stock ? 'Add to bag' : 'Sold out'}</button>
-            <Link className="btn btn-light" to={`/product/${product.id}`} onClick={() => onClose()}>Full details</Link>
+            <button className="btn btn-dark flex-1" disabled={!product.stock || buy.busy} onClick={async () => { if (await buy.add(1, false)) onClose(true) }}>{product.stock ? 'Add to bag' : 'Sold out'}</button>
+            <Link className="btn btn-light" to={`/product/${product.slug}`} onClick={() => onClose()}>Full details</Link>
           </div>
         </div>
       </div>
@@ -112,7 +120,7 @@ export default function ProductCard({ product, list }) {
   return (
     <article className={`group flex ${list ? 'gap-4 rounded-2xl border border-ink/10 p-3' : 'flex-col'}`}>
       <div className={`relative overflow-hidden rounded-2xl bg-mist ${list ? 'w-28 shrink-0 self-start sm:w-44' : ''}`}>
-        <Link to={`/product/${product.id}`} tabIndex={-1} aria-hidden="true" className={`block p-5 ${product.stock ? '' : 'opacity-50'}`}>
+        <Link to={`/product/${product.slug}`} tabIndex={-1} aria-hidden="true" className={`block p-5 ${product.stock ? '' : 'opacity-50'}`}>
           <ProductImage product={product} color={color} className="transition duration-500 group-hover:scale-105" />
         </Link>
         {!list && <button className="absolute top-2 right-2 grid size-10 place-items-center rounded-full bg-white/90 hover:bg-beige" onClick={toggleWish} aria-label={`Save ${product.name} to wishlist`} aria-pressed={wished}><FiHeart className={wished ? 'fill-red-600 text-red-600' : ''} /></button>}
@@ -120,7 +128,7 @@ export default function ProductCard({ product, list }) {
       </div>
       <div className={`flex min-w-0 flex-1 flex-col ${list ? '' : 'pt-3'}`}>
         <p className="text-xs text-ink/65">{product.brand}</p>
-        <h3 className="font-sans leading-snug font-medium"><Link to={`/product/${product.id}`} className="link">{product.name}</Link></h3>
+        <h3 className="font-sans leading-snug font-medium"><Link to={`/product/${product.slug}`} className="link">{product.name}</Link></h3>
         <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-sm"><span className={offPct(product) > 0 ? 'font-semibold text-red-700' : 'font-semibold'}>{money(finalPrice(product))}</span>{offPct(product) > 0 && <s className="text-ink/65"><span className="sr-only">Was </span>{money(product.price)}</s>}</p>
         {reviews.length > 0 && <Stars value={average(reviews)} count={reviews.length} />}
         {product.stock > 0 && product.stock <= 5 && <p className="text-xs text-red-700">Only {product.stock} left</p>}
@@ -148,8 +156,3 @@ export const Grid = ({ products }) => (
     {products.map((p) => <ProductCard key={p.id} product={p} />)}
   </div>
 )
-
-// Products that shoppers can see. The server decides which ones.
-export function useCatalog() {
-  return useStore().db.products.filter((p) => p.listed)
-}

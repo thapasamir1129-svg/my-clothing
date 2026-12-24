@@ -13,6 +13,7 @@ const schema = z.object({
   // Without an email account, reset links are printed in the server window (development only).
   SMTP_URL: z.string().default(''),
   EMAIL_FROM: z.string().default('My Clothing <no-reply@myclothing.test>'),
+  REQUESTS_PER_MINUTE: z.coerce.number().int().min(1).default(300), // from one internet address
   // Photo uploads. From the Cloudinary dashboard: cloudinary://KEY:SECRET@CLOUD_NAME
   CLOUDINARY_URL: z.string().default('').transform((s, ctx) => {
     if (!s) return null

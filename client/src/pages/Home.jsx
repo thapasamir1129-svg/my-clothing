@@ -2,10 +2,13 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FiArrowRight, FiCreditCard, FiRefreshCw, FiShoppingBag, FiTruck } from 'react-icons/fi'
 import { useStore } from '../store/store.jsx'
-import { Grid, useCatalog } from '../components/ProductCard.jsx'
+import { toProduct } from '../features/catalog/catalogSlice.js'
+import { useApi } from '../lib/useApi.js'
+import Waiting from '../components/Waiting.jsx'
+import { Grid } from '../components/ProductCard.jsx'
 import ProductImage from '../components/ProductImage.jsx'
 import { useTitle } from '../components/ui.jsx'
-import { money, offPct } from '../lib/utils.js'
+import { money } from '../lib/utils.js'
 
 const Section = ({ title, to, children }) => (
   <section className="mt-16">
@@ -17,10 +20,22 @@ const Section = ({ title, to, children }) => (
   </section>
 )
 
+// Products by ID, in the order given.
+function useProducts(ids) {
+  const { data = [] } = useApi(ids.length ? '/products' : null, { ids: ids.join(), limit: 100 })
+  return ids.map((id) => data.find((p) => p.id === id)).filter(Boolean).map(toProduct)
+}
+
 export default function Home() {
   useTitle('')
   const { db, user } = useStore()
-  const products = useCatalog()
+  const home = useApi('/home')
+  const brands = useApi('/products/filters').data?.brand || []
+  const seen = useProducts(db.recent)
+  const saved = useProducts(user?.wishlist?.slice(0, 8) || [])
+  // Suggestions come from the categories you looked at or saved from.
+  const liked = [...new Set([...seen, ...saved].map((p) => p.category))]
+  const suggested = useApi(liked.length ? '/products' : null, { category: liked.join(), inStock: 1, limit: 24 }).data || []
   const { settings } = db
   const banners = db.banners.filter((b) => b.active)
   const [slide, setSlide] = useState(0)
@@ -29,14 +44,13 @@ export default function Home() {
   // Every section shows different products, so the page never repeats itself.
   const used = new Set()
   const pick = (list) => { const four = list.filter((p) => p.stock > 0 && !used.has(p.id)).slice(0, 4); four.forEach((p) => used.add(p.id)); return four }
-  const by = (compare) => [...products].sort(compare)
-  const fresh = pick(by((a, b) => b.added.localeCompare(a.added)))
-  const best = pick(by((a, b) => b.sold - a.sold))
-  const sale = pick(by((a, b) => offPct(b) - offPct(a)).filter((p) => offPct(p) > 0))
-  const seen = db.recent.map((id) => products.find((p) => p.id === id)).filter(Boolean)
-  const liked = new Set(products.filter((p) => db.recent.includes(p.id) || user?.wishlist.includes(p.id)).map((p) => p.category))
-  const recommended = pick(products.filter((p) => liked.has(p.category) && !db.recent.includes(p.id)))
-  const hero = [['Hoodies', 1], ['Jackets', 0], ['Scarves', 0]].map(([sub, c]) => { const p = products.find((x) => x.sub === sub && x.gender !== 'Kids'); return p && [p, p.colors[c] || p.colors[0]] }).filter(Boolean)
+  const list = (name) => (home.data?.[name] || []).map(toProduct)
+  const samples = list('samples')
+  const fresh = pick(list('newest'))
+  const best = pick(list('best'))
+  const sale = pick(list('deals'))
+  const recommended = pick(suggested.map(toProduct).filter((p) => !db.recent.includes(p.id)))
+  const hero = [['Hoodies', 1], ['Jackets', 0], ['Scarves', 0]].map(([sub, c]) => { const p = samples.find((x) => x.sub === sub && x.gender !== 'Kids'); return p && [p, p.colors[c] || p.colors[0]] }).filter(Boolean)
   const promises = [
     [FiTruck, settings.freeFrom > 0 ? `Free delivery over ${money(settings.freeFrom)}` : 'Delivery across Nepal', `From ${money(settings.feeValley)} in Kathmandu Valley`],
     [FiCreditCard, 'Cash on delivery', 'Or eSewa, Khalti, bank and QR'],
@@ -44,6 +58,7 @@ export default function Home() {
     [FiShoppingBag, 'Independent sellers', 'Every shop is checked before it can sell'],
   ]
 
+  if (!home.data) return <Waiting on={home} title="The shop could not be loaded" />
   return (
     <>
       <section className="grid items-center gap-8 overflow-hidden rounded-3xl bg-beige p-6 sm:p-12 md:grid-cols-2">
@@ -59,7 +74,7 @@ export default function Home() {
         </div>
         <div className="grid grid-cols-3 gap-3">
           {hero.map(([p, color], i) => (
-            <Link key={p.id} to={`/product/${p.id}`} aria-label={p.name} className={`rounded-full bg-white px-2 py-10 transition hover:-translate-y-1 ${i === 1 ? '-mt-4 py-16' : 'mt-4'}`}><ProductImage product={p} color={color} /></Link>
+            <Link key={p.id} to={`/product/${p.slug}`} aria-label={p.name} className={`rounded-full bg-white px-2 py-10 transition hover:-translate-y-1 ${i === 1 ? '-mt-4 py-16' : 'mt-4'}`}><ProductImage product={p} color={color} /></Link>
           ))}
         </div>
       </section>
@@ -71,7 +86,7 @@ export default function Home() {
       <Section title="Shop by category" to="/shop">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {db.categories.map((c) => {
-            const sample = products.find((p) => p.category === c.name && !used.has(`sub-${p.sub}`)) || products.find((p) => p.category === c.name)
+            const sample = samples.find((p) => p.category === c.name && !used.has(`sub-${p.sub}`)) || samples.find((p) => p.category === c.name)
             if (!sample) return null
             used.add(`sub-${sample.sub}`)
             return (
@@ -90,7 +105,13 @@ export default function Home() {
 
       <Section title="Shop by brand">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {[...new Set(products.map((p) => p.brand))].slice(0, 12).map((b) => <Link key={b} to={`/shop?brand=${encodeURIComponent(b)}`} className="rounded-2xl border border-ink/10 px-2 py-6 text-center font-display transition hover:bg-beige">{b}</Link>)}
+          {brands.slice(0, 12).map(({ value: b }) => <Link key={b} to={`/shop?brand=${encodeURIComponent(b)}`} className="rounded-2xl border border-ink/10 px-2 py-6 text-center font-display transition hover:bg-beige">{b}</Link>)}
+        </div>
+      </Section>
+
+      <Section title="Our sellers">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {db.sellers.filter((s) => !s.status || s.status === 'Approved').slice(0, 6).map((s) => <Link key={s.id} to={`/shop?shop=${s.slug}`} className="rounded-2xl bg-mist p-5 transition hover:bg-beige"><p className="font-display text-lg">{s.shopName}</p><p className="text-sm text-ink/70">{s.address}</p><p className="mt-2 line-clamp-2 text-sm">{s.description}</p></Link>)}
         </div>
       </Section>
 

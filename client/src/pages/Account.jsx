@@ -5,8 +5,12 @@ import { changePassword, updateProfile } from '../features/auth/authSlice.js'
 import { useStore } from '../store/store.jsx'
 import * as act from '../store/actions.js'
 import { Badge, Empty, Field, Modal, Submit, Table, useForm } from '../components/ui.jsx'
-import { Grid, useCatalog } from '../components/ProductCard.jsx'
-import { money, niceDate, uid } from '../lib/utils.js'
+import { Grid } from '../components/ProductCard.jsx'
+import Waiting from '../components/Waiting.jsx'
+import { toProduct } from '../features/catalog/catalogSlice.js'
+import { removeAddress, saveAddress } from '../features/shopping/shoppingSlice.js'
+import { useApi } from '../lib/useApi.js'
+import { money, niceDate } from '../lib/utils.js'
 import { ORDER_FLOW } from '../data/seed.js'
 import { DISTRICTS } from '../data/districts.js'
 
@@ -83,9 +87,12 @@ function Orders() {
 }
 
 function Addresses() {
-  const { user, run, confirm } = useStore()
+  const { user, attempt, confirm } = useStore()
+  const dispatch = useDispatch()
+  const [editing, setEditing] = useState(null)
   const blank = { name: user.name, phone: user.phone, line: '', city: '', district: 'Kathmandu' }
   const form = useForm(blank, { name: 'required', phone: 'phone', line: 'required', city: 'required' })
+  const start = (address) => { const { id = null, ...values } = address || blank; setEditing(id); form.setErrors({}); form.setValues(values) }
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <div className="space-y-3">
@@ -93,16 +100,19 @@ function Addresses() {
         {user.addresses.map((a) => (
           <div key={a.id} className="card text-sm">
             <p className="font-medium">{a.name} · {a.phone}</p><p>{a.line}, {a.city}, {a.district}</p>
-            <button className="btn btn-danger btn-sm mt-2" onClick={() => confirm('Delete this address?', () => run((d) => { const u = act.me(d); u.addresses = u.addresses.filter((x) => x.id !== a.id) }, 'Address deleted.'))}>Delete</button>
+            <div className="mt-2 flex gap-2">
+              <button className="btn btn-light btn-sm" onClick={() => start(a)}>Edit</button>
+              <button className="btn btn-danger btn-sm" onClick={() => confirm('Delete this address?', async () => { if (await attempt(() => dispatch(removeAddress(a.id)), 'Address deleted.') && editing === a.id) start(null) })}>Delete</button>
+            </div>
           </div>
         ))}
       </div>
-      <form noValidate className="card space-y-3 self-start" onSubmit={form.submit((v) => { run((d) => { act.me(d).addresses.push({ ...v, id: uid('a') }) }, 'Address saved.'); form.setValues(blank) })}>
-        <h2 className="text-lg">Add an address</h2>
+      <form noValidate className="card space-y-3 self-start" onSubmit={form.submit(async (v) => { if (await attempt(() => dispatch(saveAddress(editing, v)), 'Address saved.', form)) start(null) })}>
+        <h2 className="text-lg">{editing ? 'Edit address' : 'Add an address'}</h2>
         <Field form={form} name="name" label="Name" /><Field form={form} name="phone" label="Phone" />
         <Field form={form} name="line" label="Street, tole, ward" /><Field form={form} name="city" label="City" />
         <Field form={form} name="district" label="District" options={DISTRICTS} />
-        <Submit form={form}>Save address</Submit>
+        <div className="flex gap-2"><Submit form={form}>Save address</Submit>{editing && <button type="button" className="btn btn-light" onClick={() => start(null)}>Cancel</button>}</div>
       </form>
     </div>
   )
@@ -139,10 +149,12 @@ export function Notifications({ to }) {
 
 export function Wishlist() {
   const { user } = useStore()
-  const products = useCatalog().filter((p) => user?.wishlist.includes(p.id))
+  const ids = user?.wishlist || []
+  const found = useApi(ids.length ? '/products' : null, { ids: ids.join(), limit: 100 })
   if (user?.role !== 'customer') return <Empty title="Log in to see your wishlist"><Link className="btn btn-dark" to="/login" state={{ from: '/wishlist' }}>Log in</Link></Empty>
-  if (!products.length) return <Empty title="Your wishlist is empty" text="Tap the heart on any product to save it."><Link className="btn btn-dark" to="/shop">Browse products</Link></Empty>
-  return <Grid products={products} />
+  if (!ids.length) return <Empty title="Your wishlist is empty" text="Tap the heart on any product to save it."><Link className="btn btn-dark" to="/shop">Browse products</Link></Empty>
+  if (!found.data) return <Waiting on={found} title="Your wishlist could not be loaded" />
+  return <Grid products={ids.map((id) => found.data.find((p) => p.id === id)).filter(Boolean).map(toProduct)} />
 }
 
 export default function Account() {

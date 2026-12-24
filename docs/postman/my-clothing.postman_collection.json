@@ -252,6 +252,27 @@
             "method": "GET",
             "url": "{{baseUrl}}/products?category=shoes&size=40,41&max=300000"
           }
+        },
+        {
+          "name": "Filter choices",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products/filters?section=shoes"
+          }
+        },
+        {
+          "name": "Home page",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/home"
+          }
+        },
+        {
+          "name": "Shops",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/shops"
+          }
         }
       ]
     },
@@ -303,6 +324,90 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"discountPrice\": 80000\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer (log in as customer first)",
+      "item": [
+        {
+          "name": "My bag",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cart"
+          }
+        },
+        {
+          "name": "Add to bag",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/cart/items",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product\": \"PRODUCT_ID\",\n  \"variant\": \"VARIANT_ID\",\n  \"qty\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Change quantity",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/cart/items/VARIANT_ID",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"qty\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "My wishlist",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/wishlist"
+          }
+        },
+        {
+          "name": "Save to wishlist",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/wishlist/PRODUCT_ID"
+          }
+        },
+        {
+          "name": "My addresses",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/addresses"
+          }
+        },
+        {
+          "name": "Add an address",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/addresses",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sita Sharma\",\n  \"phone\": \"9800000000\",\n  \"line\": \"Ward 10\",\n  \"city\": \"Kathmandu\",\n  \"district\": \"Kathmandu\"\n}"
             }
           }
         }

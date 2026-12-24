@@ -1,5 +1,8 @@
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { FiX } from 'react-icons/fi'
+import { useDispatch } from 'react-redux'
+import { setBagQty } from '../features/shopping/shoppingSlice.js'
 import { useStore } from '../store/store.jsx'
 import * as act from '../store/actions.js'
 import { finalPrice, money } from '../lib/utils.js'
@@ -19,20 +22,28 @@ export function FreeDelivery({ subtotal }) {
   )
 }
 
+export function useSetQty() {
+  const { attempt } = useStore()
+  const dispatch = useDispatch()
+  return (line, qty, message) => attempt(() => dispatch(setBagQty(line, qty)), message)
+}
+
 export function Quantity({ line }) {
-  const { run } = useStore()
-  const change = (qty) => run((d) => act.setQty(d, line, qty))
+  const setQty = useSetQty()
+  const [busy, setBusy] = useState(false)
+  const change = async (qty) => { setBusy(true); await setQty(line, qty); setBusy(false) }
   return (
     <div className="inline-flex items-center rounded-full border border-ink/25">
-      <button className="size-9 disabled:opacity-40" aria-label={`One fewer ${line.product.name}`} disabled={line.qty <= 1} onClick={() => change(line.qty - 1)}>−</button>
+      <button className="size-9 disabled:opacity-40" aria-label={`One fewer ${line.product.name}`} disabled={busy || line.qty <= 1} onClick={() => change(line.qty - 1)}>−</button>
       <span className="min-w-6 text-center text-sm tabular-nums">{line.qty}</span>
-      <button className="size-9 disabled:opacity-40" aria-label={`One more ${line.product.name}`} disabled={line.qty >= act.stockOf(line.product, line.color, line.size)} onClick={() => change(line.qty + 1)}>+</button>
+      <button className="size-9 disabled:opacity-40" aria-label={`One more ${line.product.name}`} disabled={busy || line.qty >= act.stockOf(line.product, line.color, line.size)} onClick={() => change(line.qty + 1)}>+</button>
     </div>
   )
 }
 
 export default function Bag() {
-  const { db, run, setBagOpen } = useStore()
+  const { db, setBagOpen } = useStore()
+  const setQty = useSetQty()
   const go = useNavigate()
   const q = act.quote(db)
   const close = () => setBagOpen(false)
@@ -55,7 +66,7 @@ export default function Bag() {
               <div className="min-w-0 flex-1 text-sm">
                 <div className="flex justify-between gap-3"><Link to={`/product/${l.productId}`} onClick={close} className="link">{l.product.name}</Link><span className="whitespace-nowrap">{money(finalPrice(l.product) * l.qty)}</span></div>
                 <p className="mb-2 text-ink/65">{l.color}, {sizeName(l.size)}</p>
-                <div className="flex items-center gap-3"><Quantity line={l} /><button className="p-2 text-ink/70 hover:text-red-700" onClick={() => run((d) => act.setQty(d, l, 0))} aria-label={`Remove ${l.product.name}`}>Remove</button></div>
+                <div className="flex items-center gap-3"><Quantity line={l} /><button className="p-2 text-ink/70 hover:text-red-700" onClick={() => setQty(l, 0)} aria-label={`Remove ${l.product.name}`}>Remove</button></div>
               </div>
             </li>
           ))}

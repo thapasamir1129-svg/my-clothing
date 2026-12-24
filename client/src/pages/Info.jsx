@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useApi } from '../lib/useApi.js'
+import { toProduct } from '../features/catalog/catalogSlice.js'
+import Waiting from '../components/Waiting.jsx'
 import { useStore } from '../store/store.jsx'
 import * as act from '../store/actions.js'
 import { Badge, Empty, Field, Submit, useForm } from '../components/ui.jsx'
-import { useCatalog, Price } from '../components/ProductCard.jsx'
+import { Price } from '../components/ProductCard.jsx'
 import ProductImage from '../components/ProductImage.jsx'
 import SizeGuide from '../components/SizeGuide.jsx'
 import { Track } from './Account.jsx'
@@ -56,7 +59,9 @@ export function Contact() {
 
 export function Compare() {
   const { db, run } = useStore()
-  const products = useCatalog().filter((p) => db.compare.includes(p.id))
+  const found = useApi(db.compare.length ? '/products' : null, { ids: db.compare.join(), limit: 100 })
+  if (db.compare.length && !found.data) return <Waiting on={found} />
+  const products = (found.data || []).filter((p) => db.compare.includes(p.id)).map(toProduct)
   if (!products.length) return <Empty title="Nothing to compare" text="Use the compare button on up to 3 products."><Link className="btn btn-dark" to="/shop">Browse products</Link></Empty>
   const rows = [['Price', (p) => <Price product={p} />], ['Brand', (p) => p.brand], ['Material', (p) => p.fabric], ['Sizes', (p) => p.sizes.join(', ')], ['Colours', (p) => p.colors.join(', ')], ['Stock', (p) => p.stock || 'Out of stock']]
   return (
@@ -64,7 +69,7 @@ export function Compare() {
       <h1 className="mb-4 text-3xl">Compare products</h1>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[32rem] text-left text-sm">
-          <thead><tr><th />{products.map((p) => <th key={p.id} className="p-3 align-top"><div className="w-32 rounded-xl bg-mist p-2"><ProductImage product={p} /></div><Link to={`/product/${p.id}`} className="link">{p.name}</Link><br /><button className="text-xs text-red-700" onClick={() => run((d) => { d.compare = d.compare.filter((x) => x !== p.id) })}>Remove</button></th>)}</tr></thead>
+          <thead><tr><th />{products.map((p) => <th key={p.id} className="p-3 align-top"><div className="w-32 rounded-xl bg-mist p-2"><ProductImage product={p} /></div><Link to={`/product/${p.slug}`} className="link">{p.name}</Link><br /><button className="text-xs text-red-700" onClick={() => run((d) => { d.compare = d.compare.filter((x) => x !== p.id) })}>Remove</button></th>)}</tr></thead>
           <tbody>{rows.map(([label, get]) => <tr key={label} className="border-t border-ink/10"><th className="p-3 font-medium">{label}</th>{products.map((p) => <td key={p.id} className="p-3">{get(p)}</td>)}</tr>)}</tbody>
         </table>
       </div>

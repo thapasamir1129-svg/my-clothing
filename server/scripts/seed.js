@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { connectDb, disconnectDb } from '../src/config/db.js'
 import { loadEnv } from '../src/config/env.js'
+import { Address } from '../src/models/Address.js'
 import { Category } from '../src/models/Category.js'
 import { Product } from '../src/models/Product.js'
 import { Seller } from '../src/models/Seller.js'
@@ -31,6 +32,9 @@ try {
     await User.create({ role, name, email, phone: '9800000000', passwordHash: await hashPassword(password) })
     console.log(`created  ${email}`)
   }
+
+  const sita = await User.findOne({ email: 'customer@myclothing.test' })
+  if (!(await Address.exists({ user: sita._id }))) await Address.create({ user: sita._id, name: 'Sita Sharma', phone: '9800000000', line: 'Baneshwor, Ward 10', city: 'Kathmandu', district: 'Kathmandu' })
 
   const count = { categories: 0, shops: 0, products: 0 }
   const category = async (name, parent) => {

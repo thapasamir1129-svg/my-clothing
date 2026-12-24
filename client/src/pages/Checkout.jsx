@@ -1,16 +1,26 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useDispatch } from 'react-redux'
+import { clearBag, saveAddress } from '../features/shopping/shoppingSlice.js'
+import Waiting from '../components/Waiting.jsx'
 import { useStore } from '../store/store.jsx'
 import * as act from '../store/actions.js'
 import { Badge, Empty, Field, Submit, useForm } from '../components/ui.jsx'
-import { money, uid } from '../lib/utils.js'
+import { money } from '../lib/utils.js'
 import { PAYMENT_METHODS } from '../data/seed.js'
 import { DISTRICTS } from '../data/districts.js'
 import { sizeName } from '../components/ProductCard.jsx'
 import { Summary } from './Cart.jsx'
 
+// The form starts with the saved address, so it waits until that is loaded.
 export default function Checkout() {
-  const { db, run, user } = useStore()
+  const { bag } = useStore()
+  return bag.ready ? <CheckoutForm /> : <Waiting on={bag} title="Your bag could not be loaded" />
+}
+
+function CheckoutForm() {
+  const { db, run, user, attempt } = useStore()
+  const dispatch = useDispatch()
   const go = useNavigate()
   const [code, setCode] = useState(useLocation().state?.code || '')
   const saved = user?.addresses?.[0]
@@ -25,14 +35,12 @@ export default function Checkout() {
 
   const place = (v) => {
     const address = { name: v.name, email: v.email, phone: v.phone, line: v.line, city: v.city, district: v.district }
-    const ids = run((d) => {
-      const made = act.placeOrder(d, { address, method: v.method, code })
-      const me = act.me(d)
-      const known = me?.addresses.some((a) => a.line === address.line && a.city === address.city && a.district === address.district && a.name === address.name && a.phone === address.phone)
-      if (me && v.save && !known) me.addresses.push({ id: uid('a'), ...address })
-      return made
-    })
-    if (ids) go(`/payment/${ids.join(',')}`, { replace: true })
+    const ids = run((d) => act.placeOrder(d, { address, method: v.method, code }))
+    if (!ids) return
+    const known = user?.addresses.some((a) => a.line === address.line && a.city === address.city && a.district === address.district && a.name === address.name && a.phone === address.phone)
+    attempt(() => dispatch(clearBag()))
+    if (user && v.save && !known) attempt(() => dispatch(saveAddress(null, address)))
+    go(`/payment/${ids.join(',')}`, { replace: true })
   }
 
   return (

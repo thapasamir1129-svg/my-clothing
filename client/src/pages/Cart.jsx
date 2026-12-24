@@ -4,7 +4,8 @@ import { FiTrash2 } from 'react-icons/fi'
 import { useStore } from '../store/store.jsx'
 import * as act from '../store/actions.js'
 import ProductImage from '../components/ProductImage.jsx'
-import { FreeDelivery, Quantity } from '../components/Bag.jsx'
+import Waiting from '../components/Waiting.jsx'
+import { FreeDelivery, Quantity, useSetQty } from '../components/Bag.jsx'
 import { sizeName } from '../components/ProductCard.jsx'
 import { Empty } from '../components/ui.jsx'
 import { finalPrice, money } from '../lib/utils.js'
@@ -31,10 +32,12 @@ export function Summary({ q, code, setCode, children }) {
 }
 
 export default function Cart() {
-  const { db, run, confirm } = useStore()
+  const { db, bag, confirm } = useStore()
+  const setQty = useSetQty()
   const go = useNavigate()
   const [code, setCode] = useState('')
   const q = act.quote(db, code)
+  if (!bag.ready) return <Waiting on={bag} title="Your bag could not be loaded" />
   if (!q.lines.length) return <Empty title="Your bag is empty" text="Items you add will show up here."><Link className="btn btn-dark" to="/shop">Continue shopping</Link></Empty>
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
@@ -49,7 +52,7 @@ export default function Cart() {
                 <p className="text-sm text-ink/60">{l.color}, {sizeName(l.size)} · {money(finalPrice(l.product))}</p>
                 <div className="mt-2 flex items-center gap-3">
                   <Quantity line={l} />
-                  <button className="p-2 text-red-700" aria-label={`Remove ${l.product.name}`} onClick={() => confirm(`Remove ${l.product.name} from your bag?`, () => run((d) => act.setQty(d, l, 0), 'Removed.'))}><FiTrash2 /></button>
+                  <button className="p-2 text-red-700" aria-label={`Remove ${l.product.name}`} onClick={() => confirm(`Remove ${l.product.name} from your bag?`, () => setQty(l, 0, 'Removed.'))}><FiTrash2 /></button>
                 </div>
               </div>
               <p className="font-medium">{money(finalPrice(l.product) * l.qty)}</p>

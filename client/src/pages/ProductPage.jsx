@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { FiColumns, FiHeart, FiRefreshCw, FiTruck } from 'react-icons/fi'
+import { toProduct } from '../features/catalog/catalogSlice.js'
+import { useApi } from '../lib/useApi.js'
+import Waiting from '../components/Waiting.jsx'
 import { useStore } from '../store/store.jsx'
 import * as act from '../store/actions.js'
-import { Grid, Options, Price, useBuy, useCatalog, useCompare, useWish } from '../components/ProductCard.jsx'
+import { Grid, Options, Price, useBuy, useCompare, useWish } from '../components/ProductCard.jsx'
 import ProductImage from '../components/ProductImage.jsx'
 import SizeGuide, { hasSizes } from '../components/SizeGuide.jsx'
 import { Empty, Modal, Stars, useTitle } from '../components/ui.jsx'
@@ -33,15 +36,16 @@ function Gallery({ product, color }) {
 
 export default function ProductPage() {
   const { id } = useParams()
-  const product = useCatalog().find((p) => p.id === id)
-  if (!product) return <Empty title="Product not found" text="It may have been removed by the seller."><Link className="btn btn-dark" to="/shop">Back to shop</Link></Empty>
-  return <Details key={id} product={product} />
+  const found = useApi(`/products/${encodeURIComponent(id)}`)
+  if (!found.data && found.error?.status !== 404) return <Waiting on={found} title="This product could not be loaded" />
+  if (!found.data) return <Empty title="Product not found" text="It may have been removed by the seller."><Link className="btn btn-dark" to="/shop">Back to shop</Link></Empty>
+  return <Details key={found.data.id} product={toProduct(found.data)} />
 }
 
 function Details({ product }) {
   const { db, run, user, toast } = useStore()
   useTitle(product.name)
-  const all = useCatalog()
+  const similar = useApi('/products', { category: product.category, inStock: 1, limit: 5 }).data || []
   const go = useNavigate()
   const buy = useBuy(product)
   const { color, stock } = buy
@@ -55,7 +59,7 @@ function Details({ product }) {
   const [review, setReview] = useState({ rating: 5, text: '' })
   const [wished, toggleWish] = useWish(product)
   const [compared, toggleCompare] = useCompare(product)
-  const seller = db.sellers.find((s) => s.id === product.sellerId)
+  const { seller } = product
   const reviews = db.reviews.filter((r) => r.productId === product.id && !r.hidden)
   const questions = db.questions.filter((q) => q.productId === product.id)
   const bought = user && db.orders.some((o) => o.customerId === user.id && o.status === 'Delivered' && o.items.some((i) => i.productId === product.id))
@@ -75,11 +79,11 @@ function Details({ product }) {
     return () => watch.disconnect()
   }, [])
 
-  const add = (then) => {
-    if (!buy.add(qty, !then)) document.getElementById('size-options')?.scrollIntoView({ block: 'center' })
+  const add = async (then) => {
+    if (!(await buy.add(qty, !then))) document.getElementById('size-options')?.scrollIntoView({ block: 'center' })
     else if (then) go(then)
   }
-  const related = all.filter((p) => p.id !== product.id && p.stock > 0 && (p.category === product.category || (p.sub === product.sub && (p.gender === 'Kids') === (product.gender === 'Kids'))))
+  const related = similar.filter((p) => p.id !== product.id).map(toProduct)
   const ask = (e) => {
     e.preventDefault()
     if (!question.trim()) return toast('Write your question first.', true)
@@ -118,8 +122,8 @@ function Details({ product }) {
           </div>
           <div ref={buttons} className="mt-5 flex flex-wrap gap-2">
             {product.stock ? <>
-              <button className="btn btn-dark min-h-12 flex-1 basis-full sm:basis-0" onClick={() => add()}>Add to bag</button>
-              <button className="btn btn-light min-h-12 flex-1 whitespace-nowrap" onClick={() => add('/checkout')}>Buy now</button>
+              <button className="btn btn-dark min-h-12 flex-1 basis-full sm:basis-0" disabled={buy.busy} onClick={() => add()}>Add to bag</button>
+              <button className="btn btn-light min-h-12 flex-1 whitespace-nowrap" disabled={buy.busy} onClick={() => add('/checkout')}>Buy now</button>
             </> : <button className="btn btn-dark min-h-12 flex-1" disabled={waiting} onClick={() => run((d) => act.joinWaitlist(d, product.id), 'We will tell you in your notifications when it is back.')}>{waiting ? 'We will tell you when it is back' : 'Tell me when it is back'}</button>}
             <button className="btn btn-light" onClick={toggleWish} aria-label="Wishlist"><FiHeart className={wished ? 'fill-red-600 text-red-600' : ''} /></button>
             <button className="btn btn-light" onClick={toggleCompare} aria-label="Compare"><FiColumns className={compared ? 'text-amber-700' : ''} /></button>
@@ -128,7 +132,7 @@ function Details({ product }) {
           <div className="mt-6 space-y-3 rounded-2xl bg-mist p-4 text-sm">
             <p className="flex gap-3"><FiTruck className="mt-1 shrink-0" /><span>{product.shipping} Delivery costs {money(db.settings.feeValley)} in Kathmandu Valley and {money(db.settings.feeOutside)} elsewhere. It is free on orders of {money(db.settings.freeFrom)} or more.</span></p>
             <p className="flex gap-3"><FiRefreshCw className="mt-1 shrink-0" /><span>{product.returns} <Link className="link" to="/delivery">Delivery and returns</Link></span></p>
-            <p className="border-t border-ink/10 pt-3">Sold by <b>{seller.shopName}</b>, {seller.address}<br /><span className="text-ink/60">{seller.description}</span></p>
+            <p className="border-t border-ink/10 pt-3">Sold by <Link className="link font-bold" to={`/shop?shop=${seller.slug}`}>{seller.shopName}</Link>, {seller.address}<br /><span className="text-ink/60">{seller.description}</span></p>
           </div>
         </div>
       </div>

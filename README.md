@@ -9,9 +9,10 @@ See [docs/architecture.md](docs/architecture.md) for the full design.
 - [x] Phase 3: Express server and MongoDB
 - [x] Phase 4: login and roles
 - [x] Phase 5: shops, products and categories
-- [ ] Phase 6: customer shopping
+- [x] Phase 6: customer shopping
+- [ ] Phase 7: seller dashboard
 
-Accounts, shops, categories and products are on the server. Carts, orders, reviews and coupons still use a
+Accounts, shops, products, bags, wishlists and addresses are on the server. Orders, reviews and coupons still use a
 temporary demo database in the browser (`client/src/store`), so demo orders do not change the real stock.
 Each phase moves part of it to the API. Payments are screens only, so do not enter real details.
 
