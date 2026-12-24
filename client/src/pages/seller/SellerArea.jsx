@@ -2,7 +2,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { FiBell, FiBox, FiDollarSign, FiGrid, FiHelpCircle, FiHome, FiLayers, FiPercent, FiPlusSquare, FiSettings, FiShoppingCart, FiStar, FiTag, FiTrendingUp, FiUser, FiCreditCard } from 'react-icons/fi'
 import { useStore } from '../../store/store.jsx'
 import * as act from '../../store/actions.js'
-import DashboardLayout from '../../components/DashboardLayout.jsx'
+import DashboardLayout from '../../layouts/DashboardLayout.jsx'
 import { Badge, Empty, Field, Submit, useForm } from '../../components/ui.jsx'
 import * as S from './Sections.jsx'
 

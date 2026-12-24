@@ -61,12 +61,12 @@ export default function SellerRegister() {
     </div>
   )
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
     if (sending) return
-    if (step < 3) return form.validate(STEPS[step][1]) && setStep(step + 1)
-    for (let i = 0; i < 3; i++) if (!form.validate(STEPS[i][1])) return setStep(i)
-    if (!form.validate(['agree'])) return
+    if (step < 3) { if (await form.validate(STEPS[step][1])) setStep(step + 1); return }
+    for (let i = 0; i < 3; i++) if (!(await form.validate(STEPS[i][1]))) return setStep(i)
+    if (!(await form.validate(['agree']))) return
     setSending(true)
     setTimeout(() => {
       setSending(false)

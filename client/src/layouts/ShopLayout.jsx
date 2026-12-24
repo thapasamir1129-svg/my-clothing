@@ -4,9 +4,9 @@ import { FiBell, FiHeart, FiMenu, FiSearch, FiShoppingBag, FiUser, FiX } from 'r
 import { useStore } from '../store/store.jsx'
 import { finalPrice, money, rules, today } from '../lib/utils.js'
 import { PAYMENT_METHODS } from '../data/seed.js'
-import Bag from './Bag.jsx'
-import { useCatalog } from './ProductCard.jsx'
-import ProductImage from './ProductImage.jsx'
+import Bag from '../components/Bag.jsx'
+import { useCatalog } from '../components/ProductCard.jsx'
+import ProductImage from '../components/ProductImage.jsx'
 
 const nav = [['New in', '/shop?sort=newest'], ['Women', '/shop?gender=Women'], ['Men', '/shop?gender=Men'], ['Kids', '/shop?gender=Kids'], ['Shoes', '/category/Shoes'], ['Bags', '/category/Bags'], ['Accessories', '/category/Accessories'], ['Sale', '/shop?sale=1']]
 const help = [['Track an order', '/track'], ['Delivery and returns', '/delivery'], ['Size guide', '/size-guide'], ['FAQ', '/faq'], ['Contact us', '/contact']]

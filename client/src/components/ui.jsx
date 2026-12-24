@@ -1,44 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { FiInbox, FiLoader, FiStar, FiX } from 'react-icons/fi'
-import { rules } from '../lib/utils.js'
 import { Dialog } from './Dialog.jsx'
 
 export function useTitle(title) {
   useEffect(() => { document.title = title ? `${title} | MY CLOTHING` : 'MY CLOTHING | Clothes from independent sellers in Nepal' }, [title])
 }
 
-// Small form helper: values, per-field errors, and a short simulated loading state.
-export function useForm(initial, checks = {}) {
-  const [values, setValues] = useState(initial)
-  const [errors, setErrors] = useState({})
-  const [busy, setBusy] = useState(false)
-  const set = (name, value) => {
-    setValues((v) => ({ ...v, [name]: value }))
-    setErrors((e) => ({ ...e, [name]: '' }))
-  }
-  const validate = (only) => {
-    const found = {}
-    for (const [name, check] of Object.entries(checks)) {
-      if (only && !only.includes(name)) continue
-      const message = typeof check === 'string' ? rules[check](values[name]) : check(values[name], values)
-      if (message) found[name] = message
-    }
-    setErrors(found)
-    return !Object.keys(found).length
-  }
-  const submit = (action) => (event) => {
-    event.preventDefault()
-    if (busy) return
-    const el = event.currentTarget
-    if (!validate()) {
-      setTimeout(() => el.querySelector('[aria-invalid="true"]')?.focus()) // take the shopper to the first mistake
-      return
-    }
-    setBusy(true)
-    setTimeout(() => { setBusy(false); action(values) }, 400)
-  }
-  return { values, errors, busy, set, setValues, validate, submit }
-}
+export { useForm } from '../lib/useForm.js'
 
 export function Field({ form, name, label, type = 'text', options, rows, className = '', ...rest }) {
   const error = form.errors[name]

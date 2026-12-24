@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Link, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
-import ShopLayout from './components/ShopLayout.jsx'
+import ShopLayout from './layouts/ShopLayout.jsx'
 import { Empty, useTitle } from './components/ui.jsx'
 import Home from './pages/Home.jsx'
 import Catalog from './pages/Catalog.jsx'

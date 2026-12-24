@@ -1,24 +1,30 @@
 {
-  "name": "my-clothing-marketplace",
+  "name": "my-clothing-client",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
+    "@reduxjs/toolkit": "^2.17.0",
+    "axios": "^1.23.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-hook-form": "^7.94.0",
     "react-icons": "^5.5.0",
+    "react-redux": "^9.3.2",
     "react-router-dom": "^7.0.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.0",
     "@vitejs/plugin-react": "^5.0.0",
     "tailwindcss": "^4.3.0",
-    "vite": "^7.0.0"
+    "vite": "^7.0.0",
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "rollup": "npm:@rollup/wasm-node@4.71.0"

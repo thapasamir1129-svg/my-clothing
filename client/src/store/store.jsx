@@ -1,8 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { bagToggled, showToast } from '../features/ui/uiSlice.js'
 import { makeSeed, migrate } from '../data/seed.js'
 import { Dialog } from '../components/Dialog.jsx'
 import { me, myShop } from './actions.js'
 
+// TEMPORARY: the browser-only demo database. Each phase moves part of it to the API, and it is deleted in Phase 9.
 const KEY = 'my-clothing-db-v1'
 const Context = createContext(null)
 export const useStore = () => useContext(Context)
@@ -18,9 +21,9 @@ function load() {
 export function StoreProvider({ children }) {
   const [db, setDb] = useState(load)
   const ref = useRef(db)
-  const [toasts, setToasts] = useState([])
+  const dispatch = useDispatch()
+  const { toasts, bagOpen } = useSelector((s) => s.ui)
   const [dialog, setDialog] = useState(null)
-  const [bagOpen, setBagOpen] = useState(false)
   const toastBox = useRef(null)
 
   // Re-opening the popover keeps messages above any open dialog.
@@ -31,11 +34,8 @@ export function StoreProvider({ children }) {
     if (toasts.length) box.showPopover()
   }, [toasts])
 
-  const toast = useCallback((text, bad = false) => {
-    const id = Math.random()
-    setToasts((t) => [...t.slice(-2), { id, text, bad }])
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 3500)
-  }, [])
+  const toast = useCallback((text, bad) => dispatch(showToast(text, bad)), [dispatch])
+  const setBagOpen = useCallback((open) => dispatch(bagToggled(open)), [dispatch])
 
   // Applies a change to a copy of the database. If the change throws, nothing is saved.
   const run = useCallback((change, success) => {

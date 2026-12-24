@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { FiAlertCircle, FiBarChart2, FiBell, FiBox, FiCreditCard, FiGrid, FiHome, FiImage, FiLayers, FiRotateCcw, FiSettings, FiShoppingCart, FiStar, FiTag, FiUserCheck, FiUsers } from 'react-icons/fi'
 import { useStore } from '../../store/store.jsx'
-import DashboardLayout from '../../components/DashboardLayout.jsx'
+import DashboardLayout from '../../layouts/DashboardLayout.jsx'
 import { Empty } from '../../components/ui.jsx'
 import { Notifications } from '../Account.jsx'
 import * as A from './Sections.jsx'

@@ -4,7 +4,7 @@ import { useStore } from '../store/store.jsx'
 import * as act from '../store/actions.js'
 import { Field, Submit, useForm } from '../components/ui.jsx'
 import { hash } from '../lib/utils.js'
-import { dashboardPath } from '../components/ShopLayout.jsx'
+import { dashboardPath } from '../layouts/ShopLayout.jsx'
 
 const demos = [['Customer', 'customer@myclothing.test', 'customer123'], ['Seller', 'seller@myclothing.test', 'seller123'], ['Pending seller', 'pending@myclothing.test', 'seller123'], ['Admin', 'admin@myclothing.test', 'admin123']]
 
