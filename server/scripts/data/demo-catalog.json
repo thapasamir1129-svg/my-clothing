@@ -1,0 +1,883 @@
+{
+ "categories": [
+  {
+   "name": "Men's Clothing",
+   "subs": [
+    "T-shirts",
+    "Shirts",
+    "Jeans",
+    "Jackets",
+    "Hoodies"
+   ]
+  },
+  {
+   "name": "Women's Clothing",
+   "subs": [
+    "Dresses",
+    "Skirts",
+    "Sarees",
+    "T-shirts",
+    "Jackets"
+   ]
+  },
+  {
+   "name": "Kids' Clothing",
+   "subs": [
+    "T-shirts",
+    "Hoodies",
+    "Dresses",
+    "Jeans"
+   ]
+  },
+  {
+   "name": "Shoes",
+   "subs": [
+    "Sneakers",
+    "Boots"
+   ]
+  },
+  {
+   "name": "Bags",
+   "subs": [
+    "Backpacks",
+    "Handbags"
+   ]
+  },
+  {
+   "name": "Accessories",
+   "subs": [
+    "Caps",
+    "Scarves"
+   ]
+  },
+  {
+   "name": "Sportswear",
+   "subs": [
+    "T-shirts",
+    "Joggers",
+    "Hoodies"
+   ]
+  },
+  {
+   "name": "Seasonal Collection",
+   "subs": [
+    "Jackets",
+    "Hoodies",
+    "Sarees"
+   ]
+  }
+ ],
+ "shops": [
+  {
+   "owner": "seller@myclothing.test",
+   "shopName": "Kathmandu Closet",
+   "address": "New Road, Kathmandu",
+   "type": "Retail shop",
+   "pan": "100000001",
+   "description": "Kathmandu Closet sells everyday clothing from Nepal.",
+   "status": "approved",
+   "bank": {
+    "bankName": "Sample Bank",
+    "holder": "Kathmandu Closet",
+    "accountLast4": "4321",
+    "esewa": "9800000000"
+   }
+  },
+  {
+   "owner": "seller2@myclothing.test",
+   "shopName": "Pokhara Style House",
+   "address": "Lakeside, Pokhara",
+   "type": "Retail shop",
+   "pan": "100000002",
+   "description": "Pokhara Style House sells everyday clothing from Nepal.",
+   "status": "approved",
+   "bank": {
+    "bankName": "Sample Bank",
+    "holder": "Pokhara Style House",
+    "accountLast4": "4321",
+    "esewa": "9800000000"
+   }
+  },
+  {
+   "owner": "pending@myclothing.test",
+   "shopName": "Dharan Denim",
+   "address": "Bhanu Chowk, Dharan",
+   "type": "Retail shop",
+   "pan": "100000003",
+   "description": "Dharan Denim sells everyday clothing from Nepal.",
+   "status": "pending",
+   "bank": {
+    "bankName": "Sample Bank",
+    "holder": "Dharan Denim",
+    "accountLast4": "4321",
+    "esewa": "9800000000"
+   }
+  }
+ ],
+ "products": [
+  {
+   "shop": 1,
+   "name": "Heavy cotton crew tee",
+   "category": "Men's Clothing",
+   "sub": "T-shirts",
+   "gender": "Men",
+   "price": 1100,
+   "discountPrice": 850,
+   "brand": "Himal Thread",
+   "colors": [
+    "Black",
+    "White",
+    "Beige"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "stock": 40,
+   "sku": "MC-1000",
+   "fabric": "100% cotton jersey",
+   "care": "Machine wash cold with similar colours. Dry in shade. Warm iron if needed.",
+   "fit": "Regular fit. Choose your usual size.",
+   "description": "A thick, plain tee that keeps its shape. The crew neck is ribbed so it does not go loose, and the weight means it is not see-through, even in white.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-09-01",
+   "sold": 0,
+   "views": 0,
+   "flash": false
+  },
+  {
+   "shop": 1,
+   "name": "Oxford button-down shirt",
+   "category": "Men's Clothing",
+   "sub": "Shirts",
+   "gender": "Men",
+   "price": 2200,
+   "discountPrice": 0,
+   "brand": "Koshi & Co",
+   "colors": [
+    "White",
+    "Blue",
+    "Navy"
+   ],
+   "sizes": [
+    "M",
+    "L",
+    "XL"
+   ],
+   "stock": 25,
+   "sku": "MC-1001",
+   "fabric": "100% cotton Oxford",
+   "care": "Machine wash cold with similar colours. Dry in shade. Warm iron if needed.",
+   "fit": "Regular fit with room to layer. Choose your usual size.",
+   "description": "A cotton Oxford shirt with a button-down collar and one chest pocket. Smart enough for the office, soft enough to wear open over a tee.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-10-02",
+   "sold": 37,
+   "views": 53,
+   "flash": false
+  },
+  {
+   "shop": 2,
+   "name": "Straight fit jeans",
+   "category": "Men's Clothing",
+   "sub": "Jeans",
+   "gender": "Men",
+   "price": 3200,
+   "discountPrice": 2650,
+   "brand": "Urban Aama",
+   "colors": [
+    "Navy",
+    "Black"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "stock": 18,
+   "sku": "MC-1002",
+   "fabric": "98% cotton denim, 2% elastane",
+   "care": "Wash inside out in cold water. Dry in shade. The colour may transfer at first.",
+   "fit": "Straight leg, mid rise.",
+   "description": "Mid-rise jeans with a straight leg and a little stretch. Five pockets and a plain wash that goes with everything.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-11-03",
+   "sold": 74,
+   "views": 106,
+   "flash": false
+  },
+  {
+   "shop": 2,
+   "name": "Quilted bomber jacket",
+   "category": "Men's Clothing",
+   "sub": "Jackets",
+   "gender": "Men",
+   "price": 4800,
+   "discountPrice": 3900,
+   "brand": "Trailside",
+   "colors": [
+    "Black",
+    "Green"
+   ],
+   "sizes": [
+    "M",
+    "L",
+    "XL"
+   ],
+   "stock": 9,
+   "sku": "MC-1003",
+   "fabric": "Polyester shell and lining with polyester fill",
+   "care": "Machine wash cold on gentle. Do not iron.",
+   "fit": "Roomy enough for a jumper. Size down for a closer fit.",
+   "description": "A light quilted jacket for cool mornings and evenings. Ribbed cuffs and hem keep the wind out.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-12-04",
+   "sold": 111,
+   "views": 159,
+   "flash": true
+  },
+  {
+   "shop": 1,
+   "name": "Fleece pullover hoodie",
+   "category": "Men's Clothing",
+   "sub": "Hoodies",
+   "gender": "Men",
+   "price": 2900,
+   "discountPrice": 0,
+   "brand": "Himal Thread",
+   "colors": [
+    "Grey",
+    "Black",
+    "Brown"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "stock": 30,
+   "sku": "MC-1004",
+   "fabric": "80% cotton, 20% polyester fleece",
+   "care": "Wash inside out in cold water. Dry flat.",
+   "fit": "Relaxed fit. Choose your usual size.",
+   "description": "Brushed fleece inside, smooth cotton outside. It has a lined hood and one large front pocket.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-09-05",
+   "sold": 28,
+   "views": 212,
+   "flash": false
+  },
+  {
+   "shop": 2,
+   "name": "Flared day dress",
+   "category": "Women's Clothing",
+   "sub": "Dresses",
+   "gender": "Women",
+   "price": 3100,
+   "discountPrice": 2450,
+   "brand": "Urban Aama",
+   "colors": [
+    "Red",
+    "Black",
+    "Green"
+   ],
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L"
+   ],
+   "stock": 22,
+   "sku": "MC-1005",
+   "fabric": "Cotton and viscose blend",
+   "care": "Hand wash cold. Dry in shade. Warm iron inside out.",
+   "fit": "Fitted at the waist, loose in the skirt.",
+   "description": "A sleeveless dress with a fitted waist and a flared skirt that moves as you walk. Add a jacket when it gets cooler.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-10-06",
+   "sold": 65,
+   "views": 265,
+   "flash": false
+  },
+  {
+   "shop": 2,
+   "name": "Pleated midi skirt",
+   "category": "Women's Clothing",
+   "sub": "Skirts",
+   "gender": "Women",
+   "price": 2100,
+   "discountPrice": 0,
+   "brand": "Urban Aama",
+   "colors": [
+    "Beige",
+    "Black"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L"
+   ],
+   "stock": 16,
+   "sku": "MC-1006",
+   "fabric": "Polyester crepe that holds its pleats",
+   "care": "Hand wash cold. Hang to dry. Do not wring.",
+   "fit": "Sits at the natural waist, falls below the knee.",
+   "description": "Sharp pleats that stay in place and a flat waistband. Falls below the knee.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-11-07",
+   "sold": 102,
+   "views": 318,
+   "flash": false
+  },
+  {
+   "shop": 1,
+   "name": "Handloom cotton saree",
+   "category": "Women's Clothing",
+   "sub": "Sarees",
+   "gender": "Women",
+   "price": 5500,
+   "discountPrice": 4600,
+   "brand": "Newa Loom",
+   "colors": [
+    "Red",
+    "Green",
+    "Navy"
+   ],
+   "sizes": [
+    "Free"
+   ],
+   "stock": 12,
+   "sku": "MC-1007",
+   "fabric": "Handloom cotton",
+   "care": "Hand wash separately in cold water. Dry in shade.",
+   "fit": "One size, about 5.5 metres long.",
+   "description": "Breathable cotton woven on a handloom with a contrast border. Light enough to wear all day. Blouse piece not included.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-12-08",
+   "sold": 19,
+   "views": 371,
+   "flash": false
+  },
+  {
+   "shop": 1,
+   "name": "Ribbed fitted tee",
+   "category": "Women's Clothing",
+   "sub": "T-shirts",
+   "gender": "Women",
+   "price": 950,
+   "discountPrice": 0,
+   "brand": "Himal Thread",
+   "colors": [
+    "White",
+    "Pink",
+    "Black"
+   ],
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L"
+   ],
+   "stock": 45,
+   "sku": "MC-1008",
+   "fabric": "100% cotton jersey",
+   "care": "Machine wash cold with similar colours. Dry in shade. Warm iron if needed.",
+   "fit": "Regular fit. Choose your usual size.",
+   "description": "A close-fitting ribbed tee with plenty of stretch. Good alone or under a jacket.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-09-09",
+   "sold": 56,
+   "views": 24,
+   "flash": false
+  },
+  {
+   "shop": 2,
+   "name": "Cropped denim jacket",
+   "category": "Women's Clothing",
+   "sub": "Jackets",
+   "gender": "Women",
+   "price": 3900,
+   "discountPrice": 3200,
+   "brand": "Trailside",
+   "colors": [
+    "Blue",
+    "Black"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L"
+   ],
+   "stock": 4,
+   "sku": "MC-1009",
+   "fabric": "100% cotton denim",
+   "care": "Wash inside out in cold water. Dry in shade.",
+   "fit": "Cropped at the waist. Choose your usual size.",
+   "description": "A classic denim jacket cut to the waist. Firm at first, and it softens with wear.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-10-10",
+   "sold": 93,
+   "views": 77,
+   "flash": false
+  },
+  {
+   "shop": 2,
+   "name": "Printed play tee",
+   "category": "Kids' Clothing",
+   "sub": "T-shirts",
+   "gender": "Kids",
+   "price": 650,
+   "discountPrice": 500,
+   "brand": "Little Lali",
+   "colors": [
+    "Pink",
+    "Blue",
+    "White"
+   ],
+   "sizes": [
+    "2-3Y",
+    "4-5Y",
+    "6-7Y",
+    "8-9Y"
+   ],
+   "stock": 50,
+   "sku": "MC-1010",
+   "fabric": "100% cotton jersey",
+   "care": "Machine wash cold with similar colours. Dry in shade. Warm iron if needed.",
+   "fit": "Regular fit. Choose your usual size.",
+   "description": "A soft tee with a cheerful print, made for running around in and washing often.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-11-11",
+   "sold": 10,
+   "views": 130,
+   "flash": true
+  },
+  {
+   "shop": 2,
+   "name": "Cosy kids hoodie",
+   "category": "Kids' Clothing",
+   "sub": "Hoodies",
+   "gender": "Kids",
+   "price": 1600,
+   "discountPrice": 0,
+   "brand": "Little Lali",
+   "colors": [
+    "Red",
+    "Navy",
+    "Grey"
+   ],
+   "sizes": [
+    "2-3Y",
+    "4-5Y",
+    "6-7Y",
+    "8-9Y"
+   ],
+   "stock": 20,
+   "sku": "MC-1011",
+   "fabric": "80% cotton, 20% polyester fleece",
+   "care": "Wash inside out in cold water. Dry flat.",
+   "fit": "Relaxed fit. Choose your usual size.",
+   "description": "A warm fleece hoodie with a front pocket for small hands. Easy to pull on.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-12-12",
+   "sold": 47,
+   "views": 183,
+   "flash": false
+  },
+  {
+   "shop": 2,
+   "name": "Twirl party dress",
+   "category": "Kids' Clothing",
+   "sub": "Dresses",
+   "gender": "Kids",
+   "price": 1900,
+   "discountPrice": 1500,
+   "brand": "Little Lali",
+   "colors": [
+    "Pink",
+    "Red"
+   ],
+   "sizes": [
+    "2-3Y",
+    "4-5Y",
+    "6-7Y",
+    "8-9Y"
+   ],
+   "stock": 3,
+   "sku": "MC-1012",
+   "fabric": "Cotton and viscose blend",
+   "care": "Hand wash cold. Dry in shade. Warm iron inside out.",
+   "fit": "Fitted at the waist, loose in the skirt.",
+   "description": "A party dress with a full skirt made for spinning. The lining is soft and does not itch.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-09-01",
+   "sold": 84,
+   "views": 236,
+   "flash": false
+  },
+  {
+   "shop": 2,
+   "name": "Stretch kids jeans",
+   "category": "Kids' Clothing",
+   "sub": "Jeans",
+   "gender": "Kids",
+   "price": 1400,
+   "discountPrice": 0,
+   "brand": "Little Lali",
+   "colors": [
+    "Blue",
+    "Navy"
+   ],
+   "sizes": [
+    "2-3Y",
+    "4-5Y",
+    "6-7Y",
+    "8-9Y"
+   ],
+   "stock": 0,
+   "sku": "MC-1013",
+   "fabric": "98% cotton denim, 2% elastane",
+   "care": "Wash inside out in cold water. Dry in shade. The colour may transfer at first.",
+   "fit": "Straight leg, mid rise.",
+   "description": "Stretchy jeans with an adjustable waist, so they last longer as your child grows.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-10-02",
+   "sold": 1,
+   "views": 289,
+   "flash": false
+  },
+  {
+   "shop": 1,
+   "name": "Canvas low sneakers",
+   "category": "Shoes",
+   "sub": "Sneakers",
+   "gender": "Unisex",
+   "price": 2800,
+   "discountPrice": 2300,
+   "brand": "Trailside",
+   "colors": [
+    "White",
+    "Black"
+   ],
+   "sizes": [
+    "37",
+    "38",
+    "39",
+    "40",
+    "41",
+    "42",
+    "43"
+   ],
+   "stock": 26,
+   "sku": "MC-1014",
+   "fabric": "Canvas upper, rubber sole",
+   "care": "Wipe with a damp cloth. Do not machine wash.",
+   "fit": "EU sizes. Between sizes, choose the larger one.",
+   "description": "Simple low-top canvas sneakers with a rubber sole and cotton laces.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-11-03",
+   "sold": 38,
+   "views": 342,
+   "flash": false
+  },
+  {
+   "shop": 1,
+   "name": "Suede ankle boots",
+   "category": "Shoes",
+   "sub": "Boots",
+   "gender": "Unisex",
+   "price": 5200,
+   "discountPrice": 0,
+   "brand": "Koshi & Co",
+   "colors": [
+    "Brown",
+    "Black"
+   ],
+   "sizes": [
+    "38",
+    "39",
+    "40",
+    "41",
+    "42",
+    "43"
+   ],
+   "stock": 8,
+   "sku": "MC-1015",
+   "fabric": "Suede upper, rubber sole",
+   "care": "Brush when dry. Keep away from heavy rain.",
+   "fit": "EU sizes. Leaves room for thick socks.",
+   "description": "Ankle boots in soft suede with a grippy rubber sole and a pull tab at the back.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-12-04",
+   "sold": 75,
+   "views": 395,
+   "flash": false
+  },
+  {
+   "shop": 1,
+   "name": "Everyday backpack",
+   "category": "Bags",
+   "sub": "Backpacks",
+   "gender": "Unisex",
+   "price": 2600,
+   "discountPrice": 1990,
+   "brand": "Trailside",
+   "colors": [
+    "Black",
+    "Green",
+    "Beige"
+   ],
+   "sizes": [
+    "Free"
+   ],
+   "stock": 35,
+   "sku": "MC-1016",
+   "fabric": "Water-resistant polyester canvas",
+   "care": "Wipe with a damp cloth. Do not machine wash.",
+   "fit": "One size. Fits a 15-inch laptop.",
+   "description": "One main compartment, a padded laptop sleeve and a front zip pocket. The straps are padded too.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-09-05",
+   "sold": 112,
+   "views": 48,
+   "flash": false
+  },
+  {
+   "shop": 2,
+   "name": "Structured handbag",
+   "category": "Bags",
+   "sub": "Handbags",
+   "gender": "Women",
+   "price": 3400,
+   "discountPrice": 0,
+   "brand": "Newa Loom",
+   "colors": [
+    "Brown",
+    "Black",
+    "Beige"
+   ],
+   "sizes": [
+    "Free"
+   ],
+   "stock": 11,
+   "sku": "MC-1017",
+   "fabric": "Faux leather with a fabric lining",
+   "care": "Wipe with a damp cloth. Do not machine wash.",
+   "fit": "One size.",
+   "description": "A handbag that stands up by itself, with a top handle and a flap that closes securely.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-10-06",
+   "sold": 29,
+   "views": 101,
+   "flash": true
+  },
+  {
+   "shop": 1,
+   "name": "Washed cotton cap",
+   "category": "Accessories",
+   "sub": "Caps",
+   "gender": "Unisex",
+   "price": 700,
+   "discountPrice": 0,
+   "brand": "Koshi & Co",
+   "colors": [
+    "Beige",
+    "Black",
+    "Navy"
+   ],
+   "sizes": [
+    "Free"
+   ],
+   "stock": 60,
+   "sku": "MC-1018",
+   "fabric": "Washed cotton twill",
+   "care": "Hand wash cold. Dry flat.",
+   "fit": "One size with an adjustable strap.",
+   "description": "A soft, unstructured cap with a curved brim. Washed so it feels worn-in from the first day.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-11-07",
+   "sold": 66,
+   "views": 154,
+   "flash": false
+  },
+  {
+   "shop": 1,
+   "name": "Woven winter scarf",
+   "category": "Accessories",
+   "sub": "Scarves",
+   "gender": "Unisex",
+   "price": 1200,
+   "discountPrice": 900,
+   "brand": "Newa Loom",
+   "colors": [
+    "Red",
+    "Grey",
+    "Beige"
+   ],
+   "sizes": [
+    "Free"
+   ],
+   "stock": 28,
+   "sku": "MC-1019",
+   "fabric": "Wool and acrylic blend",
+   "care": "Hand wash cold. Dry flat.",
+   "fit": "One size.",
+   "description": "A long woven scarf, warm without being bulky. Fringed at both ends.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-12-08",
+   "sold": 103,
+   "views": 207,
+   "flash": false
+  },
+  {
+   "shop": 1,
+   "name": "Quick-dry training tee",
+   "category": "Sportswear",
+   "sub": "T-shirts",
+   "gender": "Men",
+   "price": 1300,
+   "discountPrice": 990,
+   "brand": "Trailside",
+   "colors": [
+    "Black",
+    "Blue"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "stock": 33,
+   "sku": "MC-1020",
+   "fabric": "100% recycled polyester mesh",
+   "care": "Machine wash cold. Do not use fabric softener.",
+   "fit": "Athletic fit, close to the body.",
+   "description": "A light mesh tee that dries fast. Flat seams stop it rubbing on long runs.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-09-09",
+   "sold": 20,
+   "views": 260,
+   "flash": false
+  },
+  {
+   "shop": 2,
+   "name": "Tapered joggers",
+   "category": "Sportswear",
+   "sub": "Joggers",
+   "gender": "Unisex",
+   "price": 2000,
+   "discountPrice": 0,
+   "brand": "Trailside",
+   "colors": [
+    "Black",
+    "Grey",
+    "Navy"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "stock": 27,
+   "sku": "MC-1021",
+   "fabric": "Cotton and polyester French terry",
+   "care": "Machine wash cold with similar colours. Dry in shade. Warm iron if needed.",
+   "fit": "Tapered leg with an elastic waist and drawcord.",
+   "description": "Soft joggers that narrow at the ankle. Two side pockets and an elastic waist.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-10-10",
+   "sold": 57,
+   "views": 313,
+   "flash": false
+  },
+  {
+   "shop": 1,
+   "name": "Puffer winter jacket",
+   "category": "Seasonal Collection",
+   "sub": "Jackets",
+   "gender": "Unisex",
+   "price": 6500,
+   "discountPrice": 4900,
+   "brand": "Trailside",
+   "colors": [
+    "Black",
+    "Red",
+    "Beige"
+   ],
+   "sizes": [
+    "M",
+    "L",
+    "XL"
+   ],
+   "stock": 14,
+   "sku": "MC-1022",
+   "fabric": "Polyester shell and lining with polyester fill",
+   "care": "Machine wash cold on gentle. Do not iron.",
+   "fit": "Roomy enough for a jumper. Size down for a closer fit.",
+   "description": "Our warmest jacket. Thick padding, a high collar and two zip pockets for cold mornings.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-11-11",
+   "sold": 94,
+   "views": 366,
+   "flash": false
+  },
+  {
+   "shop": 2,
+   "name": "Festive silk-blend saree",
+   "category": "Seasonal Collection",
+   "sub": "Sarees",
+   "gender": "Women",
+   "price": 7200,
+   "discountPrice": 5900,
+   "brand": "Newa Loom",
+   "colors": [
+    "Red",
+    "Pink"
+   ],
+   "sizes": [
+    "Free"
+   ],
+   "stock": 6,
+   "sku": "MC-1023",
+   "fabric": "Silk and cotton blend",
+   "care": "Dry clean only.",
+   "fit": "One size, about 5.5 metres long.",
+   "description": "A silk-blend saree with a gold-tone border for weddings and Dashain. Blouse piece not included.",
+   "returns": "7-day return for unused items with tags.",
+   "shipping": "Ships within 2 working days.",
+   "added": "2026-12-12",
+   "sold": 11,
+   "views": 19,
+   "flash": false
+  }
+ ]
+}

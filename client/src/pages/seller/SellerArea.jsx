@@ -1,7 +1,9 @@
+import { useSelector } from 'react-redux'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { FiBell, FiBox, FiDollarSign, FiGrid, FiHelpCircle, FiHome, FiLayers, FiPercent, FiPlusSquare, FiSettings, FiShoppingCart, FiStar, FiTag, FiTrendingUp, FiUser, FiCreditCard } from 'react-icons/fi'
+import { api } from '../../api/client.js'
+import { useCatalogActions } from '../../features/catalog/useCatalogActions.js'
 import { useStore } from '../../store/store.jsx'
-import * as act from '../../store/actions.js'
 import DashboardLayout from '../../layouts/DashboardLayout.jsx'
 import { Badge, Empty, Field, Submit, useForm } from '../../components/ui.jsx'
 import * as S from './Sections.jsx'
@@ -14,10 +16,11 @@ const sections = {
 }
 
 function Status({ shop }) {
-  const { run, user, logOut } = useStore()
+  const { user, logOut } = useStore()
+  const { send } = useCatalogActions()
   const go = useNavigate()
   const form = useForm({ shopName: shop.shopName, address: shop.address, pan: shop.pan, description: shop.description }, { shopName: 'required', address: 'required', pan: 'pan', description: 'required' })
-  const resubmit = (v) => run((d) => { Object.assign(d.sellers.find((s) => s.id === shop.id), { ...v, status: 'Pending', note: '' }); act.notify(d, 'admin', `${v.shopName} resubmitted its application.`) }, 'Application resubmitted.')
+  const resubmit = (v) => send(() => api.post('/seller/resubmit', v), 'Application resubmitted.', form)
   const rejected = shop.status === 'Rejected'
   const steps = [['Application submitted', true], ['Verification pending', !rejected], [rejected ? 'Rejected' : 'Approved', rejected]]
   return (
@@ -50,6 +53,7 @@ function Status({ shop }) {
 
 export default function SellerArea() {
   const { user, shop, db } = useStore()
+  const catalog = useSelector((s) => s.catalog)
   const parts = (useParams()['*'] || '').split('/').filter(Boolean)
   const [section = 'overview', id] = parts
 
@@ -57,7 +61,11 @@ export default function SellerArea() {
     <div className="mx-auto max-w-md p-6"><Empty title="Seller area" text="Log in with a seller account, or apply to become a seller.">
       <div className="flex justify-center gap-2"><Link className="btn btn-dark" to="/login" state={{ from: '/seller' }}>Log in</Link><Link className="btn btn-light" to="/seller/register">Become a seller</Link></div></Empty></div>
   )
-  if (!shop) return <div className="mx-auto max-w-md p-6"><Empty title="No seller application found" text="This account has no shop yet."><Link className="btn btn-dark" to="/">Back to store</Link></Empty></div>
+  if (!shop) return (
+    <div className="mx-auto max-w-md p-6">{catalog.status === 'loading' ? <p className="p-10 text-center">Loading…</p>
+      : catalog.status === 'failed' ? <Empty title="Your shop could not be loaded" text="Check your connection, then reload the page." />
+        : <Empty title="No seller application found" text="This account has no shop yet."><Link className="btn btn-dark" to="/seller/register">Apply for a shop</Link></Empty>}</div>
+  )
   if (shop.status !== 'Approved') return <Status shop={shop} />
 
   const current = sections[section] ? section : 'overview'

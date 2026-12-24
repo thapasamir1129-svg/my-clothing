@@ -1,3 +1,4 @@
+import { findShop } from '../services/seller.service.js'
 import { findSignedIn } from '../services/session.service.js'
 import { ApiError } from '../utils/ApiError.js'
 
@@ -14,3 +15,11 @@ export async function requireAuth(req, res, next) {
 // Use after requireAuth: requireRole('admin')
 export const requireRole = (...roles) => (req, res, next) =>
   next(roles.includes(req.user.role) ? undefined : new ApiError(403, 'FORBIDDEN', 'Your account cannot do that.'))
+
+// Loads the seller's shop into req.shop. requireShop('approved') also checks its status.
+export const requireShop = (status) => async (req, res, next) => {
+  req.shop = await findShop(req.user._id)
+  if (!req.shop) throw new ApiError(403, 'NO_SHOP', 'Apply for a shop first.')
+  if (status && req.shop.status !== status) throw new ApiError(403, 'SHOP_NOT_APPROVED', 'Your shop has not been approved yet.')
+  next()
+}

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { FiBell, FiHeart, FiMenu, FiSearch, FiShoppingBag, FiUser, FiX } from 'react-icons/fi'
+import { useDispatch } from 'react-redux'
+import { loadCatalog } from '../features/catalog/catalogSlice.js'
+import { Empty } from '../components/ui.jsx'
 import { useStore } from '../store/store.jsx'
 import { finalPrice, money, rules, today } from '../lib/utils.js'
 import { PAYMENT_METHODS } from '../data/seed.js'
@@ -45,7 +48,8 @@ function Search({ onDone }) {
 export const dashboardPath = (user) => (user?.role === 'admin' ? '/admin' : user?.role === 'seller' ? '/seller' : user ? '/account' : '/login')
 
 export default function ShopLayout() {
-  const { db, user, run, toast, bagOpen, setBagOpen } = useStore()
+  const { db, user, run, toast, bagOpen, setBagOpen, catalogStatus } = useStore()
+  const dispatch = useDispatch()
   const here = useLocation()
   const isHere = (to) => (to.includes('?') ? here.pathname + here.search === to : decodeURIComponent(here.pathname) === to)
   const [open, setOpen] = useState(false)
@@ -87,7 +91,8 @@ export default function ShopLayout() {
         </nav>
       </header>
 
-      <main id="main" tabIndex={-1} className="outline-none mx-auto w-full max-w-7xl flex-1 px-4 py-6"><Outlet /></main>
+      <main id="main" tabIndex={-1} className="outline-none mx-auto w-full max-w-7xl flex-1 px-4 py-6">{catalogStatus === 'ready' ? <Outlet /> : catalogStatus === 'loading' ? <p className="p-10 text-center">Loading…</p>
+        : <Empty title="The shop could not be loaded" text="Check your connection and try again."><button className="btn btn-dark" onClick={() => dispatch(loadCatalog())}>Try again</button></Empty>}</main>
 
       {bagOpen && <Bag />}
       {db.compare.length > 0 && <Link to="/compare" className="btn btn-dark fixed bottom-20 left-4 z-20 shadow-lg md:bottom-4">Compare ({db.compare.length})</Link>}

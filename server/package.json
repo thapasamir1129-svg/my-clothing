@@ -10,7 +10,7 @@
     "dev": "node --watch --env-file=.env src/server.js",
     "start": "node src/server.js",
     "test": "vitest run",
-    "seed": "node --env-file=.env scripts/seed-accounts.js"
+    "seed": "node --env-file=.env scripts/seed.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

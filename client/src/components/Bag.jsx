@@ -22,12 +22,11 @@ export function FreeDelivery({ subtotal }) {
 export function Quantity({ line }) {
   const { run } = useStore()
   const change = (qty) => run((d) => act.setQty(d, line, qty))
-  const total = act.cartLines(useStore().db).filter((l) => l.productId === line.productId).reduce((n, l) => n + l.qty, 0)
   return (
     <div className="inline-flex items-center rounded-full border border-ink/25">
       <button className="size-9 disabled:opacity-40" aria-label={`One fewer ${line.product.name}`} disabled={line.qty <= 1} onClick={() => change(line.qty - 1)}>−</button>
       <span className="min-w-6 text-center text-sm tabular-nums">{line.qty}</span>
-      <button className="size-9 disabled:opacity-40" aria-label={`One more ${line.product.name}`} disabled={total >= line.product.stock} onClick={() => change(line.qty + 1)}>+</button>
+      <button className="size-9 disabled:opacity-40" aria-label={`One more ${line.product.name}`} disabled={line.qty >= act.stockOf(line.product, line.color, line.size)} onClick={() => change(line.qty + 1)}>+</button>
     </div>
   )
 }

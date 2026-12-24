@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAccounts } from '../../features/admin/useAccounts.js'
+import { api } from '../../api/client.js'
+import { useCatalogActions } from '../../features/catalog/useCatalogActions.js'
 import { useStore } from '../../store/store.jsx'
 import * as act from '../../store/actions.js'
 import { Badge, Bars, Empty, Field, Modal, Stats, Submit, Table, useForm } from '../../components/ui.jsx'
@@ -9,12 +11,11 @@ import Coupons from '../../components/Coupons.jsx'
 import ProductForm from '../seller/ProductForm.jsx'
 import { OrderActions, OrderBody } from '../seller/Sections.jsx'
 import { byDate, downloadCsv, group, isSale, monthly, net } from '../../lib/finance.js'
-import { money, today, uid } from '../../lib/utils.js'
+import { money, uid } from '../../lib/utils.js'
 import { PAYMENT_METHODS } from '../../data/seed.js'
 
 const shopOf = (db, id) => db.sellers.find((s) => s.id === id)
 const sales = (db) => db.orders.filter(isSale)
-const bad = (v) => v === ''
 
 export function Overview() {
   const { db } = useStore()
@@ -46,34 +47,32 @@ export function Overview() {
 }
 
 export function SellerDetails({ s }) {
-  const { db } = useStore()
-  const owner = db.users.find((u) => u.id === s.userId)
-  const rows = [['Owner', owner?.name], ['Email', owner?.email], ['Mobile', owner?.phone], ['Shop', s.shopName], ['Address', s.address], ['Business type', s.type], ['PAN', s.pan], ['PAN certificate', s.panFile || 'Not uploaded'],
+  const { owner } = s
+  const rows = [['Owner', owner?.name], ['Email', owner?.email], ['Mobile', owner?.phone], ['Shop', s.shopName], ['Address', s.address], ['Business type', s.type], ['PAN', s.pan],
     ['Bank', `${s.bank.bankName || '—'}, ${s.bank.holder || '—'}, account ending ${s.bank.accountLast4 || '—'}`], ['eSewa', s.bank.esewa || '—'], ['Khalti', s.bank.khalti || '—'], ['Mobile banking', s.bank.mobile || '—'], ['Applied', s.date]]
   return (
     <div className="text-sm">
       <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[9rem_1fr]">{rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-ink/60">{k}</dt><dd className="break-words">{v}</dd></div>)}</dl>
       <p className="mt-3">{s.description}</p>
-      <div className="mt-3 flex gap-3">{s.logo && <img src={s.logo} alt="Shop logo" className="h-20 rounded-lg" />}{s.bank.qr && <img src={s.bank.qr} alt="Payment QR" className="h-20 rounded-lg" />}</div>
       {s.note && <p className="mt-3 rounded-lg bg-red-50 p-2 text-red-800">Note: {s.note}</p>}
     </div>
   )
 }
 
 function Decision({ s }) {
-  const { run } = useStore()
+  const { send } = useCatalogActions()
+  const review = (status, note) => send(() => api.put(`/admin/sellers/${s.id}/status`, { status, note }), `${s.shopName} ${status}.`)
   const [asking, setAsking] = useState(false)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
-  const reject = (e) => {
+  const reject = async (e) => {
     e.preventDefault()
     if (!note.trim()) return setError('Tell the seller what to fix.')
-    run((d) => act.reviewSeller(d, s.id, 'Rejected', note.trim()), 'Application rejected.')
-    setAsking(false)
+    if (await review('rejected', note.trim())) setAsking(false)
   }
   return (
     <span className="flex gap-2">
-      {s.status !== 'Approved' && <button className="btn btn-dark btn-sm" onClick={() => run((d) => act.reviewSeller(d, s.id, 'Approved'), `${s.shopName} approved.`)}>Approve</button>}
+      {s.status !== 'Approved' && <button className="btn btn-dark btn-sm" onClick={() => review('approved')}>Approve</button>}
       {s.status !== 'Rejected' && <button className="btn btn-danger btn-sm" onClick={() => setAsking(true)}>Reject</button>}
       {asking && (
         <Modal title={`Reject ${s.shopName}`} onClose={() => setAsking(false)}>
@@ -98,7 +97,7 @@ export function Applications() {
     <>
       <div className="mb-4 flex flex-wrap gap-2">{['Pending', 'Approved', 'Rejected', 'All'].map((t) => <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} className="btn btn-light btn-sm aria-pressed:bg-ink aria-pressed:text-white">{t}</button>)}</div>
       <Table empty={`No ${tab === 'All' ? '' : tab.toLowerCase() + ' '}applications`} head={['Shop', 'Owner', 'PAN', 'Applied', 'Status', '']} rows={list.map((s) => ({
-        key: s.id, cells: [s.shopName, db.users.find((u) => u.id === s.userId)?.name, s.pan, s.date, <Badge>{s.status}</Badge>,
+        key: s.id, cells: [s.shopName, s.owner?.name, s.pan, s.date, <Badge>{s.status}</Badge>,
           <span className="flex gap-2"><button className="btn btn-light btn-sm" onClick={() => setView(s)}>Review</button><Decision s={s} /></span>],
       }))} />
       {view && <Modal title={view.shopName} onClose={() => setView(null)}><SellerDetails s={db.sellers.find((s) => s.id === view.id)} /></Modal>}
@@ -123,8 +122,8 @@ export function Sellers() {
     <>
       <AccountsNote {...list} />
       <Table empty="No sellers" head={['Shop', 'Owner', 'Status', 'Products', 'Sales', 'Account', '']} rows={db.sellers.map((s) => {
-        const owner = db.users.find((x) => x.id === s.userId)
-        const account = list.accounts.find((a) => a.email === owner?.email)
+        const { owner } = s
+        const account = list.accounts.find((a) => a.id === owner?.id)
         return { key: s.id, cells: [s.shopName, owner?.name, <Badge>{s.status}</Badge>, db.products.filter((p) => p.sellerId === s.id).length,
           money(db.orders.filter((o) => o.sellerId === s.id && isSale(o)).reduce((t, o) => t + net(o), 0)), list.status === 'ready' && <AccountBadge account={account} />,
           <span className="flex gap-2"><button className="btn btn-light btn-sm" onClick={() => setView(s)}>View</button><AccountButton account={account} toggle={list.toggle} /></span>] }
@@ -153,11 +152,11 @@ export function Customers() {
 }
 
 export function Products() {
-  const { db, run, confirm } = useStore()
+  const { db, confirm } = useStore()
+  const { send, removeProduct } = useCatalogActions()
   const [edit, setEdit] = useState(null)
   const [q, setQ] = useState('')
   const list = db.products.filter((p) => `${p.name} ${p.sku} ${p.brand}`.toLowerCase().includes(q.toLowerCase()))
-  const patch = (p, change, msg) => run((d) => change(d.products.find((x) => x.id === p.id)), msg)
   return (
     <>
       <input className="input mb-4 max-w-sm" type="search" placeholder="Search products" aria-label="Search products" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -165,8 +164,8 @@ export function Products() {
         key: p.id, cells: [<div className="flex items-center gap-3"><div className="w-12 shrink-0 rounded-lg bg-mist p-1"><ProductImage product={p} /></div><span className="min-w-40">{p.name}</span></div>, shopOf(db, p.sellerId)?.shopName, money(p.discountPrice || p.price), p.stock, <Badge>{p.active ? 'Visible' : 'Hidden'}</Badge>,
           <span className="flex flex-wrap gap-2">
             <button className="btn btn-light btn-sm" onClick={() => setEdit(p)}>Edit</button>
-            <button className="btn btn-light btn-sm" onClick={() => patch(p, (x) => { x.active = !x.active }, p.active ? 'Product hidden.' : 'Product visible.')}>{p.active ? 'Hide' : 'Show'}</button>
-            <button className="btn btn-danger btn-sm" onClick={() => confirm(`Delete ${p.name}?`, () => run((d) => act.removeProduct(d, p.id), 'Product deleted.'))}>Delete</button></span>],
+            <button className="btn btn-light btn-sm" onClick={() => send(() => api.put(`/admin/products/${p.id}/hidden`, { hidden: p.active }), p.active ? 'Product hidden.' : 'Product visible.')}>{p.active ? 'Hide' : 'Show'}</button>
+            <button className="btn btn-danger btn-sm" onClick={() => confirm(`Delete ${p.name}?`, () => removeProduct(p.id))}>Delete</button></span>],
       }))} />
       {edit && <Modal title={`Edit ${edit.name}`} onClose={() => setEdit(null)} wide><ProductForm product={edit} onDone={() => setEdit(null)} /></Modal>}
     </>
@@ -174,43 +173,31 @@ export function Products() {
 }
 
 export function Categories() {
-  const { db, run, confirm } = useStore()
+  const { db, toast, confirm } = useStore()
+  const { send } = useCatalogActions()
   const [name, setName] = useState('')
   const [subs, setSubs] = useState({})
-  const add = (e) => {
+  const add = async (e) => {
     e.preventDefault()
-    const n = name.trim()
-    if (run((d) => {
-      if (!n) throw new Error('Enter a category name.')
-      if (d.categories.some((c) => c.name.toLowerCase() === n.toLowerCase())) throw new Error('That category already exists.')
-      d.categories.push({ id: uid('cat'), name: n, subs: [] })
-    }, 'Category added.')) setName('')
+    if (!name.trim()) return toast('Enter a category name.', true)
+    if (await send(() => api.post('/admin/categories', { name }), 'Category added.')) setName('')
   }
-  const addSub = (c) => {
-    const n = (subs[c.id] || '').trim()
-    if (run((d) => {
-      const cat = d.categories.find((x) => x.id === c.id)
-      if (!n) throw new Error('Enter a subcategory name.')
-      if (cat.subs.some((s) => s.toLowerCase() === n.toLowerCase())) throw new Error('That subcategory already exists.')
-      cat.subs.push(n)
-    }, 'Subcategory added.')) setSubs({ ...subs, [c.id]: '' })
+  const addSub = async (c) => {
+    const sub = (subs[c.id] || '').trim()
+    if (!sub) return toast('Enter a subcategory name.', true)
+    if (await send(() => api.post('/admin/categories', { name: sub, parent: c.id }), 'Subcategory added.')) setSubs({ ...subs, [c.id]: '' })
   }
+  const remove = (id, message) => send(() => api.delete(`/admin/categories/${id}`), message)
   return (
     <div className="space-y-4">
       <form onSubmit={add} className="flex max-w-md gap-2"><input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="New category name" aria-label="New category name" /><button className="btn btn-dark">Add category</button></form>
       {db.categories.map((c) => (
         <article key={c.id} className="card">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl">{c.name}</h2>
-            <button className="btn btn-danger btn-sm" onClick={() => confirm(`Delete the category ${c.name}?`, () => run((d) => {
-              if (d.products.some((p) => p.category === c.name)) throw new Error('Move or delete the products in this category first.')
-              d.categories = d.categories.filter((x) => x.id !== c.id)
-            }, 'Category deleted.'))}>Delete</button></div>
+            <button className="btn btn-danger btn-sm" onClick={() => confirm(`Delete the category ${c.name}?`, () => remove(c.id, 'Category deleted.'))}>Delete</button></div>
           <div className="mt-3 flex flex-wrap gap-2">{c.subs.map((s) => (
             <span key={s} className="flex items-center gap-1 rounded-full bg-beige px-3 py-1 text-sm">{s}
-              <button aria-label={`Remove ${s}`} onClick={() => confirm(`Remove ${s} from ${c.name}?`, () => run((d) => {
-                if (d.products.some((p) => p.category === c.name && p.sub === s)) throw new Error('Products still use this subcategory.')
-                const cat = d.categories.find((x) => x.id === c.id); cat.subs = cat.subs.filter((x) => x !== s)
-              }, 'Subcategory removed.'))}>×</button></span>))}</div>
+              <button aria-label={`Remove ${s}`} onClick={() => confirm(`Remove ${s} from ${c.name}?`, () => remove(c.subIds[s], 'Subcategory removed.'))}>×</button></span>))}</div>
           <form onSubmit={(e) => { e.preventDefault(); addSub(c) }} className="mt-3 flex max-w-sm gap-2"><input className="input" placeholder="New subcategory" aria-label={`New subcategory for ${c.name}`} value={subs[c.id] || ''} onChange={(e) => setSubs({ ...subs, [c.id]: e.target.value })} /><button className="btn btn-light">Add</button></form>
         </article>
       ))}

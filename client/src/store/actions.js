@@ -3,7 +3,7 @@ import { ORDER_FLOW } from '../data/seed.js'
 import { finalPrice, money, today, uid } from '../lib/utils.js'
 
 export const me = (d) => d.users.find((u) => u.id === d.session) || null
-export const myShop = (d) => d.sellers.find((s) => s.userId === d.session) || null
+export const myShop = (d) => (d.session && d.sellers.find((s) => s.userId === d.session)) || null
 
 const fail = (message) => { throw new Error(message) }
 export const notify = (d, to, text) => d.notifications.unshift({ id: uid('n'), to, text, date: today(), read: false })
@@ -17,6 +17,15 @@ export function syncAccount(d, account) {
   d.session = user.id
 }
 
+// Copies the server's catalogue into the demo data, which the bag and checkout still use.
+export function syncCatalog(d, { categories, products, sellers }) {
+  const soldOut = new Set(d.products.filter((p) => !p.stock).map((p) => p.id))
+  Object.assign(d, { categories, products, sellers: sellers.map(({ mine, owner, ...s }) => ({ ...s, owner, userId: mine ? d.session : undefined })) })
+  const back = new Set(products.filter((p) => p.stock && soldOut.has(p.id)).map((p) => p.id))
+  d.waitlist.filter((w) => back.has(w.productId)).forEach((w) => notify(d, w.userId, `${products.find((p) => p.id === w.productId).name} is back in stock.`))
+  d.waitlist = d.waitlist.filter((w) => !back.has(w.productId))
+}
+
 export function toggleWish(d, productId) {
   const user = me(d)
   if (user?.role !== 'customer') fail('Log in as a customer to use the wishlist.')
@@ -26,14 +35,24 @@ export function toggleWish(d, productId) {
 }
 
 const sameLine = (a, b) => a.productId === b.productId && a.size === b.size && a.color === b.color
-const inCart = (d, productId) => d.cart.filter((l) => l.productId === productId).reduce((n, l) => n + l.qty, 0)
+
+// Stock belongs to one colour and size.
+export const variantOf = (product, color, size) => product.variants.find((v) => v.color === color && v.size === size)
+export const stockOf = (product, color, size) => variantOf(product, color, size)?.stock || 0
+function moveStock(d, item, change) {
+  const p = d.products.find((x) => x.id === item.productId)
+  const v = p && variantOf(p, item.color, item.size)
+  if (!v) return
+  v.stock += change; p.stock += change; p.sold = Math.max(0, p.sold - change)
+}
 
 export function addToCart(d, productId, size, color, qty = 1) {
   const p = d.products.find((x) => x.id === productId)
-  if (!p || !p.active) fail('This product is no longer available.')
-  if (inCart(d, productId) + qty > p.stock) fail(p.stock ? `Only ${p.stock} in stock.` : 'This product is out of stock.')
+  if (!p?.listed) fail('This product is no longer available.')
   const line = { productId, size, color, qty }
   const found = d.cart.find((l) => sameLine(l, line))
+  const stock = stockOf(p, color, size)
+  if ((found?.qty || 0) + qty > stock) fail(stock ? `Only ${stock} in stock in this colour and size.` : 'This colour and size is sold out.')
   if (found) found.qty += qty
   else d.cart.push(line)
 }
@@ -43,12 +62,13 @@ export function setQty(d, line, qty) {
   if (!found) return
   if (qty < 1) { d.cart = d.cart.filter((l) => l !== found); return }
   const p = d.products.find((x) => x.id === line.productId)
-  if (inCart(d, p.id) - found.qty + qty > p.stock) fail(`Only ${p.stock} in stock.`)
+  const stock = p ? stockOf(p, line.color, line.size) : 0
+  if (qty > found.qty && qty > stock) fail(`Only ${stock} in stock.`)
   found.qty = qty
 }
 
 export const cartLines = (d) =>
-  d.cart.map((l) => ({ ...l, product: d.products.find((p) => p.id === l.productId && p.active) })).filter((l) => l.product)
+  d.cart.map((l) => ({ ...l, product: d.products.find((p) => p.id === l.productId && p.listed) })).filter((l) => l.product)
 
 export function quote(d, code = '', district = 'Kathmandu') {
   const lines = cartLines(d)
@@ -76,7 +96,7 @@ export function placeOrder(d, { address, method, code }) {
   const customerId = user?.id || 'guest'
   const q = quote(d, code, address.district)
   if (!q.lines.length) fail('Your cart is empty.')
-  for (const l of q.lines) if (inCart(d, l.productId) > l.product.stock) fail(`${l.product.name} does not have enough stock.`)
+  for (const l of q.lines) if (l.qty > stockOf(l.product, l.color, l.size)) fail(`${l.product.name} does not have enough stock.`)
 
   const sellers = [...new Set(q.lines.map((l) => l.product.sellerId))]
   const eligible = (l) => q.coupon && (!q.coupon.sellerId || q.coupon.sellerId === l.product.sellerId)
@@ -98,7 +118,7 @@ export function placeOrder(d, { address, method, code }) {
       payment: { method, status: method === 'Cash on Delivery' ? 'Pay on delivery' : 'Awaiting payment', ref: '' },
       address, history: [{ status: 'Pending', date: today() }],
     })
-    for (const l of lines) { const p = d.products.find((x) => x.id === l.productId); p.stock -= l.qty; p.sold += l.qty }
+    for (const l of lines) moveStock(d, l, -l.qty)
     notify(d, sellerId, `New order ${id}.`)
     return id
   })
@@ -138,7 +158,7 @@ export function setOrderStatus(d, orderId, status) {
   o.history.push({ status, date: today() })
   if (status === 'Delivered' && o.payment.method === 'Cash on Delivery') o.payment.status = 'Paid'
   if (status === 'Rejected' || status === 'Cancelled') {
-    o.items.forEach((i) => { const p = d.products.find((x) => x.id === i.productId); if (p) { p.stock += i.qty; p.sold = Math.max(0, p.sold - i.qty) } })
+    o.items.forEach((i) => moveStock(d, i, i.qty))
     if (['Paid', 'Awaiting verification'].includes(o.payment.status)) {
       d.refunds.unshift({ id: uid('rf'), orderId: o.id, userId: o.customerId, type: 'Refund', reason: `Order ${status.toLowerCase()}`, amount: o.total, status: 'Requested', date: today() })
     } else o.payment.status = 'Cancelled'
@@ -154,52 +174,8 @@ export function requestReturn(d, orderId, type, reason) {
   notify(d, 'admin', `${type} request for ${orderId}.`)
 }
 
-export function saveProduct(d, data) {
-  const shop = myShop(d)
-  const admin = me(d)?.role === 'admin'
-  const old = d.products.find((p) => p.id === data.id)
-  if (!admin && shop?.status !== 'Approved') fail('Only approved sellers can manage products.')
-  if (old && !admin && old.sellerId !== shop.id) fail('This product belongs to another seller.')
-  if (d.products.some((p) => p.sku === data.sku && p.id !== data.id)) fail('That SKU is already used.')
-  if (old) {
-    const back = !old.stock && data.stock > 0
-    Object.assign(old, data, { sellerId: old.sellerId })
-    if (back) {
-      d.waitlist.filter((w) => w.productId === old.id).forEach((w) => notify(d, w.userId, `${old.name} is back in stock.`))
-      d.waitlist = d.waitlist.filter((w) => w.productId !== old.id)
-    }
-  }
-  else d.products.unshift({ ...data, id: uid('p'), sellerId: shop.id, added: today(), sold: 0, views: 0, flash: false, active: true })
-}
-
 export function joinWaitlist(d, productId) {
   const user = me(d)
   if (user?.role !== 'customer') fail('Log in as a customer and we will tell you when it is back.')
   if (!d.waitlist.some((w) => w.productId === productId && w.userId === user.id)) d.waitlist.push({ productId, userId: user.id })
-}
-
-export function removeProduct(d, id) {
-  const p = d.products.find((x) => x.id === id)
-  if (!p || (me(d)?.role !== 'admin' && p.sellerId !== myShop(d)?.id)) fail('You cannot delete this product.')
-  d.products = d.products.filter((x) => x.id !== id)
-  d.cart = d.cart.filter((l) => l.productId !== id)
-}
-
-export function applySeller(d, form) {
-  const user = me(d)
-  if (user?.role !== 'seller') fail('Register a seller account first.')
-  if (myShop(d)) fail('You already have a seller application.')
-  d.sellers.push({
-    id: uid('s'), userId: user.id, shopName: form.shopName, address: form.address, type: form.type, pan: form.pan, panFile: form.panFile,
-    logo: form.logo, description: form.description, status: 'Pending', note: '', date: today(),
-    bank: { bankName: form.bankName, holder: form.holder, accountLast4: form.account.slice(-4), esewa: form.esewa, khalti: form.khalti, mobile: form.mobile, qr: form.qr },
-  })
-  notify(d, 'admin', `New seller application: ${form.shopName}.`)
-}
-
-export function reviewSeller(d, sellerId, status, note = '') {
-  if (me(d)?.role !== 'admin') fail('Admins only.')
-  const s = d.sellers.find((x) => x.id === sellerId)
-  Object.assign(s, { status, note })
-  notify(d, s.id, `Your application is now ${status.toLowerCase()}.`)
 }

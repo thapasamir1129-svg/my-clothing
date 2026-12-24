@@ -24,3 +24,10 @@ test('production needs an email account', () => {
   expect(() => loadEnv(env)).toThrow('SMTP_URL')
   expect(loadEnv({ ...env, SMTP_URL: 'smtp://mail.test' }).NODE_ENV).toBe('production')
 })
+
+test('reads the Cloudinary address, or refuses a wrong one without showing it', () => {
+  const env = { JWT_SECRET, MONGODB_URI: 'mongodb://localhost/x' }
+  expect(loadEnv(env).CLOUDINARY_URL).toBeNull()
+  expect(loadEnv({ ...env, CLOUDINARY_URL: 'cloudinary://12:shh@shop' }).CLOUDINARY_URL).toEqual({ apiKey: '12', apiSecret: 'shh', cloudName: 'shop' })
+  expect(() => loadEnv({ ...env, CLOUDINARY_URL: 'shh-secret' })).toThrow(/^(?![^]*shh-secret)[^]*CLOUDINARY_URL/)
+})

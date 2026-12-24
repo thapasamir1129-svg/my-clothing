@@ -35,9 +35,10 @@ export function Options({ product, size, setSize, color, setColor, error, childr
         <p className="font-medium">Size{size && <>: <span className="font-normal">{sizeName(size)}</span></>}</p>{children}
       </div>
       <div className="flex flex-wrap gap-2" id="size-options">
-        {product.sizes.map((s) => (
-          <button type="button" key={s} onClick={() => setSize(s)} aria-pressed={s === size} className="chip">{sizeName(s)}</button>
-        ))}
+        {product.sizes.map((s) => {
+          const gone = !act.stockOf(product, color, s)
+          return <button type="button" key={s} onClick={() => setSize(s)} aria-pressed={s === size} disabled={gone} aria-label={gone ? `${sizeName(s)}, sold out in ${color}` : undefined} className="chip disabled:cursor-not-allowed disabled:line-through disabled:opacity-40">{sizeName(s)}</button>
+        })}
       </div>
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
     </>
@@ -56,7 +57,9 @@ export function useBuy(product) {
     if (open) setBagOpen(true)
     return true
   }
-  return { size, color, error, setColor, setSize: (s) => { setSize(s); setError('') }, add }
+  // Changing colour clears a size that colour does not have.
+  const pickColor = (c) => { setColor(c); if (size && product.sizes.length > 1 && !act.stockOf(product, c, size)) setSize('') }
+  return { size, color, error, stock: size ? act.stockOf(product, color, size) : product.stock, setColor: pickColor, setSize: (s) => { setSize(s); setError('') }, add }
 }
 
 export function useWish(product) {
@@ -146,10 +149,7 @@ export const Grid = ({ products }) => (
   </div>
 )
 
-// Products that shoppers can see: active, from approved sellers.
+// Products that shoppers can see. The server decides which ones.
 export function useCatalog() {
-  const { db } = useStore()
-  const active = new Set(db.users.filter((u) => u.active).map((u) => u.id))
-  const approved = new Set(db.sellers.filter((s) => s.status === 'Approved' && active.has(s.userId)).map((s) => s.id))
-  return db.products.filter((p) => p.active && approved.has(p.sellerId))
+  return useStore().db.products.filter((p) => p.listed)
 }

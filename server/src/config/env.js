@@ -13,6 +13,13 @@ const schema = z.object({
   // Without an email account, reset links are printed in the server window (development only).
   SMTP_URL: z.string().default(''),
   EMAIL_FROM: z.string().default('My Clothing <no-reply@myclothing.test>'),
+  // Photo uploads. From the Cloudinary dashboard: cloudinary://KEY:SECRET@CLOUD_NAME
+  CLOUDINARY_URL: z.string().default('').transform((s, ctx) => {
+    if (!s) return null
+    const [, apiKey, apiSecret, cloudName] = s.match(/^cloudinary:\/\/([^:]+):([^@]+)@([\w-]+)$/) || []
+    if (!cloudName) ctx.addIssue({ code: 'custom', message: 'must look like cloudinary://KEY:SECRET@CLOUD_NAME' })
+    return { apiKey, apiSecret, cloudName }
+  }),
   // Only needed when Node cannot look up the database address (querySrv ECONNREFUSED).
   DNS_SERVERS: z.string().default('').transform(list),
   // How many proxies sit in front of the server. Needed to see a visitor's real IP address.

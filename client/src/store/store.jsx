@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector, useStore as useRedux } from 'react-redux'
 import { logout } from '../features/auth/authSlice.js'
+import { catalogStale, loadCatalog } from '../features/catalog/catalogSlice.js'
 import { bagToggled, showToast } from '../features/ui/uiSlice.js'
 import { makeSeed, migrate } from '../data/seed.js'
 import { Dialog } from '../components/Dialog.jsx'
-import { me, myShop, syncAccount } from './actions.js'
+import { me, myShop, syncAccount, syncCatalog } from './actions.js'
 
 // TEMPORARY: the browser-only demo database. Each phase moves part of it to the API, and it is deleted in Phase 9.
 const KEY = 'my-clothing-db-v1'
@@ -63,6 +64,11 @@ export function StoreProvider({ children }) {
   // Keep the demo data on the same account as the server.
   useLayoutEffect(() => { run(() => {}) }, [account, run])
 
+  // Load the catalogue once we know who is signed in, and again when that changes.
+  const catalog = useSelector((s) => s.catalog)
+  useEffect(() => { if (ready) { dispatch(catalogStale()); dispatch(loadCatalog()) } }, [ready, account?.id, dispatch])
+  useLayoutEffect(() => { if (catalog.data) run((d) => syncCatalog(d, catalog.data)) }, [catalog.data, run])
+
   // Runs a server request. Shows its error in the form and as a message, and returns false if it failed.
   const attempt = useCallback(async (request, success, form) => {
     try {
@@ -86,8 +92,10 @@ export function StoreProvider({ children }) {
   const reset = () => run((d) => { Object.assign(d, makeSeed()) }, 'Demo data restored.')
   const confirm = (message, onYes) => setDialog({ message, onYes })
 
+  const catalogStatus = db.products.length ? 'ready' : catalog.status
+
   return (
-    <Context.Provider value={{ db, run, toast, confirm, reset, bagOpen, setBagOpen, user, accountReady, shop: user && myShop(db), attempt, logOut }}>
+    <Context.Provider value={{ db, run, toast, confirm, reset, bagOpen, setBagOpen, user, accountReady, catalogStatus, shop: user && myShop(db), attempt, logOut }}>
       {children}
       <div ref={toastBox} popover="manual" className="toasts" role="status">
         {toasts.map((t) => (

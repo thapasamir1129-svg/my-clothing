@@ -15,6 +15,7 @@ async function start() {
     config: {
       jwtSecret: env.JWT_SECRET,
       secureCookies: env.NODE_ENV === 'production',
+      cloudinary: env.CLOUDINARY_URL,
       clientUrl: env.CLIENT_ORIGINS[0],
       sendEmail: createMailer({ smtpUrl: env.SMTP_URL, from: env.EMAIL_FROM }),
     },

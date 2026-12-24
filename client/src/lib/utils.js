@@ -16,20 +16,3 @@ export const rules = {
   positive: (v) => (Number(v) > 0 ? '' : 'Enter a number above 0.'),
   whole: (v) => (v !== '' && Number.isInteger(Number(v)) && Number(v) >= 0 ? '' : 'Enter a whole number, 0 or more.'),
 }
-
-// Shrinks an uploaded image so it fits in localStorage.
-export const readImage = (file, max = 500) =>
-  new Promise((resolve, reject) => {
-    if (!file?.type.startsWith('image/')) return reject(new Error('Choose an image file.'))
-    const url = URL.createObjectURL(file)
-    const img = new Image()
-    img.onload = () => {
-      const k = Math.min(1, max / Math.max(img.width, img.height))
-      const canvas = Object.assign(document.createElement('canvas'), { width: img.width * k, height: img.height * k })
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
-      URL.revokeObjectURL(url)
-      resolve(canvas.toDataURL('image/jpeg', 0.75))
-    }
-    img.onerror = () => reject(new Error('That image could not be read.'))
-    img.src = url
-  })

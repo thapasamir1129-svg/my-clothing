@@ -40,7 +40,7 @@
 - **Address:** belongs to a user, and is copied into each order so later edits don't change history.
 - **Seller:** unique user, unique shop slug, PAN, documents, status, commission override.
 - **Category:** parent, unique slug. **Product:** seller, category, brand, images, status, rating, sold count.
-- **Product variants:** each colour and size has its own unique SKU, price and stock. Today stock is per product only.
+- **Product variants:** each colour and size has its own unique SKU and stock. Price and discount belong to the whole product.
 - **Cart** and **Wishlist:** one per user. Guest carts stay in the browser as IDs and quantities, then merge at login.
 - **Order (parent):** unique order number, customer, address copy, totals, coupon, delivery fee, payment status.
 - **SubOrder:** order, seller, item copies with prices paid, fulfillment status, history. Unique on order + seller.
@@ -51,6 +51,13 @@
 - **Notification:** user, type, read flag, indexed by user + date.
 - **Added to your list:** Session, ReturnRequest, Complaint, Subscriber, Settings, AuditLog.
 - **Main indexes:** product text search; category + status + price; seller + status; sub-order seller + date.
+
+## Shops and products
+- Shops apply, and an admin approves or rejects them with a reason. Only approved shops can sell.
+- Shoppers see a product only if it is not hidden, and its shop is approved and not suspended.
+- Only the last 4 digits of a bank account are stored. Phase 10 decides how to keep full numbers safely for payouts.
+- PAN certificates are not collected yet. They need private file storage.
+- Photos go straight from the browser to Cloudinary, using a signature that only allows the seller's own folder.
 
 ## Multi-vendor order flow
 1. The client sends variant IDs, quantities, address, coupon code and payment method. It never sends prices.

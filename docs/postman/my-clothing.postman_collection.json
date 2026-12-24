@@ -168,6 +168,143 @@
               "raw": "{\n  \"status\": \"suspended\"\n}"
             }
           }
+        },
+        {
+          "name": "Seller applications",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/sellers"
+          }
+        },
+        {
+          "name": "Approve a shop",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/admin/sellers/SHOP_ID/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"approved\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Hide a product",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/admin/products/PRODUCT_ID/hidden",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hidden\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Add a category",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/categories",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hats\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catalogue",
+      "item": [
+        {
+          "name": "Categories",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/categories"
+          }
+        },
+        {
+          "name": "Search products",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products?q=jacket&sort=low&inStock=1"
+          }
+        },
+        {
+          "name": "Filter products",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products?category=shoes&size=40,41&max=300000"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Seller (log in as seller first)",
+      "item": [
+        {
+          "name": "My shop",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/seller/shop"
+          }
+        },
+        {
+          "name": "My products",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/seller/products"
+          }
+        },
+        {
+          "name": "Set stock",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/seller/products/PRODUCT_ID/stock",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variants\": [\n    {\n      \"id\": \"VARIANT_ID\",\n      \"stock\": 5\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Discount (paisa)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/seller/products/PRODUCT_ID",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"discountPrice\": 80000\n}"
+            }
+          }
         }
       ]
     }

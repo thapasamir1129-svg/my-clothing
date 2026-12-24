@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { api } from '../../api/client.js'
+import { useCatalogActions } from '../../features/catalog/useCatalogActions.js'
 import { useStore } from '../../store/store.jsx'
 import * as act from '../../store/actions.js'
 import { Badge, Bars, Empty, Field, Stats, Submit, Table, useForm } from '../../components/ui.jsx'
@@ -8,7 +10,7 @@ import Coupons from '../../components/Coupons.jsx'
 import { Notifications, Password, Track } from '../Account.jsx'
 import ProductForm from './ProductForm.jsx'
 import { balance, byDate, downloadCsv, earned, group, isSale, monthly, net } from '../../lib/finance.js'
-import { money, offPct, readImage, today, uid } from '../../lib/utils.js'
+import { money, offPct, today, uid } from '../../lib/utils.js'
 
 function useMine() {
   const { db, shop } = useStore()
@@ -83,15 +85,16 @@ export function AddProduct({ id }) {
 
 export function Products() {
   const { products } = useMine()
-  const { run, confirm } = useStore()
+  const { confirm } = useStore()
+  const { removeProduct } = useCatalogActions()
   return (
     <>
       <Link to="/seller/add-product" className="btn btn-dark mb-4">Add new product</Link>
       <Table empty="You have no products yet" head={['Product', 'Category', 'Price', 'Stock', 'Status', '']} rows={products.map((p) => ({
         key: p.id,
-        cells: [thumb(p), `${p.category} / ${p.sub}`, <>{money(p.discountPrice || p.price)}{offPct(p) > 0 && <s className="ml-1 text-ink/40">{money(p.price)}</s>}</>, p.stock, stockBadge(p),
+        cells: [thumb(p), `${p.category} / ${p.sub}`, <>{money(p.discountPrice || p.price)}{offPct(p) > 0 && <s className="ml-1 text-ink/40">{money(p.price)}</s>}</>, p.stock, p.active ? stockBadge(p) : <Badge>Hidden</Badge>,
           <span className="flex gap-2"><Link className="btn btn-light btn-sm" to={`/seller/add-product/${p.id}`}>Edit</Link>
-            <button className="btn btn-danger btn-sm" onClick={() => confirm(`Delete ${p.name}? This cannot be undone.`, () => run((d) => act.removeProduct(d, p.id), 'Product deleted.'))}>Delete</button></span>],
+            <button className="btn btn-danger btn-sm" onClick={() => confirm(`Delete ${p.name}? This cannot be undone.`, () => removeProduct(p.id))}>Delete</button></span>],
       }))} />
     </>
   )
@@ -106,28 +109,33 @@ function InventoryTable({ products }) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-ink/10">
       <table className="w-full text-left text-sm">
-        <thead className="bg-mist"><tr>{['Product', 'SKU', 'Stock', 'Status', '', ''].map((h, i) => <th key={i} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
-        <tbody className="divide-y divide-ink/10">{products.map((p) => <StockLine key={p.id} p={p} />)}</tbody>
+        <thead className="bg-mist"><tr>{['Product', 'Stock for each colour and size', 'Total', ''].map((h, i) => <th key={i} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
+        <tbody className="divide-y divide-ink/10">{products.map((p) => <StockLine key={p.id + p.variants.map((v) => v.id + v.stock)} p={p} />)}</tbody>
       </table>
     </div>
   )
 }
 function StockLine({ p }) {
-  const { run } = useStore()
-  const [value, setValue] = useState(String(p.stock))
-  const save = () => run((d) => {
-    if (value === '' || !Number.isInteger(Number(value)) || Number(value) < 0) throw new Error('Stock must be a whole number, 0 or more.')
-    act.saveProduct(d, { id: p.id, stock: Number(value) })
-  }, `${p.name} stock saved.`)
+  const { toast } = useStore()
+  const { send } = useCatalogActions()
+  const [values, setValues] = useState(() => Object.fromEntries(p.variants.map((v) => [v.id, String(v.stock)])))
+  const [busy, setBusy] = useState(false)
+  const changed = p.variants.filter((v) => values[v.id] !== String(v.stock))
+  const save = async () => {
+    if (changed.some((v) => !/^\d+$/.test(values[v.id]))) return toast('Stock must be a whole number, 0 or more.', true)
+    setBusy(true)
+    await send(() => api.put(`/seller/products/${p.id}/stock`, { variants: changed.map((v) => ({ id: v.id, stock: Number(values[v.id]) })) }), `${p.name} stock saved.`)
+    setBusy(false)
+  }
   return (
-    <tr>
-      <td className="px-4 py-3">{thumb(p)}</td><td className="px-4 py-3">{p.sku}</td>
-      <td className="px-4 py-3"><span className="flex items-center gap-1">
-        <button className="btn btn-light btn-sm" aria-label={`Decrease ${p.name}`} onClick={() => setValue(String(Math.max(0, Number(value) - 1)))}>−</button>
-        <input className="input !w-20 text-center" type="number" min="0" aria-label={`Stock for ${p.name}`} value={value} onChange={(e) => setValue(e.target.value)} />
-        <button className="btn btn-light btn-sm" aria-label={`Increase ${p.name}`} onClick={() => setValue(String(Number(value) + 1))}>+</button></span></td>
-      <td className="px-4 py-3">{stockBadge(p)}</td><td className="px-4 py-3">{p.stock <= 5 && <Badge>Low stock</Badge>}</td>
-      <td className="px-4 py-3"><button className="btn btn-dark btn-sm" disabled={String(p.stock) === value} onClick={save}>Save</button></td>
+    <tr className="align-top">
+      <td className="px-4 py-3">{thumb(p)}</td>
+      <td className="px-4 py-3"><div className="flex flex-wrap gap-2">{p.variants.map((v) => (
+        <label key={v.id} className="text-xs">{v.color}, {v.size}
+          <input className="input mt-0.5 block !w-24 text-center" type="number" min="0" aria-label={`Stock for ${p.name}, ${v.color}, ${v.size}`} value={values[v.id]} onChange={(e) => setValues({ ...values, [v.id]: e.target.value })} /></label>
+      ))}</div></td>
+      <td className="px-4 py-3">{p.stock} {p.stock <= 5 && <Badge>{p.stock ? 'Low stock' : 'Out of Stock'}</Badge>}</td>
+      <td className="px-4 py-3"><button className="btn btn-dark btn-sm" disabled={!changed.length || busy} onClick={save}>Save</button></td>
     </tr>
   )
 }
@@ -190,21 +198,22 @@ export function Revenue() {
 }
 
 function DiscountLine({ p }) {
-  const { run } = useStore()
+  const { toast } = useStore()
+  const { saveProduct } = useCatalogActions()
   const [pct, setPct] = useState('')
-  const apply = () => run((d) => {
+  const apply = () => {
     const n = Number(pct)
-    if (!Number.isInteger(n) || n < 1 || n > 90) throw new Error('Enter a whole percent from 1 to 90.')
-    act.saveProduct(d, { id: p.id, discountPrice: Math.round(p.price * (1 - n / 100)) })
-  }, 'Discount applied.')
+    if (!Number.isInteger(n) || n < 1 || n > 90) return toast('Enter a whole percent from 1 to 90.', true)
+    saveProduct(p.id, { discountPrice: Math.round(p.price * (1 - n / 100)) * 100 }, 'Discount applied.')
+  }
   const cells = [
     thumb(p), money(p.price), offPct(p) > 0 ? <>{money(p.discountPrice)} <Badge>{`${offPct(p)}% off`}</Badge></> : 'None',
     <span className="flex gap-1">
       <input className="input !w-20" type="number" min="1" max="90" placeholder="%" aria-label={`Percent off ${p.name}`} value={pct} onChange={(e) => setPct(e.target.value)} />
       <button className="btn btn-dark btn-sm" onClick={apply}>Apply</button>
-      {offPct(p) > 0 && <button className="btn btn-light btn-sm" onClick={() => run((d) => act.saveProduct(d, { id: p.id, discountPrice: 0 }), 'Discount removed.')}>Remove</button>}
+      {offPct(p) > 0 && <button className="btn btn-light btn-sm" onClick={() => saveProduct(p.id, { discountPrice: null }, 'Discount removed.')}>Remove</button>}
     </span>,
-    <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={p.flash} onChange={() => run((d) => act.saveProduct(d, { id: p.id, flash: !p.flash }))} /> Flash sale</label>,
+    <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={p.flash} onChange={() => saveProduct(p.id, { flash: !p.flash }, 'Flash sale updated.')} /> Flash sale</label>,
   ]
   return <tr>{cells.map((c, i) => <td key={i} className="px-4 py-3">{c}</td>)}</tr>
 }
@@ -271,7 +280,8 @@ export function Payout() {
     account: (v) => (!v || /^\d{8,20}$/.test(v) ? '' : 'Enter 8 to 20 digits, or leave blank to keep the saved account.'),
     esewa: (v) => (!v || /^9[678]\d{8}$/.test(v) ? '' : 'Enter a valid mobile number.'), khalti: (v) => (!v || /^9[678]\d{8}$/.test(v) ? '' : 'Enter a valid mobile number.'),
   })
-  const save = (v) => run((d) => { const s = d.sellers.find((x) => x.id === shop.id); s.bank = { ...s.bank, bankName: v.bankName, holder: v.holder, esewa: v.esewa, khalti: v.khalti, mobile: v.mobile, accountLast4: v.account ? v.account.slice(-4) : s.bank.accountLast4 } }, 'Payout details saved.')
+  const { send } = useCatalogActions()
+  const save = ({ account, ...bank }) => send(() => api.patch('/seller/shop', { bank: { ...bank, ...(account && { account }) } }), 'Payout details saved.', form)
   const request = () => run((d) => {
     const amount = balance(d, shop.id)
     if (amount <= 0) throw new Error('You have no balance to withdraw yet.')
@@ -296,14 +306,11 @@ export function Payout() {
 }
 
 export function StoreProfile() {
-  const { shop, run, toast } = useStore()
-  const [logo, setLogo] = useState(shop.logo)
+  const { shop } = useStore()
+  const { send } = useCatalogActions()
   const form = useForm({ shopName: shop.shopName, address: shop.address, description: shop.description }, { shopName: 'required', address: 'required', description: 'required' })
-  const pick = async (e) => { try { setLogo(await readImage(e.target.files[0], 300)) } catch (err) { toast(err.message, true) } }
   return (
-    <form noValidate onSubmit={form.submit((v) => run((d) => { Object.assign(d.sellers.find((s) => s.id === shop.id), { ...v, logo }) }, 'Store profile saved.'))} className="card max-w-xl space-y-3">
-      {logo && <img src={logo} alt="Shop logo" className="h-20 rounded-xl" />}
-      <label className="block text-sm font-medium">Shop logo<input type="file" accept="image/*" className="input mt-1" onChange={pick} /></label>
+    <form noValidate onSubmit={form.submit((v) => send(() => api.patch('/seller/shop', v), 'Store profile saved.', form))} className="card max-w-xl space-y-3">
       <Field form={form} name="shopName" label="Shop name" /><Field form={form} name="address" label="Shop address" /><Field form={form} name="description" label="About your shop" rows={4} />
       <p className="text-xs text-ink/60">PAN {shop.pan} · Business type {shop.type}. Contact support to change these.</p>
       <Submit form={form}>Save profile</Submit>

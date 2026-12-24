@@ -44,10 +44,11 @@ function Details({ product }) {
   const all = useCatalog()
   const go = useNavigate()
   const buy = useBuy(product)
-  const { color } = buy
+  const { color, stock } = buy
   const buttons = useRef(null)
   const [stuck, setStuck] = useState(false)
   const [qty, setQty] = useState(1)
+  useEffect(() => { setQty((n) => Math.max(1, Math.min(n, stock))) }, [stock])
   const [guide, setGuide] = useState(false)
   const [tab, setTab] = useState('Details')
   const [question, setQuestion] = useState('')
@@ -64,7 +65,6 @@ function Details({ product }) {
   useEffect(() => {
     run((d) => {
       d.recent = [product.id, ...d.recent.filter((x) => x !== product.id)].slice(0, 8)
-      const p = d.products.find((x) => x.id === product.id); if (p) p.views += 1
     })
   }, [product.id])
 
@@ -113,8 +113,8 @@ function Details({ product }) {
             <span className="text-sm font-medium">Quantity</span>
             <button className="btn btn-light btn-sm" aria-label="Decrease quantity" disabled={qty <= 1} onClick={() => setQty(qty - 1)}>−</button>
             <span>{qty}</span>
-            <button className="btn btn-light btn-sm" aria-label="Increase quantity" disabled={qty >= product.stock} onClick={() => setQty(qty + 1)}>+</button>
-            <span className={`text-sm ${product.stock > 5 ? 'text-green-800' : 'text-red-700'}`}>{!product.stock ? 'Sold out' : product.stock <= 5 ? `Only ${product.stock} left` : 'In stock'}</span>
+            <button className="btn btn-light btn-sm" aria-label="Increase quantity" disabled={qty >= stock} onClick={() => setQty(qty + 1)}>+</button>
+            <span className={`text-sm ${stock > 5 ? 'text-green-800' : 'text-red-700'}`}>{!stock ? 'Sold out' : stock <= 5 ? `Only ${stock} left` : 'In stock'}</span>
           </div>
           <div ref={buttons} className="mt-5 flex flex-wrap gap-2">
             {product.stock ? <>
