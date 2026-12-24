@@ -1,35 +1,21 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useDispatch, useSelector, useStore as useRedux } from 'react-redux'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import { logout } from '../features/auth/authSlice.js'
-import { catalogStale, loadCatalog } from '../features/catalog/catalogSlice.js'
+import { catalogStale, EMPTY_CATALOG, loadCatalog } from '../features/catalog/catalogSlice.js'
 import { bagToggled, showToast } from '../features/ui/uiSlice.js'
-import { makeSeed, migrate } from '../data/seed.js'
 import { Dialog } from '../components/Dialog.jsx'
-import { api } from '../api/client.js'
-import { adoptOldBag } from '../features/shopping/browserBag.js'
 import { loadShopping, ownerOf } from '../features/shopping/shoppingSlice.js'
-import { backInStock, me, myShop, syncAccount, syncCatalog } from './actions.js'
+import { finalPrice } from '../lib/utils.js'
 
-// TEMPORARY: the browser-only demo database. Each phase moves part of it to the API, and it is deleted in Phase 9.
-const KEY = 'my-clothing-db-v1'
 const Context = createContext(null)
 export const useStore = () => useContext(Context)
 
-function load() {
-  try {
-    const saved = migrate(JSON.parse(localStorage.getItem(KEY)))
-    if (saved.cart.some((l) => !l.product)) { adoptOldBag(saved.cart); saved.cart = [] }
-    return saved
-  } catch {
-    return makeSeed()
-  }
-}
+// Older versions kept a whole demo shop in the browser. Everything is on the server now.
+try { localStorage.removeItem('my-clothing-db-v1') } catch { /* storage is blocked, so there is nothing to clear */ }
 
+// What most pages need: who is signed in, the catalogue, the bag, messages and questions such as "Delete this?".
 export function StoreProvider({ children }) {
-  const [db, setDb] = useState(load)
-  const ref = useRef(db)
   const dispatch = useDispatch()
-  const redux = useRedux()
   const { user: account, ready } = useSelector((s) => s.auth)
   const { toasts, bagOpen } = useSelector((s) => s.ui)
   const [dialog, setDialog] = useState(null)
@@ -46,47 +32,24 @@ export function StoreProvider({ children }) {
   const toast = useCallback((text, bad) => dispatch(showToast(text, bad)), [dispatch])
   const setBagOpen = useCallback((open) => dispatch(bagToggled(open)), [dispatch])
 
-  // Applies a change to a copy of the database. If the change throws, nothing is saved.
-  const run = useCallback((change, success) => {
-    const draft = structuredClone(ref.current)
-    let result
-    const sync = () => syncAccount(draft, redux.getState().auth.user)
-    try {
-      sync()
-      result = change(draft)
-      sync()
-    } catch (e) {
-      toast(e.message, true)
-      return false
-    }
-    ref.current = draft
-    setDb(draft)
-    try { localStorage.setItem(KEY, JSON.stringify(draft)) } catch { toast('Browser storage is full or blocked. This change will be lost on reload.', true) }
-    if (success) toast(success)
-    return result ?? true
-  }, [toast, redux])
-
-  // Keep the demo data on the same account as the server.
-  useLayoutEffect(() => { run(() => {}) }, [account, run])
-
   // Load the catalogue once we know who is signed in, and again when that changes.
-  const catalog = useSelector((s) => s.catalog)
+  const { status, data } = useSelector((s) => s.catalog)
   useEffect(() => { if (ready) { dispatch(catalogStale()); dispatch(loadCatalog()) } }, [ready, account?.id, dispatch])
-  useLayoutEffect(() => { if (catalog.data) run((d) => syncCatalog(d, catalog.data)) }, [catalog.data, run])
+  const catalog = data || EMPTY_CATALOG
+  const catalogStatus = data ? 'ready' : status
 
-  // Load the bag, wishlist and addresses, and copy the bag to the demo checkout.
+  // Load the bag, wishlist and addresses.
   const shopping = useSelector((s) => s.shopping)
   const owner = useSelector(ownerOf)
-  const bagReady = ready && shopping.owner === owner
   const loadBag = useCallback(() => dispatch(loadShopping()).catch((e) => toast(e.message, true)), [dispatch, toast])
   useEffect(() => { if (ready) loadBag() }, [ready, owner, loadBag])
-  useLayoutEffect(() => { if (bagReady) run((d) => { d.cart = shopping.lines }) }, [bagReady, shopping.lines, run])
-
-  // Is anything this customer waited for back in stock?
-  useEffect(() => {
-    const ids = account ? ref.current.waitlist.filter((w) => w.userId === ref.current.session).map((w) => w.productId) : []
-    if (ids.length) api.get('/products', { params: { ids: ids.join(), limit: 100, inStock: 1 } }).then(({ data }) => data.length && run((d) => backInStock(d, data)), () => {})
-  }, [account?.id, run])
+  const bag = useMemo(() => {
+    const lines = shopping.lines.filter((l) => l.product.listed)
+    return {
+      ready: ready && shopping.owner === owner, error: shopping.error && { message: shopping.error }, retry: loadBag, lines,
+      count: lines.reduce((n, l) => n + l.qty, 0), subtotal: lines.reduce((n, l) => n + finalPrice(l.product) * l.qty, 0),
+    }
+  }, [shopping, ready, owner, loadBag])
 
   // Runs a server request. Shows its error in the form and as a message, and returns false if it failed.
   const attempt = useCallback(async (request, success, form) => {
@@ -101,20 +64,13 @@ export function StoreProvider({ children }) {
     }
   }, [toast])
   const logOut = () => attempt(() => dispatch(logout()), 'Logged out.')
-
-  // Who you are always comes from the server, never from browser storage.
-  const demoUser = me(db)
-  const user = account && demoUser?.email === account.email ? { ...demoUser, ...account, id: demoUser.id, wishlist: shopping.wishlist, addresses: shopping.addresses } : null
-  // True once the server has answered and the demo data is on the same account.
-  const accountReady = ready && (account ? !!user : !demoUser)
-
-  const reset = () => run((d) => { const { cart, categories, products, sellers, settings, banners } = d; Object.assign(d, makeSeed(), { cart, categories, products, sellers, settings, banners }) }, 'Demo data restored.')
   const confirm = (message, onYes) => setDialog({ message, onYes })
 
-  const catalogStatus = db.categories.length ? 'ready' : catalog.status
+  const user = useMemo(() => account && { ...account, wishlist: shopping.wishlist, addresses: shopping.addresses }, [account, shopping.wishlist, shopping.addresses])
+  const shop = (user && catalog.sellers.find((s) => s.mine)) || null
 
   return (
-    <Context.Provider value={{ db, run, toast, confirm, reset, bagOpen, setBagOpen, user, accountReady, catalogStatus, bag: { ready: bagReady, error: shopping.error && { message: shopping.error }, retry: loadBag }, shop: user && myShop(db), attempt, logOut }}>
+    <Context.Provider value={{ catalog, catalogStatus, user, accountReady: ready, shop, bag, bagOpen, setBagOpen, toast, confirm, attempt, logOut }}>
       {children}
       <div ref={toastBox} popover="manual" className="toasts" role="status">
         {toasts.map((t) => (

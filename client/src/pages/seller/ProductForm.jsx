@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../../store/store.jsx'
 import { useCatalogActions } from '../../features/catalog/useCatalogActions.js'
 import { uploadPhoto } from '../../features/catalog/uploadPhoto.js'
-import { COLORS, SIZES, sizesFor } from '../../data/seed.js'
+import { COLORS, SIZES, sizesFor } from '../../data/options.js'
 import { Field, Submit, useForm } from '../../components/ui.jsx'
 import { sizeName } from '../../components/ProductCard.jsx'
 
@@ -51,11 +51,11 @@ function StockGrid({ form, colors, sizes }) {
 }
 
 export default function ProductForm({ product, onDone }) {
-  const { db, user, toast } = useStore()
+  const { catalog, user, toast } = useStore()
   const { saveProduct } = useCatalogActions()
   const [photos, setPhotos] = useState(() => (product?.images || []).map((url, i) => ({ url, id: product.imageIds[i] })))
   const [uploading, setUploading] = useState(false)
-  const first = db.categories.find((c) => c.subs.length)
+  const first = catalog.categories.find((c) => c.subs.length)
   const form = useForm({
     name: product?.name || '', category: product?.category || first?.name || '', sub: product?.sub || first?.subs[0] || '',
     description: product?.description || '', brand: product?.brand || '', price: product?.price ?? '', discountPrice: product?.discountPrice || '',
@@ -72,7 +72,7 @@ export default function ProductForm({ product, onDone }) {
     stock: (v) => (Object.values(v).every(wholeStock) ? '' : 'Stock must be whole numbers, 0 or more.'),
   })
   const { values } = form
-  const category = db.categories.find((c) => c.name === values.category)
+  const category = catalog.categories.find((c) => c.name === values.category)
   const subs = category?.subs || []
   useEffect(() => { if (!subs.includes(values.sub)) form.set('sub', subs[0] || '') }, [values.category])
   const sizes = SIZES.filter((s) => values.sizes.includes(s))
@@ -100,7 +100,7 @@ export default function ProductForm({ product, onDone }) {
   return (
     <form noValidate onSubmit={form.submit(save)} className="card grid gap-3 sm:grid-cols-2">
       <Field form={form} name="name" label="Product name" className="sm:col-span-2" />
-      <Field form={form} name="category" label="Category" options={db.categories.map((c) => c.name)} />
+      <Field form={form} name="category" label="Category" options={catalog.categories.map((c) => c.name)} />
       <Field form={form} name="sub" label="Subcategory" options={subs} />
       <Field form={form} name="description" label="Description" rows={3} className="sm:col-span-2" />
       <Field form={form} name="brand" label="Brand" />

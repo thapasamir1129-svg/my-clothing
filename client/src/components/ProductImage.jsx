@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { COLORS } from '../data/seed.js'
+import { COLORS } from '../data/options.js'
 
 const shapes = {
   'T-shirts': ['M72 40 Q100 60 128 40 L172 62 L158 96 L140 88 L140 172 L60 172 L60 88 L42 96 L28 62 Z', 'M72 40 Q100 66 128 40'],

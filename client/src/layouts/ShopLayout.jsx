@@ -7,7 +7,9 @@ import { loadCatalog } from '../features/catalog/catalogSlice.js'
 import { Empty } from '../components/ui.jsx'
 import { useStore } from '../store/store.jsx'
 import { finalPrice, money, rules, today } from '../lib/utils.js'
-import { PAYMENT_METHODS } from '../data/seed.js'
+import { METHODS } from '../features/orders/orders.js'
+import { useUnread } from '../features/orders/useUnread.js'
+import { compare, useBrowserList } from '../lib/browserList.js'
 import Bag from '../components/Bag.jsx'
 import { toProduct } from '../features/catalog/catalogSlice.js'
 import { useApi, useSettled } from '../lib/useApi.js'
@@ -52,14 +54,15 @@ function Search({ onDone }) {
 export const dashboardPath = (user) => (user?.role === 'admin' ? '/admin' : user?.role === 'seller' ? '/seller' : user ? '/account' : '/login')
 
 export default function ShopLayout() {
-  const { db, user, attempt, toast, bagOpen, setBagOpen, catalogStatus } = useStore()
+  const { catalog, bag, user, attempt, toast, bagOpen, setBagOpen, catalogStatus } = useStore()
   const dispatch = useDispatch()
   const here = useLocation()
   const isHere = (to) => (to.includes('?') ? here.pathname + here.search === to : decodeURIComponent(here.pathname) === to)
   const [open, setOpen] = useState(false)
   const [email, setEmail] = useState('')
-  const count = db.cart.reduce((n, l) => n + l.qty, 0)
-  const unread = user ? db.notifications.filter((n) => n.to === user.id && !n.read).length : 0
+  const { count } = bag
+  const comparing = useBrowserList(compare).length
+  const unread = useUnread()
   const icon = 'relative grid min-h-10 min-w-10 place-items-center rounded-full p-2 hover:bg-mist'
   const badge = (n) => n > 0 && <span className="absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-full bg-ink px-1 text-[10px] text-white">{n}</span>
 
@@ -73,7 +76,7 @@ export default function ShopLayout() {
   return (
     <div className="flex min-h-screen flex-col">
       <button className="btn btn-dark fixed top-2 left-2 z-50 -translate-y-20 focus:translate-y-0" onClick={() => document.getElementById('main').focus()}>Skip to content</button>
-      {db.settings.announcement && <p className="bg-ink px-4 py-1.5 text-center text-xs text-white">{db.settings.announcement}</p>}
+      {catalog.settings.announcement && <p className="bg-ink px-4 py-1.5 text-center text-xs text-white">{catalog.settings.announcement}</p>}
       <header className="z-30 lg:sticky lg:top-0 border-b border-ink/10 bg-white">
         <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-3">
           <button className={`${icon} lg:hidden`} onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>{open ? <FiX /> : <FiMenu />}</button>
@@ -98,14 +101,14 @@ export default function ShopLayout() {
         : <Empty title="The shop could not be loaded" text="Check your connection and try again."><button className="btn btn-dark" onClick={() => dispatch(loadCatalog())}>Try again</button></Empty>}</main>
 
       {bagOpen && <Bag />}
-      {db.compare.length > 0 && <Link to="/compare" className="btn btn-dark fixed bottom-20 left-4 z-20 shadow-lg md:bottom-4">Compare ({db.compare.length})</Link>}
+      {comparing > 0 && <Link to="/compare" className="btn btn-dark fixed bottom-20 left-4 z-20 shadow-lg md:bottom-4">Compare ({comparing})</Link>}
 
       <footer className="mt-16 bg-beige">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1.4fr]">
           <div>
             <p className="font-display text-xl">MY CLOTHING</p>
             <p className="mt-2 text-sm text-ink/70">A clothing marketplace for independent sellers. Demo project with sample data.</p>
-            <a className="link mt-2 block text-sm" href={`mailto:${db.settings.supportEmail}`}>{db.settings.supportEmail}</a>
+            <a className="link mt-2 block text-sm" href={`mailto:${catalog.settings.supportEmail}`}>{catalog.settings.supportEmail}</a>
           </div>
           {[['Shop', nav], ['Help', help], ['Company', company]].map(([title, links]) => (
             <div key={title}>
@@ -120,7 +123,7 @@ export default function ShopLayout() {
             <button className="btn btn-dark mt-2">Subscribe</button>
           </form>
         </div>
-        <div className="border-t border-ink/10"><div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-2 px-4 py-4 text-xs"><p>© {today().slice(0, 4)} MY CLOTHING</p><p>We accept {PAYMENT_METHODS.join(', ')}</p></div></div>
+        <div className="border-t border-ink/10"><div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-2 px-4 py-4 text-xs"><p>© {today().slice(0, 4)} MY CLOTHING</p><p>We accept {catalog.paymentMethods.map((m) => METHODS[m]).join(', ')}</p></div></div>
       </footer>
     </div>
   )

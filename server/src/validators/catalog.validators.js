@@ -22,7 +22,7 @@ export const productQuery = pageQuery.extend({
   ids: z.string().max(2500).transform((s) => s.split(',').filter(Boolean)).pipe(z.array(id).max(100)).optional(),
   category: slugs, sub: slugs,
   brand: list, size: list, color: list, gender: z.enum(['Men', 'Women', 'Kids']).optional(),
-  min: price, max: price, sale: yes, inStock: yes, sort: z.enum(['popular', 'newest', 'best', 'low', 'high', 'deal']).default('popular'),
+  min: price, max: price, rating: z.coerce.number().int().min(1).max(5).optional(), sale: yes, inStock: yes, sort: z.enum(['popular', 'newest', 'best', 'low', 'high', 'deal']).default('popular'),
 })
 
 export const productBody = z.object({

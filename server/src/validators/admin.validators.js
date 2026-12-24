@@ -17,7 +17,7 @@ export const bannerBody = z.object({ title: text(80), text: text(200), link })
 export const bannerChanges = bannerBody.extend({ active: z.boolean() }).partial()
 export const commissionBody = z.object({ rate: rate(50).nullable() })
 
-const STATUSES = ['pending', 'accepted', 'processing', 'partly_shipped', 'shipped', 'partly_delivered', 'delivered', 'cancelled']
+const STATUSES = ['pending', 'accepted', 'processing', 'partly_shipped', 'shipped', 'partly_delivered', 'delivered', 'cancelled', 'returned']
 export const ordersQuery = pageQuery.extend({ status: z.enum(STATUSES).optional(), q: z.string().trim().max(100).optional() })
 export const partParams = numberParams.extend({ id: idParams.shape.id })
 export const cancelBody = z.object({ reason: text(300) })

@@ -1,3 +1,5 @@
+import * as coupons from '../services/coupon.service.js'
+import * as reviews from '../services/review.service.js'
 import * as earnings from '../services/earnings.service.js'
 import * as orders from '../services/order.service.js'
 import * as products from '../services/product.service.js'
@@ -25,6 +27,24 @@ export const postUpload = (req, res) => res.json({ data: signUpload(req.shop._id
 export const getStats = async (req, res) => res.json({ data: await earnings.getStats(req.shop) })
 export const getOrders = async (req, res) => res.json(await orders.listSellerOrders(req.shop._id, req.valid.query))
 export const getOrder = async (req, res) => res.json({ data: await orders.getSellerOrder(req.shop._id, req.valid.params.number) })
-export const putOrderStatus = async (req, res) => res.json({ data: await orders.moveSellerOrder(req.shop._id, req.valid.params.number, req.valid.body.status) })
+export const putOrderStatus = async (req, res) => res.json({ data: await orders.moveSellerOrder(req.shop, req.valid.params.number, req.valid.body.status, config(req)) })
 export const getEarnings = async (req, res) => res.json({ data: await earnings.getEarnings(req.shop._id) })
 export const postPayout = async (req, res) => res.status(201).json({ data: await earnings.requestPayout(req.shop) })
+
+export const getCoupons = async (req, res) => res.json({ data: await coupons.listCoupons(mine(req)) })
+export const postCoupon = async (req, res) => res.status(201).json({ data: await coupons.addCoupon(req.shop._id, req.valid.body) })
+export const patchCoupon = async (req, res) => res.json({ data: await coupons.switchCoupon(mine(req), req.valid.params.id, req.valid.body.active) })
+export async function deleteCoupon(req, res) {
+  await coupons.removeCoupon(mine(req), req.valid.params.id)
+  res.json({ data: null })
+}
+
+export const getReviews = async (req, res) => res.json({ data: await reviews.listForSeller(req.shop._id) })
+export async function putReply(req, res) {
+  await reviews.replyToReview(req.shop._id, req.valid.params.id, req.valid.body.text)
+  res.json({ data: null })
+}
+export async function putAnswer(req, res) {
+  await reviews.answerQuestion(req.shop._id, req.valid.params.id, req.valid.body.text)
+  res.json({ data: null })
+}

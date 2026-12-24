@@ -4,6 +4,8 @@ export const label = (s) => { const t = s.replaceAll('_', ' '); return t[0].toUp
 export const day = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' }) // 2026-12-24
 export const METHODS = { cod: 'Cash on Delivery', esewa: 'eSewa', khalti: 'Khalti' }
 
+export const STEPS = ['Pending', 'Accepted', 'Processing', 'Shipped', 'Delivered']
+
 const toItem = (i) => ({ productId: i.product, name: i.name, sku: i.sku, color: i.color, size: i.size, qty: i.qty, price: rupees(i.price) })
 const toHistory = (h) => ({ status: label(h.status), date: day(h.at) })
 
@@ -37,3 +39,15 @@ export function lastMonths(months, count = 6, key = 'sales', now = new Date()) {
     return [monthName(d), rupees(months.find((m) => m.month === d)?.[key] || 0)]
   })
 }
+
+// The buyer's own order. Tracking by number leaves out the address and email.
+export const toBuyerOrder = (o) => ({
+  id: o.number, date: day(o.createdAt), status: label(o.status), email: o.email, address: o.address,
+  subtotal: rupees(o.subtotal), discount: rupees(o.discount), delivery: rupees(o.deliveryFee), total: rupees(o.total),
+  payment: { method: METHODS[o.payment.method], status: label(o.payment.status), ref: o.payment.ref },
+  parts: o.parts.map((p) => ({
+    id: p.id, shop: p.shop, shopSlug: p.shopSlug, status: label(p.status), canCancel: p.canCancel, canReturn: p.canReturn, cancelReason: p.cancelReason,
+    request: p.request && { type: label(p.request.type), status: label(p.request.status), note: p.request.note },
+    items: p.items.map(toItem), history: p.history.map(toHistory),
+  })),
+})

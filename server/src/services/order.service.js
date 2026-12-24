@@ -6,6 +6,7 @@ import { Order } from '../models/Order.js'
 import { Product } from '../models/Product.js'
 import { SubOrder } from '../models/SubOrder.js'
 import { ApiError } from '../utils/ApiError.js'
+import { quietly, tell, tellWaiting } from './notification.service.js'
 
 const { trusted } = mongoose
 const DAY = 24 * 60 * 60 * 1000
@@ -30,10 +31,10 @@ export function splitBySeller(lines, discounts = {}, normalRate = COMMISSION_RAT
   })
 }
 
-// The customer's one status for all parts. Rejected and cancelled parts no longer count, unless nothing else is left.
+// The customer's one status for all parts. Rejected, cancelled and returned parts no longer count, unless nothing else is left.
 export function overallStatus(statuses) {
-  const live = statuses.filter((s) => !STOPPED.includes(s))
-  if (!live.length) return 'cancelled'
+  const live = statuses.filter((s) => !STOPPED.includes(s) && s !== 'returned')
+  if (!live.length) return statuses.includes('returned') ? 'returned' : 'cancelled'
   if (new Set(live).size === 1) return live[0]
   if (live.includes('delivered')) return 'partly_delivered'
   if (live.includes('shipped')) return 'partly_shipped'
@@ -42,8 +43,18 @@ export function overallStatus(statuses) {
 
 export function partPayment(part, { method, status }) {
   if (STOPPED.includes(part.status)) return part.refundDue ? 'refund_due' : part.refundedAt ? 'refunded' : 'cancelled'
+  if (part.status === 'returned') return 'refunded'
   if (method === 'cod') return part.status === 'delivered' ? 'paid' : 'pay_on_delivery'
   return status
+}
+
+// One payment status for the whole order.
+export function orderPayment({ status, payment }, parts) {
+  if (parts.some((p) => p.refundDue)) return 'refund_due'
+  if (status === 'returned') return 'refunded'
+  if (status === 'cancelled') return parts.some((p) => p.refundedAt) ? 'refunded' : 'cancelled'
+  if (payment.method === 'cod') return payment.status === 'paid' ? 'paid' : 'pay_on_delivery'
+  return payment.status
 }
 
 // A seller's view. It never mentions the customer's other shops or the order's full total.
@@ -75,13 +86,23 @@ export async function getSellerOrder(seller, number) {
 }
 
 // Moves a seller's part one step.
-export async function moveSellerOrder(seller, number, status, now = new Date()) {
+export async function moveSellerOrder(shop, number, status, { sendEmail }) {
+  const seller = shop._id
   const part = await SubOrder.findOne({ seller, number }).lean()
   if (!part) throw new ApiError(404, 'NOT_FOUND', 'That order was not found.')
   if (!SELLER_STEPS[part.status]?.includes(status)) throw new ApiError(409, 'WRONG_STEP', `This order is ${part.status}, so it cannot become ${status}.`)
-  await movePart(part, status, { now })
+  await movePart(part, status)
+  await tellCustomer(part, status, shop.shopName, '', sendEmail)
   return getSellerOrder(seller, number)
 }
+
+// Tells the buyer about a change made by the shop or an admin. Guests have no notifications, so they get an email.
+export const tellCustomer = (part, status, shopName, reason, sendEmail) => quietly(async () => {
+  const { customer, email, address } = await Order.findById(part.order).select('customer email address').lean()
+  const text = `${shopName}'s part of order ${part.number} is ${status}.${reason && ` Reason: ${reason}`}`
+  if (customer) await tell(customer, text, `/account/orders/${part.number}`)
+  else await sendEmail({ to: email, subject: `Your order ${part.number}`, text: `Hello ${address.name},\n\n${text}\n\nMY CLOTHING` })
+})
 
 // Changes one part's status. Everything that follows from it happens in one transaction, or not at all.
 // The caller has already checked that this person may make this change. adminId and reason are for admins.
@@ -114,4 +135,5 @@ export async function movePart(part, status, { now = new Date(), reason = '', ad
     order.increment() // always write, so two shops changing one order at once cannot miss each other
     await order.save({ session })
   })
+  if (stops) await tellWaiting(part.items.map((i) => i.product))
 }

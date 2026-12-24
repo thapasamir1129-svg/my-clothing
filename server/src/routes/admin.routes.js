@@ -3,6 +3,7 @@ import * as admin from '../controllers/admin.controller.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
 import { validate } from '../middleware/validate.js'
 import * as c from '../validators/catalog.validators.js'
+import * as k from '../validators/checkout.validators.js'
 import * as a from '../validators/admin.validators.js'
 import { numberParams } from '../validators/order.validators.js'
 import * as v from '../validators/user.validators.js'
@@ -43,5 +44,15 @@ export function createAdminRoutes() {
   routes.post('/banners', validate({ body: a.bannerBody }), admin.postBanner)
   routes.patch('/banners/:id', validate({ params: c.idParams, body: a.bannerChanges }), admin.patchBanner)
   routes.delete('/banners/:id', validate({ params: c.idParams }), admin.deleteBanner)
+
+  routes.get('/coupons', admin.getCoupons)
+  routes.post('/coupons', validate({ body: k.couponBody }), admin.postCoupon)
+  routes.patch('/coupons/:id', validate({ params: c.idParams, body: k.activeBody }), admin.patchCoupon)
+  routes.delete('/coupons/:id', validate({ params: c.idParams }), admin.deleteCoupon)
+  routes.get('/returns', validate({ query: c.pageQuery }), admin.getReturns)
+  routes.put('/returns/:id/status', validate({ params: c.idParams, body: k.settleReturnBody }), admin.putReturn)
+  routes.get('/reviews', validate({ query: c.pageQuery }), admin.getReviews)
+  routes.put('/reviews/:id/hidden', validate({ params: c.idParams, body: c.hiddenBody }), admin.putReviewHidden)
+  routes.delete('/reviews/:id', validate({ params: c.idParams }), admin.deleteReview)
   return routes
 }

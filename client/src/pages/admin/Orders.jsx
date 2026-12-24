@@ -2,24 +2,15 @@ import { useState } from 'react'
 import { api } from '../../api/client.js'
 import AskModal from '../../components/AskModal.jsx'
 import Waiting from '../../components/Waiting.jsx'
-import { Badge, Modal, Pager, Table } from '../../components/ui.jsx'
+import { Badge, Modal, Table } from '../../components/ui.jsx'
 import { day, label, METHODS, toAdminOrder } from '../../features/orders/orders.js'
-import { useApi, useSettled } from '../../lib/useApi.js'
+import { useSettled } from '../../lib/useApi.js'
+import { usePaged } from '../../lib/usePaged.jsx'
 import { money, niceDate } from '../../lib/utils.js'
 import { useStore } from '../../store/store.jsx'
-import * as act from '../../store/actions.js'
 
 const rupees = (paisa) => money(paisa / 100)
-const STATUSES = ['pending', 'accepted', 'processing', 'partly_shipped', 'shipped', 'partly_delivered', 'delivered', 'cancelled']
-
-// One page of a list. Changing a filter goes back to page 1.
-function usePaged(path, filters = {}) {
-  const key = JSON.stringify(filters)
-  const [at, setAt] = useState({ key, page: 1 })
-  const page = at.key === key ? at.page : 1
-  const found = useApi(path, { ...filters, page })
-  return { ...found, pager: <Pager page={page} totalPages={found.totalPages} onPage={(n) => setAt({ key, page: n })} /> }
-}
+const STATUSES = ['pending', 'accepted', 'processing', 'partly_shipped', 'shipped', 'partly_delivered', 'delivered', 'cancelled', 'returned']
 
 function OrderView({ order, onCancel }) {
   const a = order.address
@@ -72,7 +63,7 @@ export function Orders() {
         </div>
       )}
       {view && <Modal title={`Order ${view.id}`} onClose={() => setView(null)} wide><OrderView order={view} onCancel={setCancelling} /></Modal>}
-      {cancelling && <AskModal title={`Cancel ${cancelling.shop}'s part?`} text="The items go back into stock. If it was paid online, it is added to the refunds." label="Reason shown to the shop" button="Cancel this part" danger onSend={cancel} onClose={() => setCancelling(null)} />}
+      {cancelling && <AskModal title={`Cancel ${cancelling.shop}'s part?`} text="The items go back into stock. If it was paid online, it is added to the refunds." label="Reason shown to the shop and the customer" button="Cancel this part" danger onSend={cancel} onClose={() => setCancelling(null)} />}
     </>
   )
 }
@@ -111,7 +102,7 @@ export function Payments() {
 }
 
 export function Refunds() {
-  const { db, run, attempt } = useStore()
+  const { attempt } = useStore()
   const refunds = usePaged('/admin/refunds')
   const [asking, setAsking] = useState(null)
   const record = async (reference) => {
@@ -119,13 +110,6 @@ export function Refunds() {
     refunds.reload()
     return !!done
   }
-  // TEMPORARY: return requests still come from the demo checkout. They move to the server in Phase 9.
-  const set = (r, status) => run((d) => {
-    const x = d.refunds.find((k) => k.id === r.id)
-    x.status = status
-    if (status === 'Refunded') { const o = d.orders.find((k) => k.id === x.orderId); if (o && o.payment.status === 'Paid') o.payment.status = 'Refunded' }
-    act.notify(d, x.userId, `Your ${x.type.toLowerCase()} request for ${x.orderId} is ${status.toLowerCase()}.`)
-  }, `Request ${status.toLowerCase()}.`)
   return (
     <div className="space-y-8">
       <section><h2 className="mb-2 text-xl">Refunds for cancelled orders</h2>
@@ -134,15 +118,45 @@ export function Refunds() {
           key: r.id, cells: [r.number, <>{r.customer}<br />{r.phone}</>, r.shop, r.reason, rupees(r.amount), <>{METHODS[r.method]}<br />{r.paymentRef}</>, <Badge>{label(r.status)}</Badge>,
             r.status === 'refund_due' ? <button className="btn btn-dark btn-sm" onClick={() => setAsking(r)}>Record refund</button> : r.reference],
         }))} />{refunds.pager}</>}</section>
-      <section><h2 className="mb-2 text-xl">Return requests</h2>
-        <Table empty="No return, exchange or refund requests" head={['Order', 'Type', 'Reason', 'Amount', 'Date', 'Status', '']} rows={db.refunds.map((r) => ({
-          key: r.id, cells: [r.orderId, r.type, r.reason, money(r.amount), r.date, <Badge>{r.status}</Badge>,
-            <span className="flex gap-2">
-              {r.status === 'Requested' && <><button className="btn btn-dark btn-sm" onClick={() => set(r, 'Approved')}>Approve</button><button className="btn btn-danger btn-sm" onClick={() => set(r, 'Rejected')}>Reject</button></>}
-              {r.status === 'Approved' && <button className="btn btn-dark btn-sm" onClick={() => set(r, r.type === 'Exchange' ? 'Completed' : 'Refunded')}>{r.type === 'Exchange' ? 'Mark completed' : 'Mark refunded'}</button>}
-            </span>],
-        }))} /></section>
+      <Returns />
       {asking && <AskModal title={`Refund ${rupees(asking.amount)}`} text={`This records that you returned the money to ${asking.customer}. It does not send anything.`} label="Refund reference" button="Record refund" onSend={record} onClose={() => setAsking(null)} />}
     </div>
+  )
+}
+
+function Returns() {
+  const { attempt, confirm } = useStore()
+  const list = usePaged('/admin/returns')
+  const [busy, setBusy] = useState(false)
+  const [asking, setAsking] = useState(null) // { request, status: 'rejected' or 'completed' }
+  const settle = async (request, body) => {
+    setBusy(true)
+    const done = await attempt(() => api.put(`/admin/returns/${request.id}/status`, body), `Request ${body.status}.`)
+    setBusy(false)
+    list.reload()
+    return !!done
+  }
+  const buttons = (r) => {
+    const button = (text, style, onClick) => <button className={`btn btn-sm ${style}`} disabled={busy || list.reloading} onClick={onClick}>{text}</button>
+    if (!['requested', 'approved'].includes(r.status)) return r.reference || r.note
+    return (
+      <span className="flex gap-2">
+        {r.status === 'requested' ? button('Approve', 'btn-dark', () => settle(r, { status: 'approved' }))
+          : r.type === 'return' ? button('Record refund', 'btn-dark', () => setAsking({ request: r, status: 'completed' }))
+            : button('Mark exchanged', 'btn-dark', () => confirm(`Has the customer received the new item for ${r.number}?`, () => settle(r, { status: 'completed' })))}
+        {button('Reject', 'btn-danger', () => setAsking({ request: r, status: 'rejected' }))}
+      </span>
+    )
+  }
+  return (
+    <section><h2 className="mb-2 text-xl">Return requests</h2>
+      <p className="mb-3 text-sm text-ink/70">Approve a request so the customer sends the item back. Once it has arrived, return the money yourself and record the reference. The shop is not paid for returned items, and it adds usable stock back itself.</p>
+      {!list.data ? <Waiting on={list} title="Return requests could not be loaded" /> : <><Table empty="No return or exchange requests" head={['Order', 'Customer', 'Shop', 'Type', 'Reason', 'Amount', 'Status', '']} rows={list.data.map((r) => ({
+        key: r.id, cells: [r.number, <>{r.customer}<br />{r.phone}</>, r.shop, label(r.type), r.reason, rupees(r.amount), <Badge>{label(r.status)}</Badge>, buttons(r)],
+      }))} />{list.pager}</>}
+      {asking && (asking.status === 'completed'
+        ? <AskModal title={`Refund ${rupees(asking.request.amount)}`} text={`This records that you returned the money to ${asking.request.customer}. It does not send anything.`} label="Refund reference" button="Record refund" onSend={(reference) => settle(asking.request, { status: 'completed', reference })} onClose={() => setAsking(null)} />
+        : <AskModal title={`Reject the request for ${asking.request.number}?`} label="Reason shown to the customer" button="Reject request" danger onSend={(note) => settle(asking.request, { status: 'rejected', note })} onClose={() => setAsking(null)} />)}
+    </section>
   )
 }

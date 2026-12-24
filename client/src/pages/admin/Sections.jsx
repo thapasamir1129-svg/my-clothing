@@ -7,10 +7,12 @@ import { Badge, Field, Modal, Submit, Table, useForm } from '../../components/ui
 import ProductImage from '../../components/ProductImage.jsx'
 import Coupons from '../../components/Coupons.jsx'
 import ProductForm from '../seller/ProductForm.jsx'
+import { usePaged } from '../../lib/usePaged.jsx'
+import Waiting from '../../components/Waiting.jsx'
 import { useApi } from '../../lib/useApi.js'
 import { money } from '../../lib/utils.js'
 
-const shopOf = (db, id) => db.sellers.find((s) => s.id === id)
+const shopOf = (catalog, id) => catalog.sellers.find((s) => s.id === id)
 export function SellerDetails({ s }) {
   const { owner } = s
   const rows = [['Owner', owner?.name], ['Email', owner?.email], ['Mobile', owner?.phone], ['Shop', s.shopName], ['Address', s.address], ['Business type', s.type], ['PAN', s.pan],
@@ -54,10 +56,10 @@ function Decision({ s }) {
 }
 
 export function Applications() {
-  const { db } = useStore()
+  const { catalog } = useStore()
   const [tab, setTab] = useState('Pending')
   const [view, setView] = useState(null)
-  const list = db.sellers.filter((s) => tab === 'All' || s.status === tab)
+  const list = catalog.sellers.filter((s) => tab === 'All' || s.status === tab)
   return (
     <>
       <div className="mb-4 flex flex-wrap gap-2">{['Pending', 'Approved', 'Rejected', 'All'].map((t) => <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} className="btn btn-light btn-sm aria-pressed:bg-ink aria-pressed:text-white">{t}</button>)}</div>
@@ -65,7 +67,7 @@ export function Applications() {
         key: s.id, cells: [s.shopName, s.owner?.name, s.pan, s.date, <Badge>{s.status}</Badge>,
           <span className="flex gap-2"><button className="btn btn-light btn-sm" onClick={() => setView(s)}>Review</button><Decision s={s} /></span>],
       }))} />
-      {view && <Modal title={view.shopName} onClose={() => setView(null)}><SellerDetails s={db.sellers.find((s) => s.id === view.id)} /></Modal>}
+      {view && <Modal title={view.shopName} onClose={() => setView(null)}><SellerDetails s={catalog.sellers.find((s) => s.id === view.id)} /></Modal>}
     </>
   )
 }
@@ -92,21 +94,21 @@ function CommissionRate({ s }) {
 }
 
 export function Sellers() {
-  const { db } = useStore()
+  const { catalog } = useStore()
   const shops = useApi('/admin/stats').data?.shops
   const list = useAccounts('seller')
   const [view, setView] = useState(null)
   return (
     <>
       <AccountsNote {...list} />
-      <Table empty="No sellers" head={['Shop', 'Owner', 'Status', 'Products', 'Sales', 'Account', '']} rows={db.sellers.map((s) => {
+      <Table empty="No sellers" head={['Shop', 'Owner', 'Status', 'Products', 'Sales', 'Account', '']} rows={catalog.sellers.map((s) => {
         const { owner } = s
         const account = list.accounts.find((a) => a.id === owner?.id)
-        return { key: s.id, cells: [s.shopName, owner?.name, <Badge>{s.status}</Badge>, db.products.filter((p) => p.sellerId === s.id).length,
+        return { key: s.id, cells: [s.shopName, owner?.name, <Badge>{s.status}</Badge>, catalog.products.filter((p) => p.sellerId === s.id).length,
           shops && money((shops.find((x) => x.id === s.id)?.sales || 0) / 100), list.status === 'ready' && <AccountBadge account={account} />,
           <span className="flex gap-2"><button className="btn btn-light btn-sm" onClick={() => setView(s)}>View</button><AccountButton account={account} toggle={list.toggle} /></span>] }
       })} />
-      {view && <Modal title={view.shopName} onClose={() => setView(null)}><SellerDetails s={view} /><CommissionRate s={db.sellers.find((s) => s.id === view.id) || view} /></Modal>}
+      {view && <Modal title={view.shopName} onClose={() => setView(null)}><SellerDetails s={view} /><CommissionRate s={catalog.sellers.find((s) => s.id === view.id) || view} /></Modal>}
     </>
   )
 }
@@ -127,16 +129,16 @@ export function Customers() {
 }
 
 export function Products() {
-  const { db, confirm } = useStore()
+  const { catalog, confirm } = useStore()
   const { send, removeProduct } = useCatalogActions()
   const [edit, setEdit] = useState(null)
   const [q, setQ] = useState('')
-  const list = db.products.filter((p) => `${p.name} ${p.sku} ${p.brand}`.toLowerCase().includes(q.toLowerCase()))
+  const list = catalog.products.filter((p) => `${p.name} ${p.sku} ${p.brand}`.toLowerCase().includes(q.toLowerCase()))
   return (
     <>
       <input className="input mb-4 max-w-sm" type="search" placeholder="Search products" aria-label="Search products" value={q} onChange={(e) => setQ(e.target.value)} />
       <Table empty="No products found" head={['Product', 'Shop', 'Price', 'Stock', 'Listing', '']} rows={list.map((p) => ({
-        key: p.id, cells: [<div className="flex items-center gap-3"><div className="w-12 shrink-0 rounded-lg bg-mist p-1"><ProductImage product={p} /></div><span className="min-w-40">{p.name}</span></div>, shopOf(db, p.sellerId)?.shopName, money(p.discountPrice || p.price), p.stock, <Badge>{p.active ? 'Visible' : 'Hidden'}</Badge>,
+        key: p.id, cells: [<div className="flex items-center gap-3"><div className="w-12 shrink-0 rounded-lg bg-mist p-1"><ProductImage product={p} /></div><span className="min-w-40">{p.name}</span></div>, shopOf(catalog, p.sellerId)?.shopName, money(p.discountPrice || p.price), p.stock, <Badge>{p.active ? 'Visible' : 'Hidden'}</Badge>,
           <span className="flex flex-wrap gap-2">
             <button className="btn btn-light btn-sm" onClick={() => setEdit(p)}>Edit</button>
             <button className="btn btn-light btn-sm" onClick={() => send(() => api.put(`/admin/products/${p.id}/hidden`, { hidden: p.active }), p.active ? 'Product hidden.' : 'Product visible.')}>{p.active ? 'Hide' : 'Show'}</button>
@@ -148,7 +150,7 @@ export function Products() {
 }
 
 export function Categories() {
-  const { db, toast, confirm } = useStore()
+  const { catalog, toast, confirm } = useStore()
   const { send } = useCatalogActions()
   const [name, setName] = useState('')
   const [subs, setSubs] = useState({})
@@ -166,7 +168,7 @@ export function Categories() {
   return (
     <div className="space-y-4">
       <form onSubmit={add} className="flex max-w-md gap-2"><input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="New category name" aria-label="New category name" /><button className="btn btn-dark">Add category</button></form>
-      {db.categories.map((c) => (
+      {catalog.categories.map((c) => (
         <article key={c.id} className="card">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl">{c.name}</h2>
             <button className="btn btn-danger btn-sm" onClick={() => confirm(`Delete the category ${c.name}?`, () => remove(c.id, 'Category deleted.'))}>Delete</button></div>
@@ -181,14 +183,22 @@ export function Categories() {
 }
 
 export function Reviews() {
-  const { db, run, confirm } = useStore()
+  const { attempt, confirm } = useStore()
+  const list = usePaged('/admin/reviews')
+  const [busy, setBusy] = useState(false)
+  const change = async (request, message) => { setBusy(true); await attempt(request, message); setBusy(false); list.reload() }
+  if (!list.data) return <Waiting on={list} title="Reviews could not be loaded" />
+  const wait = busy || list.reloading
   return (
-    <Table empty="No reviews" head={['Product', 'Reviewer', 'Rating', 'Review', 'Shown', '']} rows={db.reviews.map((r) => ({
-      key: r.id, cells: [db.products.find((p) => p.id === r.productId)?.name || 'Removed product', r.name, '★'.repeat(r.rating), r.text, <Badge>{r.hidden ? 'Hidden' : 'Visible'}</Badge>,
-        <span className="flex gap-2"><button className="btn btn-light btn-sm" onClick={() => run((d) => { const x = d.reviews.find((k) => k.id === r.id); x.hidden = !x.hidden }, r.hidden ? 'Review shown.' : 'Review hidden.')}>{r.hidden ? 'Show' : 'Hide'}</button>
-          <button className="btn btn-danger btn-sm" onClick={() => confirm('Delete this review?', () => run((d) => { d.reviews = d.reviews.filter((k) => k.id !== r.id) }, 'Review deleted.'))}>Delete</button></span>],
-    }))} />
+    <>
+      <Table empty="No reviews" head={['Product', 'Reviewer', 'Rating', 'Review', 'Shown', '']} rows={list.data.map((r) => ({
+        key: r.id, cells: [r.product, r.name, '★'.repeat(r.rating), r.text, <Badge>{r.hidden ? 'Hidden' : 'Visible'}</Badge>,
+          <span className="flex gap-2"><button className="btn btn-light btn-sm" disabled={wait} onClick={() => change(() => api.put(`/admin/reviews/${r.id}/hidden`, { hidden: !r.hidden }), r.hidden ? 'Review shown.' : 'Review hidden.')}>{r.hidden ? 'Show' : 'Hide'}</button>
+            <button className="btn btn-danger btn-sm" disabled={wait} onClick={() => confirm('Delete this review?', () => change(() => api.delete(`/admin/reviews/${r.id}`), 'Review deleted.'))}>Delete</button></span>],
+      }))} />
+      {list.pager}
+    </>
   )
 }
 
-export const CouponsPage = () => <Coupons />
+export const CouponsPage = () => <Coupons base="/admin" />

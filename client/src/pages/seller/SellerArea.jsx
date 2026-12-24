@@ -52,7 +52,7 @@ function Status({ shop }) {
 }
 
 export default function SellerArea() {
-  const { user, shop, db } = useStore()
+  const { user, shop } = useStore()
   const catalog = useSelector((s) => s.catalog)
   const parts = (useParams()['*'] || '').split('/').filter(Boolean)
   const [section = 'overview', id] = parts
@@ -69,15 +69,14 @@ export default function SellerArea() {
   if (shop.status !== 'Approved') return <Status shop={shop} />
 
   const current = sections[section] ? section : 'overview'
-  const unread = db.notifications.filter((n) => n.to === shop.id && !n.read).length
   const title = section === 'orders' && id ? `Order ${id}` : section === 'add-product' && id ? 'Edit product' : sections[current][0]
   const views = {
     overview: <S.Overview />, 'add-product': <S.AddProduct id={id} />, products: <S.Products />, inventory: <S.Inventory />, orders: id ? <S.OrderDetail id={id} /> : <S.Orders />,
     analytics: <S.Analytics />, revenue: <S.Revenue />, discounts: <S.Discounts />, coupons: <S.CouponsPage />, reviews: <S.Reviews />, payments: <S.Payments />,
-    payout: <S.Payout />, profile: <S.StoreProfile />, notifications: <S.Notifications to={shop.id} />, support: <S.Support />, settings: <S.Password />,
+    payout: <S.Payout />, profile: <S.StoreProfile />, notifications: <S.Notifications />, support: <S.Support />, settings: <S.Password />,
   }
   return (
-    <DashboardLayout role="Seller" base="/seller" current={current} title={title} badge={<><Badge>Approved</Badge>{unread > 0 && <Link to="/seller/notifications" className="text-sm underline">{unread} new</Link>}</>}
+    <DashboardLayout role="Seller" base="/seller" current={current} title={title} badge={<Badge>Approved</Badge>}
       items={Object.entries(sections).map(([k, [label, Icon]]) => [k, label, Icon])}>
       <p className="mb-4 text-sm text-ink/60">{shop.shopName}</p>
       {views[current]}

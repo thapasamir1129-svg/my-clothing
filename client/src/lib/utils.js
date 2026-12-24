@@ -1,5 +1,4 @@
 export const money = (n) => `Rs. ${Math.round(n || 0).toLocaleString('en-IN')}`
-export const uid = (p) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 // The date where the shopper is, not in London.
 export const today = () => new Date().toLocaleDateString('en-CA')
 export const niceDate = (d) => new Date(`${d}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -16,3 +15,7 @@ export const rules = {
   positive: (v) => (Number(v) > 0 ? '' : 'Enter a number above 0.'),
   whole: (v) => (v !== '' && Number.isInteger(Number(v)) && Number(v) >= 0 ? '' : 'Enter a whole number, 0 or more.'),
 }
+
+// Stock belongs to one colour and size.
+export const variantOf = (product, color, size) => product.variants.find((v) => v.color === color && v.size === size)
+export const stockOf = (product, color, size) => variantOf(product, color, size)?.stock || 0

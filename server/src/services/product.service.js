@@ -2,6 +2,7 @@ import { AuditLog } from '../models/AuditLog.js'
 import { Category } from '../models/Category.js'
 import { Product } from '../models/Product.js'
 import { ApiError } from '../utils/ApiError.js'
+import { tellWaiting } from './notification.service.js'
 import { imageFromId } from './upload.service.js'
 
 export const PARTS = [['seller'], ['category', 'name slug'], ['subcategory', 'name slug']].map(([path, select]) => ({ path, select }))
@@ -16,7 +17,7 @@ export function toProduct(p) {
     images: p.images.map(({ publicId, url }) => ({ publicId, url })),
     category: place(p.category), subcategory: place(p.subcategory), seller: p.seller?.toPublic(),
     fabric: p.fabric, care: p.care, fit: p.fit, returns: p.returns, shipping: p.shipping,
-    flash: p.flash, hidden: p.hidden, sold: p.sold, views: p.views, createdAt: p.createdAt,
+    flash: p.flash, hidden: p.hidden, sold: p.sold, views: p.views, rating: p.rating || 0, ratingCount: p.ratingCount || 0, createdAt: p.createdAt,
     listed: !p.hidden && p.seller?.status === 'approved' && !p.seller.suspended, // can shoppers see it?
   }
 }
@@ -59,6 +60,7 @@ async function save(product) {
     if (error.name === 'VersionError') throw new ApiError(409, 'CHANGED', 'This product was just changed somewhere else. Reload and try again.')
     throw error
   }
+  if (product.stock > 0 && !product.hidden) await tellWaiting([product._id])
   return toProduct(await product.populate(PARTS))
 }
 

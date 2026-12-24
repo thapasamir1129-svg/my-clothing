@@ -5,16 +5,18 @@ import { Commission } from '../models/Commission.js'
 import { Payout } from '../models/Payout.js'
 import { SubOrder } from '../models/SubOrder.js'
 import { ApiError } from '../utils/ApiError.js'
+import { tellAdmins, tellSeller } from './notification.service.js'
 import { getSettings } from './site.service.js'
 
 const { trusted } = mongoose
+const OPEN = { $nin: ['held', 'reversed'] }
 
 export const SALE = { $subtract: ['$subtotal', '$shopDiscount'] }
 
 // The sales figures of one shop, or of all of them. Orders still waiting for the seller's answer are not sales yet.
 // more: extra groupings of the same sales, by name.
 export async function salesReport(match, more = {}) {
-  const sales = [{ $match: { status: { $nin: ['pending', ...STOPPED] } } }]
+  const sales = [{ $match: { status: { $nin: ['pending', 'returned', ...STOPPED] } } }]
   const units = (key) => [...sales, { $unwind: '$items' }, { $group: { _id: key, name: { $first: '$items.name' }, units: { $sum: '$items.qty' }, sales: { $sum: { $multiply: ['$items.price', '$items.qty'] } } } }]
   const [found] = await SubOrder.aggregate([{ $match: match }, { $facet: {
     ...Object.fromEntries(Object.entries(more).map(([name, steps]) => [name, [...sales, ...steps]])),
@@ -44,9 +46,10 @@ const toPayout = (p) => ({ id: p.id, amount: p.amount, orders: p.orders, status:
 export async function getEarnings(seller, now = new Date()) {
   const when = (test) => ({ $sum: { $cond: [test, '$net', 0] } })
   const free = { $eq: ['$payout', null] }
+  const locked = { $or: [{ $gt: ['$availableAt', now] }, { $eq: ['$state', 'held'] }] } // also while a return is being looked at
   const [[sums], payouts] = await Promise.all([
-    Commission.aggregate([{ $match: { seller } }, { $group: {
-      _id: null, earned: { $sum: '$net' }, available: when({ $and: [free, { $lte: ['$availableAt', now] }] }), waiting: when({ $and: [free, { $gt: ['$availableAt', now] }] }),
+    Commission.aggregate([{ $match: { seller, state: { $ne: 'reversed' } } }, { $group: {
+      _id: null, earned: { $sum: '$net' }, available: when({ $and: [free, { $not: [locked] }] }), waiting: when({ $and: [free, locked] }),
     } }]),
     Payout.find({ seller }).sort({ createdAt: -1 }).limit(100),
   ])
@@ -63,12 +66,13 @@ export async function requestPayout(shop, now = new Date()) {
   if (!accountLast4 && !esewa && !khalti) throw new ApiError(409, 'NO_BANK', 'Save your payout details first.')
   await mongoose.connection.transaction(async (session) => {
     const _id = new mongoose.Types.ObjectId()
-    await Commission.updateMany({ seller: shop._id, payout: null, availableAt: trusted({ $lte: now }) }, { payout: _id }, { session })
+    await Commission.updateMany({ seller: shop._id, payout: null, state: trusted(OPEN), availableAt: trusted({ $lte: now }) }, { payout: _id }, { session })
     const covered = await Commission.find({ payout: _id }).select('net').session(session).lean()
     const amount = covered.reduce((sum, c) => sum + c.net, 0)
     if (amount <= 0) throw new ApiError(409, 'NOTHING_TO_PAY', 'You have no balance to withdraw yet.')
     await Payout.create([{ _id, seller: shop._id, amount, orders: covered.length }], { session })
   })
+  await tellAdmins(`${shop.shopName} asked for a payout.`, '/admin/payments')
   return getEarnings(shop._id, now)
 }
 
@@ -91,5 +95,7 @@ export async function settlePayout(adminId, id, { status, reference = '', note =
     if (status === 'rejected') await Commission.updateMany({ payout: payout._id }, { payout: null }, { session })
     await AuditLog.create([{ admin: adminId, action: `payout.${status}`, target: payout._id }], { session })
   })
-  return toAdminPayout(await Payout.findById(id).populate('seller'))
+  const payout = await Payout.findById(id).populate('seller')
+  await tellSeller(payout.seller?._id, status === 'paid' ? `Your payout was sent. Reference: ${reference}` : `Your payout request was rejected. ${note}`, '/seller/payout')
+  return toAdminPayout(payout)
 }

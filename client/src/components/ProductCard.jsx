@@ -4,9 +4,9 @@ import { FiColumns, FiHeart, FiShoppingBag } from 'react-icons/fi'
 import { useDispatch } from 'react-redux'
 import { addToBag, setWish } from '../features/shopping/shoppingSlice.js'
 import { useStore } from '../store/store.jsx'
-import * as act from '../store/actions.js'
-import { average, finalPrice, money, offPct } from '../lib/utils.js'
-import { COLORS } from '../data/seed.js'
+import { compare, useBrowserList } from '../lib/browserList.js'
+import { finalPrice, money, offPct, stockOf, variantOf } from '../lib/utils.js'
+import { COLORS } from '../data/options.js'
 import ProductImage from './ProductImage.jsx'
 import { Modal, Stars } from './ui.jsx'
 
@@ -38,7 +38,7 @@ export function Options({ product, size, setSize, color, setColor, error, childr
       </div>
       <div className="flex flex-wrap gap-2" id="size-options">
         {product.sizes.map((s) => {
-          const gone = !act.stockOf(product, color, s)
+          const gone = !stockOf(product, color, s)
           return <button type="button" key={s} onClick={() => setSize(s)} aria-pressed={s === size} disabled={gone} aria-label={gone ? `${sizeName(s)}, sold out in ${color}` : undefined} className="chip disabled:cursor-not-allowed disabled:line-through disabled:opacity-40">{sizeName(s)}</button>
         })}
       </div>
@@ -58,14 +58,14 @@ export function useBuy(product) {
   const add = async (qty = 1, open = true) => {
     if (!size) { setError('Choose a size first.'); return false }
     setBusy(true)
-    const added = await attempt(() => dispatch(addToBag(product, act.variantOf(product, color, size).id, qty)))
+    const added = await attempt(() => dispatch(addToBag(product, variantOf(product, color, size).id, qty)))
     setBusy(false)
     if (added && open) setBagOpen(true)
     return added
   }
   // Changing colour clears a size that colour does not have.
-  const pickColor = (c) => { setColor(c); if (size && product.sizes.length > 1 && !act.stockOf(product, c, size)) setSize('') }
-  return { size, color, error, stock: size ? act.stockOf(product, color, size) : product.stock, setColor: pickColor, setSize: (s) => { setSize(s); setError('') }, add, busy }
+  const pickColor = (c) => { setColor(c); if (size && product.sizes.length > 1 && !stockOf(product, c, size)) setSize('') }
+  return { size, color, error, stock: size ? stockOf(product, color, size) : product.stock, setColor: pickColor, setSize: (s) => { setSize(s); setError('') }, add, busy }
 }
 
 export function useWish(product) {
@@ -78,13 +78,14 @@ export function useWish(product) {
 }
 
 export function useCompare(product) {
-  const { db, run } = useStore()
-  const on = db.compare.includes(product.id)
-  const toggle = () => run((d) => {
-    if (on) d.compare = d.compare.filter((x) => x !== product.id)
-    else if (d.compare.length >= 3) throw new Error('You can compare up to 3 products.')
-    else d.compare.push(product.id)
-  }, on ? 'Removed from comparison.' : 'Added to comparison.')
+  const { toast } = useStore()
+  const ids = useBrowserList(compare)
+  const on = ids.includes(product.id)
+  const toggle = () => {
+    if (!on && ids.length >= compare.max) return toast(`You can compare up to ${compare.max} products.`, true)
+    compare.set(on ? ids.filter((x) => x !== product.id) : [...ids, product.id])
+    toast(on ? 'Removed from comparison.' : 'Added to comparison.')
+  }
   return [on, toggle]
 }
 
@@ -109,12 +110,11 @@ function QuickView({ product, onClose }) {
 }
 
 export default function ProductCard({ product, list }) {
-  const { db, setBagOpen } = useStore()
+  const { setBagOpen } = useStore()
   const [quick, setQuick] = useState(false)
   const [color, setColor] = useState(product.colors[0])
   const [wished, toggleWish] = useWish(product)
   const [compared, toggleCompare] = useCompare(product)
-  const reviews = db.reviews.filter((r) => r.productId === product.id && !r.hidden)
   const tag = !product.stock ? 'Sold out' : offPct(product) > 0 ? `${offPct(product)}% off` : ''
   const close = (added) => { setQuick(false); if (added === true) setBagOpen(true) }
   return (
@@ -130,7 +130,7 @@ export default function ProductCard({ product, list }) {
         <p className="text-xs text-ink/65">{product.brand}</p>
         <h3 className="font-sans leading-snug font-medium"><Link to={`/product/${product.slug}`} className="link">{product.name}</Link></h3>
         <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-sm"><span className={offPct(product) > 0 ? 'font-semibold text-red-700' : 'font-semibold'}>{money(finalPrice(product))}</span>{offPct(product) > 0 && <s className="text-ink/65"><span className="sr-only">Was </span>{money(product.price)}</s>}</p>
-        {reviews.length > 0 && <Stars value={average(reviews)} count={reviews.length} />}
+        {product.ratingCount > 0 && <Stars value={product.rating} count={product.ratingCount} />}
         {product.stock > 0 && product.stock <= 5 && <p className="text-xs text-red-700">Only {product.stock} left</p>}
         {product.colors.length > 1 && (
           <div className="mt-1.5 -ml-1 flex">

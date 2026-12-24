@@ -10,6 +10,8 @@ const commissionSchema = new mongoose.Schema({
   amount: { type: Number, required: true }, // kept by the marketplace, in paisa
   net: { type: Number, required: true }, // owed to the seller, in paisa
   availableAt: { type: Date, required: true },
+  // held: a return is being looked at. reversed: it was returned, so it is never paid
+  state: { type: String, enum: ['earned', 'held', 'reversed'], default: 'earned' },
   payout: { type: ObjectId, ref: 'Payout', default: null },
 }, { timestamps: true })
 commissionSchema.index({ seller: 1, payout: 1, availableAt: 1 })

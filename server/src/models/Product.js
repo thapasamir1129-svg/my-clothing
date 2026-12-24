@@ -34,6 +34,8 @@ const productSchema = new mongoose.Schema({
   hidden: { type: Boolean, default: false }, // set by an admin
   sold: { type: Number, default: 0 },
   views: { type: Number, default: 0 },
+  rating: { type: Number, default: 0 }, // average of the visible reviews
+  ratingCount: { type: Number, default: 0 },
 }, { timestamps: true, optimisticConcurrency: true })
 
 productSchema.index({ category: 1, hidden: 1, finalPrice: 1 })

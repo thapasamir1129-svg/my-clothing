@@ -7,7 +7,7 @@ import Home from './pages/Home.jsx'
 import Catalog from './pages/Catalog.jsx'
 import ProductPage from './pages/ProductPage.jsx'
 import Cart from './pages/Cart.jsx'
-import Checkout, { Payment } from './pages/Checkout.jsx'
+import Checkout, { Placed } from './pages/Checkout.jsx'
 import Auth from './pages/Auth.jsx'
 import Account, { Wishlist } from './pages/Account.jsx'
 import { Compare, Contact, Delivery, Faq, Page, Sizes, TrackOrder } from './pages/Info.jsx'
@@ -17,9 +17,9 @@ const SellerRegister = lazy(() => import('./pages/seller/Register.jsx'))
 const SellerArea = lazy(() => import('./pages/seller/SellerArea.jsx'))
 const AdminArea = lazy(() => import('./pages/admin/AdminArea.jsx'))
 
-const titles = { cart: 'Your bag', checkout: 'Checkout', payment: 'Payment', login: 'Log in', register: 'Register', 'forgot-password': 'Forgot password', 'reset-password': 'Choose a new password', account: 'My account', wishlist: 'Wishlist', compare: 'Compare', faq: 'FAQ', contact: 'Contact us', about: 'About us', privacy: 'Privacy policy', terms: 'Terms and conditions', track: 'Track an order', delivery: 'Delivery and returns', 'size-guide': 'Size guide', seller: 'Seller', admin: 'Admin' }
+const titles = { cart: 'Your bag', checkout: 'Checkout', 'order-placed': 'Order placed', login: 'Log in', register: 'Register', 'forgot-password': 'Forgot password', 'reset-password': 'Choose a new password', account: 'My account', wishlist: 'Wishlist', compare: 'Compare', faq: 'FAQ', contact: 'Contact us', about: 'About us', privacy: 'Privacy policy', terms: 'Terms and conditions', track: 'Track an order', delivery: 'Delivery and returns', 'size-guide': 'Size guide', seller: 'Seller', admin: 'Admin' }
 // These pages depend on who is signed in, so they wait for the server's answer. The rest of the shop does not.
-const needsAccount = new Set(['checkout', 'payment', 'login', 'register', 'account', 'wishlist', 'seller', 'admin'])
+const needsAccount = new Set(['checkout', 'order-placed', 'login', 'register', 'account', 'wishlist', 'seller', 'admin'])
 function Titled({ name, children }) {
   useTitle(titles[name] || 'Page not found')
   const { accountReady } = useStore()
@@ -47,7 +47,7 @@ export default function App() {
           <Route path="product/:id" element={<ProductPage />} />
           <Route path="cart" element={<Titled name="cart"><Cart /></Titled>} />
           <Route path="checkout" element={<Titled name="checkout"><Checkout /></Titled>} />
-          <Route path="payment/:ids" element={<Titled name="payment"><Payment /></Titled>} />
+          <Route path="order-placed/:number" element={<Titled name="order-placed"><Placed /></Titled>} />
           <Route path="login" element={<Titled name="login"><Auth mode="login" /></Titled>} />
           <Route path="register" element={<Titled name="register"><Auth mode="register" /></Titled>} />
           <Route path="forgot-password" element={<Titled name="forgot-password"><Auth mode="forgot" /></Titled>} />

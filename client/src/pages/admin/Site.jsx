@@ -86,15 +86,12 @@ function SettingsForm({ saved }) {
 }
 
 export function Settings() {
-  const { reset, confirm } = useStore()
   const settings = useApi('/admin/settings')
   if (!settings.data) return <Waiting on={settings} title="The settings could not be loaded" />
   return (
     <div className="max-w-xl space-y-6">
       <SettingsForm saved={settings.data} />
       <div className="card text-sm"><p>Newsletter subscribers: <b>{settings.data.subscribers}</b></p></div>
-      <div className="card text-sm"><p>Customer orders, coupons, reviews and notifications are still samples kept in this browser.</p>
-        <button className="btn btn-danger mt-4" onClick={() => confirm('Restore the sample data in this browser? Nothing on the server changes.', reset)}>Restore sample data</button></div>
     </div>
   )
 }

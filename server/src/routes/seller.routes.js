@@ -3,6 +3,7 @@ import * as seller from '../controllers/seller.controller.js'
 import { requireAuth, requireRole, requireShop } from '../middleware/auth.js'
 import { validate } from '../middleware/validate.js'
 import * as v from '../validators/catalog.validators.js'
+import * as k from '../validators/checkout.validators.js'
 import * as o from '../validators/order.validators.js'
 
 export function createSellerRoutes() {
@@ -27,5 +28,13 @@ export function createSellerRoutes() {
   routes.put('/orders/:number/status', validate({ params: o.numberParams, body: o.sellerStepBody }), seller.putOrderStatus)
   routes.get('/earnings', seller.getEarnings)
   routes.post('/payouts', seller.postPayout)
+
+  routes.get('/coupons', seller.getCoupons)
+  routes.post('/coupons', validate({ body: k.couponBody }), seller.postCoupon)
+  routes.patch('/coupons/:id', validate({ params: v.idParams, body: k.activeBody }), seller.patchCoupon)
+  routes.delete('/coupons/:id', validate({ params: v.idParams }), seller.deleteCoupon)
+  routes.get('/reviews', seller.getReviews)
+  routes.put('/reviews/:id/reply', validate({ params: v.idParams, body: k.replyBody }), seller.putReply)
+  routes.put('/questions/:id/answer', validate({ params: v.idParams, body: k.replyBody }), seller.putAnswer)
   return routes
 }

@@ -4,21 +4,14 @@ import { AuditLog } from '../models/AuditLog.js'
 import { Order } from '../models/Order.js'
 import { SubOrder } from '../models/SubOrder.js'
 import { ApiError } from '../utils/ApiError.js'
-import { movePart, partPayment } from './order.service.js'
+import { tellSeller } from './notification.service.js'
+import { movePart, orderPayment, partPayment, tellCustomer } from './order.service.js'
 
 const { trusted } = mongoose
 const SHOP = { path: 'seller', select: 'shopName' }
 
-// One payment status for the whole order.
-function orderPayment({ status, payment }, parts) {
-  if (parts.some((p) => p.refundDue)) return 'refund_due'
-  if (status === 'cancelled') return parts.some((p) => p.refundedAt) ? 'refunded' : 'cancelled'
-  if (payment.method === 'cod') return status === 'delivered' ? 'paid' : 'pay_on_delivery'
-  return payment.status
-}
-
 const toAdminOrder = (order, parts) => ({
-  number: order.number, createdAt: order.createdAt, status: order.status, guest: !order.customer, email: order.email, address: order.address,
+  number: order.number, createdAt: order.createdAt, status: order.status, guest: !order.customer, coupon: order.coupon || '', email: order.email, address: order.address,
   subtotal: order.subtotal, discount: order.discount, deliveryFee: order.deliveryFee, total: order.total,
   payment: { method: order.payment.method, status: orderPayment(order, parts), ref: order.payment.ref },
   parts: parts.map((p) => ({
@@ -44,17 +37,18 @@ export async function getOrder(number) {
 }
 
 // Cancels one shop's part. Once it has shipped, it has to come back as a return instead.
-export async function cancelPart(adminId, number, id, reason) {
-  const part = await SubOrder.findOne({ _id: id, number }).lean()
+export async function cancelPart(adminId, number, id, reason, sendEmail) {
+  const part = await SubOrder.findOne({ _id: id, number }).populate(SHOP).lean()
   if (!part) throw new ApiError(404, 'NOT_FOUND', 'That part of the order was not found.')
   if (!CANCELLABLE.includes(part.status)) throw new ApiError(409, 'WRONG_STEP', `This part is ${part.status}, so it cannot be cancelled.`)
   await movePart(part, 'cancelled', { reason, adminId })
+  await Promise.all([tellCustomer(part, 'cancelled', part.seller?.shopName || 'The shop', reason, sendEmail), tellSeller(part.seller?._id, `Order ${number} was cancelled by the marketplace. ${reason}`, `/seller/orders/${number}`)])
   return getOrder(number)
 }
 
 // Paid online, then rejected or cancelled.
 const DUE = { refundDue: true }
-const toRefund = (p) => ({ id: p._id, number: p.number, shop: p.seller?.shopName || 'Removed shop', reason: p.cancelReason || (p.status === 'rejected' ? 'Rejected by the shop' : 'Cancelled'), customer: p.order.address.name, phone: p.order.address.phone, method: p.order.payment.method, paymentRef: p.order.payment.ref, amount: p.refundAmount ?? p.total, status: p.refundDue ? 'refund_due' : 'refunded', reference: p.refundRef || '', refundedAt: p.refundedAt || null })
+const toRefund = (p) => ({ id: p._id, number: p.number, shop: p.seller?.shopName || 'Removed shop', reason: p.cancelReason || (p.status === 'rejected' ? 'Rejected by the shop' : p.status === 'returned' ? 'Returned' : 'Cancelled'), customer: p.order.address.name, phone: p.order.address.phone, method: p.order.payment.method, paymentRef: p.order.payment.ref, amount: p.refundAmount ?? p.total, status: p.refundDue ? 'refund_due' : 'refunded', reference: p.refundRef || '', refundedAt: p.refundedAt || null })
 
 export async function listRefunds({ page, limit }) {
   const filter = { $or: [DUE, { refundedAt: trusted({ $ne: null }) }] }

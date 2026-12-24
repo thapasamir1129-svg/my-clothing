@@ -9,12 +9,12 @@ import { Dialog } from '../components/Dialog.jsx'
 import { Empty, useTitle } from '../components/ui.jsx'
 import Waiting from '../components/Waiting.jsx'
 import { money } from '../lib/utils.js'
-import { COLORS, SIZES } from '../data/seed.js'
+import { COLORS, SIZES } from '../data/options.js'
 
 const PER_PAGE = 12
 const sorts = { popular: 'Most popular', newest: 'Newest', best: 'Best selling', low: 'Price: low to high', high: 'Price: high to low', deal: 'Biggest discount' }
 const lists = ['category', 'sub', 'brand', 'size', 'color'] // filters where several values can be ticked
-const FILTERS = [...lists, 'min', 'max', 'sale', 'stock']
+const FILTERS = [...lists, 'min', 'max', 'rating', 'sale', 'stock']
 const paisa = (rupees) => (rupees !== '' && Number(rupees) >= 0 ? Math.round(Number(rupees) * 100) : undefined)
 
 const Group = ({ title, children }) => (
@@ -41,7 +41,7 @@ export default function Catalog() {
   const { name } = useParams()
   const { pathname } = useLocation()
   const [params, setParams] = useSearchParams()
-  const { db } = useStore()
+  const { catalog } = useStore()
   const [view, setView] = useState('grid')
   const [drawer, setDrawer] = useState(false)
   const get = (k) => params.get(k) || ''
@@ -55,15 +55,15 @@ export default function Catalog() {
 
   const gender = ['Men', 'Women', 'Kids'].includes(get('gender')) ? get('gender') : undefined
   const sort = sorts[get('sort')] ? get('sort') : 'popular'
-  const shop = db.sellers.find((s) => s.slug === get('shop'))
+  const shop = catalog.sellers.find((s) => s.slug === get('shop'))
   const title = name || (get('q') ? `Results for “${get('q')}”` : shop?.shopName || gender || (get('sale') ? 'Sale' : get('sort') === 'newest' ? 'New in' : 'All products'))
   useTitle(title)
-  const category = db.categories.find((c) => c.name === name)
+  const category = catalog.categories.find((c) => c.name === name)
 
   const query = {
     section: name, q: get('q').trim().slice(0, 100) || undefined, gender, shop: get('shop') || undefined,
     ...Object.fromEntries(lists.map((k) => [k, get(k) || undefined])),
-    min: paisa(get('min')), max: paisa(get('max')), sale: get('sale') ? '1' : undefined, inStock: get('stock') ? '1' : undefined,
+    min: paisa(get('min')), max: paisa(get('max')), rating: get('rating') || undefined, sale: get('sale') ? '1' : undefined, inStock: get('stock') ? '1' : undefined,
   }
   const found = useApi('/products', { ...query, sort, page: Math.max(1, parseInt(get('page')) || 1), limit: PER_PAGE })
   const choices = useApi('/products/filters', query).data
@@ -75,7 +75,7 @@ export default function Catalog() {
   }
   const chips = [
     ...lists.flatMap((k) => list(k).map((v) => [`${k}-${v}`, k === 'size' ? `Size ${sizeName(v)}` : v, () => toggle(k, v)])),
-    ...[['min', (v) => `From ${money(v)}`], ['max', (v) => `Up to ${money(v)}`], ['sale', () => 'On sale'], ['stock', () => 'In stock']].filter(([k]) => get(k)).map(([k, label]) => [k, label(get(k)), () => set(k, '')]),
+    ...[['min', (v) => `From ${money(v)}`], ['max', (v) => `Up to ${money(v)}`], ['rating', (v) => `${v} stars and up`], ['sale', () => 'On sale'], ['stock', () => 'In stock']].filter(([k]) => get(k)).map(([k, label]) => [k, label(get(k)), () => set(k, '')]),
   ]
 
   const checks = (k) => (
@@ -100,6 +100,7 @@ export default function Catalog() {
         <div className="flex items-center gap-2 text-sm">{[['min', 'From'], ['max', 'To']].map(([k, label]) => <input key={k + get(k)} className="input" type="number" min="0" step="100" placeholder={label} aria-label={`${label} price`} defaultValue={get(k)} onBlur={(e) => e.target.value !== get(k) && set(k, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.target.blur()} />)}</div>
       </Group>
       <Group title="Brand">{checks('brand')}</Group>
+      <Group title="Customer rating"><div className="flex flex-wrap gap-1.5">{['4', '3'].map((n) => <button key={n} className="chip !h-9" aria-pressed={get('rating') === n} onClick={() => set('rating', get('rating') === n ? '' : n)}>{n} stars and up</button>)}</div></Group>
       <Group title="More">
         {[['sale', 'On sale'], ['stock', 'In stock']].map(([k, label]) => (
           <label key={k} className="flex cursor-pointer items-center gap-2.5 py-1 text-sm"><input type="checkbox" className="size-4 accent-ink" checked={!!get(k)} onChange={(e) => set(k, e.target.checked ? '1' : '')} /> {label}</label>

@@ -1,3 +1,4 @@
+import { ENABLED_METHODS } from '../config/orders.js'
 import { AuditLog } from '../models/AuditLog.js'
 import { Banner } from '../models/Banner.js'
 import { Setting } from '../models/Setting.js'
@@ -12,7 +13,7 @@ const toBanner = ({ id, title, text, link, active }) => ({ id, title, text, link
 // What every visitor needs. The commission rate is not public.
 export async function getSite() {
   const [settings, banners] = await Promise.all([getSettings(), Banner.find({ active: true }).sort({ createdAt: 1 })])
-  return { settings: toPublic(settings), banners: banners.map(toBanner) }
+  return { settings: toPublic(settings), banners: banners.map(toBanner), paymentMethods: ENABLED_METHODS }
 }
 
 export async function getAdminSettings() {

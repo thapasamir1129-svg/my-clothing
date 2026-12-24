@@ -9,6 +9,10 @@ import { Category } from '../src/models/Category.js'
 import { Product } from '../src/models/Product.js'
 import { Seller } from '../src/models/Seller.js'
 import { User } from '../src/models/User.js'
+import { Coupon } from '../src/models/Coupon.js'
+import { Question } from '../src/models/Question.js'
+import { Review } from '../src/models/Review.js'
+import { addReview } from '../src/services/review.service.js'
 import { Order } from '../src/models/Order.js'
 import { PARTS } from '../src/services/product.service.js'
 import { SAMPLE_ORDERS, saveSampleOrder } from './sample-orders.js'
@@ -85,6 +89,13 @@ try {
   }
   if (!(await Banner.exists({}))) await Banner.create({ title: 'The winter edit', text: 'Layers, knits and jackets from independent sellers across Nepal.', link: '/category/Seasonal%20Collection' })
   const ramesh = buyers[1]
+  for (const coupon of [{ code: 'WELCOME10', type: 'percent', value: 10, min: 100000 }, { code: 'CLOSET200', type: 'flat', value: 20000, min: 200000, seller: shops[1]._id }]) if (!(await Coupon.exists({ code: coupon.code }))) await Coupon.create(coupon)
+  for (const [buyer, n, rating, text] of [[sita, 1, 5, 'Thick fabric and true to size.'], [ramesh, 8, 4, 'Lovely weave. Delivery took three days.'], [ramesh, 5, 4, 'Warm and soft.']]) {
+    const product = fixedId('ca7a10', n)
+    // Fails quietly if the sample order it belongs to was changed.
+    if (!(await Review.exists({ product, user: buyer._id }))) await addReview(buyer, product, { rating, text }).catch(() => {})
+  }
+  if (!(await Question.exists({}))) await Question.create({ product: fixedId('ca7a10', 1), seller: shops[1]._id, user: ramesh._id, name: 'Ramesh', text: 'Does it shrink after washing?', answer: 'Very little if washed cold.' })
   if (!(await Complaint.exists({}))) await Complaint.create({ user: ramesh._id, role: 'customer', from: ramesh.name, email: ramesh.email, subject: 'Late delivery', text: 'My order took longer than shown.' })
   console.log(`created  ${count.categories} categories, ${count.shops} shops, ${count.products} products, ${count.orders} orders`)
 } catch (error) {

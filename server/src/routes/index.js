@@ -4,6 +4,7 @@ import { getHealth } from '../controllers/health.controller.js'
 import { createAdminRoutes } from './admin.routes.js'
 import { createAuthRoutes } from './auth.routes.js'
 import { createCustomerRoutes } from './customer.routes.js'
+import { createCheckoutRoutes } from './checkout.routes.js'
 import { createSiteRoutes } from './site.routes.js'
 import { createSellerRoutes } from './seller.routes.js'
 import { validate } from '../middleware/validate.js'
@@ -16,6 +17,7 @@ export function createRoutes() {
   routes.use('/seller', createSellerRoutes())
   routes.use('/admin', createAdminRoutes())
   routes.use(createSiteRoutes())
+  routes.use(createCheckoutRoutes())
   routes.use(createCustomerRoutes())
   routes.get('/home', catalog.getHome)
   routes.get('/shops', catalog.getShops)

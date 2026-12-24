@@ -3,7 +3,7 @@ import { ORDER_FLOW, STOPPED } from '../config/orders.js'
 
 const { ObjectId } = mongoose.Schema.Types
 const money = { type: Number, required: true, min: 0, validate: { validator: Number.isInteger, message: 'Money is whole paisa.' } }
-const status = { type: String, enum: [...ORDER_FLOW, ...STOPPED] }
+const status = { type: String, enum: [...ORDER_FLOW, ...STOPPED, 'returned'] }
 
 // One shop's part of an order. Names and prices are copies of what was bought.
 const subOrderSchema = new mongoose.Schema({

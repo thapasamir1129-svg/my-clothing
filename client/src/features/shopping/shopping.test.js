@@ -3,7 +3,7 @@ import { configureStore } from '@reduxjs/toolkit'
 import { api } from '../../api/client.js'
 import auth, { userSet } from '../auth/authSlice.js'
 import { toProduct } from '../catalog/catalogSlice.js'
-import { adoptOldBag, readBag } from './browserBag.js'
+import { readBag, writeBag } from './browserBag.js'
 import shopping, { addToBag, loadShopping, setBagQty } from './shoppingSlice.js'
 
 const tee = {
@@ -29,8 +29,8 @@ test('a guest bag is kept in the browser and checks stock', async () => {
   expect(bag()).toEqual([])
 })
 
-test('a bag from an older version is matched by colour and size', async () => {
-  adoptOldBag([{ productId: 'p1', color: 'Black', size: 'M', qty: 2 }, { productId: 'gone', color: 'Black', size: 'M', qty: 1 }])
+test('saved items that are no longer sold are left out', async () => {
+  writeBag([{ product: 'p1', variant: 'v1', qty: 2 }, { product: 'p1', variant: 'old-size', qty: 1 }, { product: 'gone', variant: 'v9', qty: 1 }])
   await store.dispatch(loadShopping())
   expect(bag()).toEqual([['v1', 2]])
 })

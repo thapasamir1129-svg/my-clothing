@@ -27,8 +27,8 @@ export function Field({ form, name, label, type = 'text', options, rows, classNa
   )
 }
 
-export const Submit = ({ form, children, className = '' }) => (
-  <button type="submit" disabled={form.busy} className={`btn btn-dark ${className}`}>
+export const Submit = ({ form, children, disabled, className = '' }) => (
+  <button type="submit" disabled={form.busy || disabled} className={`btn btn-dark ${className}`}>
     {form.busy && <FiLoader className="animate-spin" />} {children}
   </button>
 )
@@ -55,7 +55,7 @@ export const Empty = ({ title, text, children }) => (
 )
 
 const tones = {
-  green: ['Delivered', 'Approved', 'Paid', 'Available', 'Resolved', 'Completed', 'Active', 'Refunded', 'Visible'],
+  green: ['Delivered', 'Approved', 'Paid', 'Available', 'Resolved', 'Completed', 'Active', 'Refunded', 'Returned', 'Visible'],
   red: ['Rejected', 'Cancelled', 'Out of Stock', 'Failed', 'Suspended', 'Hidden'],
 }
 export const Badge = ({ children }) => {

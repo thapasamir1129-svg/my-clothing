@@ -16,7 +16,7 @@ export function Overview() {
   const recent = useApi('/admin/orders', { limit: 5 })
   if (!stats.data || !recent.data) return <Waiting on={stats.data ? recent : stats} title="The overview could not be loaded" />
   const { totals, todo, months } = stats.data
-  const waiting = [[todo.applications, 'seller applications waiting', 'applications'], [todo.payouts, 'payout requests', 'payments'], [todo.refunds, 'refunds to send', 'refunds'], [todo.complaints, 'open messages', 'complaints']].filter(([n]) => n > 0)
+  const waiting = [[todo.applications, 'seller applications waiting', 'applications'], [todo.payouts, 'payout requests', 'payments'], [todo.refunds, 'refunds to send', 'refunds'], [todo.returns, 'return requests', 'refunds'], [todo.complaints, 'open messages', 'complaints']].filter(([n]) => n > 0)
   return (
     <div className="space-y-6">
       <Stats items={[['Total sales', rupees(totals.sales)], ['Commission earned (delivered orders)', rupees(totals.commission)], ['Total customers', totals.customers], ['Active sellers', totals.sellers], ['Total products', totals.products], ['Total orders', totals.orders]]} />

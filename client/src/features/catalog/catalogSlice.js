@@ -15,6 +15,9 @@ const catalogSlice = createSlice({
 export const { catalogLoaded, catalogStale, catalogFailed } = catalogSlice.actions
 export default catalogSlice.reducer
 
+// Shown until the server answers.
+export const EMPTY_CATALOG = { settings: { announcement: '', supportEmail: '', feeValley: 0, feeOutside: 0, freeFrom: 0 }, banners: [], paymentMethods: ['cod'], categories: [], products: [], sellers: [] }
+
 const title = (s) => s[0].toUpperCase() + s.slice(1)
 const rupees = (paisa) => paisa / 100
 const day = (iso) => iso.slice(0, 10)
@@ -27,10 +30,10 @@ export const toProduct = (p) => ({
   stock: p.stock, variants: p.variants, colors: [...new Set(p.variants.map((v) => v.color))], sizes: [...new Set(p.variants.map((v) => v.size))],
   images: p.images.map((i) => i.url), imageIds: p.images.map((i) => i.publicId),
   fabric: p.fabric, care: p.care, fit: p.fit, returns: p.returns, shipping: p.shipping,
-  flash: p.flash, active: !p.hidden, listed: p.listed, sold: p.sold, views: p.views, added: day(p.createdAt),
+  flash: p.flash, active: !p.hidden, listed: p.listed, sold: p.sold, views: p.views, rating: p.rating, ratingCount: p.ratingCount, added: day(p.createdAt),
 })
-export const toSite = ({ settings, banners }) => ({
-  banners,
+export const toSite = ({ settings, banners, paymentMethods = ['cod'] }) => ({
+  banners, paymentMethods,
   settings: { ...settings, feeValley: rupees(settings.feeValley), feeOutside: rupees(settings.feeOutside), freeFrom: rupees(settings.freeFrom) },
 })
 export const toShop = ({ status, createdAt, ...s }) => ({ ...s, ...(status && { status: title(status), date: day(createdAt) }) })
@@ -64,7 +67,7 @@ export const loadCatalog = () => async (dispatch, getState) => {
     if (mine?.data) sellers.set(mine.data.id, { ...toShop(mine.data), mine: true })
     for (const s of all?.data || []) sellers.set(s.id, toShop(s))
     dispatch(catalogLoaded({
-      site: toSite(site.data),
+      ...toSite(site.data),
       categories: categories.data.map((c) => ({ id: c.id, name: c.name, subs: c.subs.map((s) => s.name), subIds: Object.fromEntries(c.subs.map((s) => [s.name, s.id])) })),
       products: products.map(toProduct),
       sellers: [...sellers.values()],

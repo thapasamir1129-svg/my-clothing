@@ -1,9 +1,11 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { FiLogOut } from 'react-icons/fi'
+import { useUnread } from '../features/orders/useUnread.js'
 import { useStore } from '../store/store.jsx'
 
 export default function DashboardLayout({ role, base, items, current, title, badge, children }) {
   const { user, logOut, confirm } = useStore()
+  const unread = useUnread()
   const go = useNavigate()
   const out = () => confirm('Log out of your account?', async () => { if (await logOut()) go('/') })
   return (
@@ -11,7 +13,7 @@ export default function DashboardLayout({ role, base, items, current, title, bad
       <header className="border-b border-ink/10 bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
           <Link to="/" className="mr-auto font-display text-lg tracking-wide sm:text-xl">MY CLOTHING <span className="font-sans text-sm text-ink/60">{role}</span></Link>
-          {badge}
+          {badge}{unread > 0 && <Link to={`${base}/notifications`} className="text-sm underline">{unread} new</Link>}
           <span className="hidden text-sm sm:inline">{user?.name}</span>
           <Link to="/" className="btn btn-light btn-sm">View store</Link>
         </div>

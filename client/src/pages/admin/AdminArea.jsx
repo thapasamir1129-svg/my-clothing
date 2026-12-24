@@ -29,7 +29,7 @@ export default function AdminArea() {
   const [title, , View] = sections[current]
   return (
     <DashboardLayout role="Admin" base="/admin" current={current} title={title} items={Object.entries(sections).map(([k, [label, Icon]]) => [k, label, Icon])}>
-      {View ? <View /> : <Notifications to="admin" />}
+      {View ? <View /> : <Notifications />}
     </DashboardLayout>
   )
 }

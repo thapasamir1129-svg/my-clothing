@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../../api/client.js'
 import { useCatalogActions } from '../../features/catalog/useCatalogActions.js'
 import { useStore } from '../../store/store.jsx'
-import * as act from '../../store/actions.js'
 import Messages from '../../components/Messages.jsx'
 import Waiting from '../../components/Waiting.jsx'
 import { useApi } from '../../lib/useApi.js'
@@ -11,14 +10,15 @@ import { day, label, lastMonths, monthName, toOrder } from '../../features/order
 import { Badge, Bars, Empty, Field, Pager, Stats, Submit, Table, useForm } from '../../components/ui.jsx'
 import ProductImage from '../../components/ProductImage.jsx'
 import Coupons from '../../components/Coupons.jsx'
-import { Notifications, Password, Track } from '../Account.jsx'
+import { Track } from '../../components/OrderCard.jsx'
+import { Notifications, Password } from '../Account.jsx'
 import ProductForm from './ProductForm.jsx'
 import { downloadCsv } from '../../lib/finance.js'
 import { money, niceDate, offPct } from '../../lib/utils.js'
 
 function useMine() {
-  const { db, shop } = useStore()
-  return { products: db.products.filter((p) => p.sellerId === shop.id) }
+  const { catalog, shop } = useStore()
+  return { products: catalog.products.filter((p) => p.sellerId === shop.id) }
 }
 const stockBadge = (p) => <Badge>{p.stock > 0 ? 'Available' : 'Out of Stock'}</Badge>
 const thumb = (p) => <div className="flex items-center gap-3"><div className="w-12 shrink-0 rounded-lg bg-mist p-1"><ProductImage product={p} /></div><span className="min-w-40">{p.name}</span></div>
@@ -55,7 +55,7 @@ function OrderBody({ order }) {
       <Table head={['Item', 'Options', 'Qty', 'Price']} rows={order.items.map((i) => ({ key: i.productId + i.size + i.color, cells: [i.name, `${i.color}, ${i.size}`, i.qty, money(i.price * i.qty)] }))} />
       <p className="text-right">Subtotal {money(order.subtotal)} · Discount {money(order.discount)} · <b>Total {money(order.total)}</b></p>
       <p className="text-ink/60">History: {order.history.map((h) => `${h.status} (${niceDate(h.date)})`).join(' → ')}</p>
-      {order.cancelReason && <p className="rounded-lg bg-red-50 p-2 text-red-800">Cancelled by the marketplace: {order.cancelReason}</p>}
+      {order.cancelReason && <p className="rounded-lg bg-red-50 p-2 text-red-800">Reason: {order.cancelReason}</p>}
     </div>
   )
 }
@@ -213,7 +213,7 @@ export function Revenue() {
   const csv = months.map((m) => [m.month, m.orders, ...[m.sales, m.commission, m.net].map((n) => (n / 100).toFixed(2))])
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-3"><p className="text-sm text-ink/70">Your commission rate is {commissionRate}%. Orders count once you accept them. Rejected and cancelled orders do not.</p>
+      <div className="mb-4 flex flex-wrap items-center gap-3"><p className="text-sm text-ink/70">Your commission rate is {commissionRate}%. Orders count once you accept them. Rejected, cancelled and returned orders do not.</p>
         <button className="btn btn-light btn-sm" disabled={!months.length} onClick={() => downloadCsv(`revenue-${shop.shopName}.csv`, [['Month', 'Orders', 'Sales', 'Commission', 'You receive'], ...csv])}>Download CSV</button></div>
       <Table empty="No sales yet" head={['Month', 'Orders', 'Sales', 'Commission', 'You receive']} rows={(months.length ? [...months, total] : []).map((m) => ({ key: m.month, cells: [m === total ? <b>Total</b> : monthName(m.month), m.orders, rupees(m.sales), rupees(m.commission), rupees(m.net)] }))} />
     </>
@@ -254,35 +254,39 @@ export function Discounts() {
   )
 }
 
-export const CouponsPage = () => <Coupons sellerId={useStore().shop.id} />
+export const CouponsPage = () => <Coupons base="/seller" />
+
+// Something a customer wrote, with the shop's answer or a box to write one.
+function Reply({ label: title, value, path, onDone, children }) {
+  const { attempt, toast } = useStore()
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const send = async (e) => {
+    e.preventDefault()
+    if (!text.trim()) return toast('Write a reply first.', true)
+    setBusy(true)
+    const done = await attempt(() => api.put(path, { text }), 'Reply posted.')
+    setBusy(false)
+    if (done) onDone()
+  }
+  return (
+    <article className="card text-sm">{children}
+      {value ? <p className="mt-2 rounded-lg bg-mist p-2">{title}: {value}</p>
+        : <form onSubmit={send} className="mt-2 flex gap-2"><input className="input" placeholder="Write a reply" aria-label="Reply" maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} /><button className="btn btn-dark btn-sm" disabled={busy}>Reply</button></form>}
+    </article>
+  )
+}
 
 export function Reviews() {
-  const { db, run, toast } = useStore()
-  const { products } = useMine()
-  const ids = new Set(products.map((p) => p.id))
-  const reviews = db.reviews.filter((r) => ids.has(r.productId))
-  const qs = db.questions.filter((q) => ids.has(q.productId))
-  const [text, setText] = useState({})
-  const name = (id) => products.find((p) => p.id === id)?.name
-  const send = (kind, id) => {
-    const t = (text[id] || '').trim()
-    if (!t) return toast('Write a reply first.', true)
-    run((d) => {
-      const own = new Set(d.products.filter((p) => p.sellerId === act.myShop(d).id).map((p) => p.id))
-      if (kind === 'review') { const r = d.reviews.find((x) => x.id === id); if (!own.has(r.productId)) throw new Error('Not your product.'); r.reply = t }
-      else { const q = d.questions.find((x) => x.id === id); if (!own.has(q.productId)) throw new Error('Not your product.'); q.answer = t }
-    }, 'Reply posted.')
-    setText({ ...text, [id]: '' })
-  }
-  const box = (kind, x) => (
-    <div className="mt-2 flex gap-2"><input className="input" placeholder="Write a reply" aria-label="Reply" value={text[x.id] || ''} onChange={(e) => setText({ ...text, [x.id]: e.target.value })} /><button className="btn btn-dark btn-sm" onClick={() => send(kind, x.id)}>Reply</button></div>
-  )
+  const found = useApi('/seller/reviews')
+  if (!found.data) return <Waiting on={found} title="Reviews could not be loaded" />
+  const { reviews, questions } = found.data
   return (
     <div className="space-y-6">
       <section><h2 className="mb-2 text-xl">Reviews</h2>{!reviews.length ? <Empty title="No reviews yet" /> : <div className="space-y-3">{reviews.map((r) => (
-        <article key={r.id} className="card text-sm"><p><b>{name(r.productId)}</b> · {'★'.repeat(r.rating)} · {r.name} · {r.date}</p><p className="mt-1">{r.text}</p>{r.reply ? <p className="mt-2 rounded-lg bg-mist p-2">Your reply: {r.reply}</p> : box('review', r)}</article>))}</div>}</section>
-      <section><h2 className="mb-2 text-xl">Customer questions</h2>{!qs.length ? <Empty title="No questions yet" /> : <div className="space-y-3">{qs.map((q) => (
-        <article key={q.id} className="card text-sm"><p><b>{name(q.productId)}</b> · {q.name} asks: {q.text}</p>{q.answer ? <p className="mt-2 rounded-lg bg-mist p-2">Your answer: {q.answer}</p> : box('question', q)}</article>))}</div>}</section>
+        <Reply key={r.id} label="Your reply" value={r.reply} path={`/seller/reviews/${r.id}/reply`} onDone={found.reload}><p><b>{r.product}</b> · {'★'.repeat(r.rating)} · {r.name} · {niceDate(day(r.createdAt))}{r.hidden && ' · Hidden by the marketplace'}</p><p className="mt-1">{r.text}</p></Reply>))}</div>}</section>
+      <section><h2 className="mb-2 text-xl">Customer questions</h2>{!questions.length ? <Empty title="No questions yet" /> : <div className="space-y-3">{questions.map((q) => (
+        <Reply key={q.id} label="Your answer" value={q.answer} path={`/seller/questions/${q.id}/answer`} onDone={found.reload}><p><b>{q.product}</b> · {q.name} asks: {q.text}</p></Reply>))}</div>}</section>
     </div>
   )
 }

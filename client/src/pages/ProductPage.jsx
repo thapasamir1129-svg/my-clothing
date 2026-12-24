@@ -5,12 +5,14 @@ import { toProduct } from '../features/catalog/catalogSlice.js'
 import { useApi } from '../lib/useApi.js'
 import Waiting from '../components/Waiting.jsx'
 import { useStore } from '../store/store.jsx'
-import * as act from '../store/actions.js'
+import { api } from '../api/client.js'
+import { day } from '../features/orders/orders.js'
+import { recent } from '../lib/browserList.js'
 import { Grid, Options, Price, useBuy, useCompare, useWish } from '../components/ProductCard.jsx'
 import ProductImage from '../components/ProductImage.jsx'
 import SizeGuide, { hasSizes } from '../components/SizeGuide.jsx'
 import { Empty, Modal, Stars, useTitle } from '../components/ui.jsx'
-import { average, finalPrice, money, niceDate, today, uid } from '../lib/utils.js'
+import { average, finalPrice, money, niceDate } from '../lib/utils.js'
 
 function Gallery({ product, color }) {
   const [view, setView] = useState(0)
@@ -43,7 +45,7 @@ export default function ProductPage() {
 }
 
 function Details({ product }) {
-  const { db, run, user, toast } = useStore()
+  const { catalog, user, toast, attempt } = useStore()
   useTitle(product.name)
   const similar = useApi('/products', { category: product.category, inStock: 1, limit: 5 }).data || []
   const go = useNavigate()
@@ -60,17 +62,16 @@ function Details({ product }) {
   const [wished, toggleWish] = useWish(product)
   const [compared, toggleCompare] = useCompare(product)
   const { seller } = product
-  const reviews = db.reviews.filter((r) => r.productId === product.id && !r.hidden)
-  const questions = db.questions.filter((q) => q.productId === product.id)
-  const bought = user && db.orders.some((o) => o.customerId === user.id && o.status === 'Delivered' && o.items.some((i) => i.productId === product.id))
-  const waiting = db.waitlist.some((w) => w.productId === product.id && w.userId === user?.id)
-  const reviewed = reviews.some((r) => r.userId === user?.id)
+  const opinions = useApi(`/products/${product.id}/opinions`)
+  const { reviews = [], questions = [] } = opinions.data || {}
+  const customer = user?.role === 'customer'
+  const mine = useApi(customer ? `/products/${product.id}/mine` : null)
+  const own = mine.data || {}
+  const { waiting } = own
+  const [sending, setSending] = useState(false)
+  const submit = async (request, message) => { setSending(true); const done = await attempt(request, message); setSending(false); return done }
 
-  useEffect(() => {
-    run((d) => {
-      d.recent = [product.id, ...d.recent.filter((x) => x !== product.id)].slice(0, 8)
-    })
-  }, [product.id])
+  useEffect(() => { recent.set([product.id, ...recent.get().filter((x) => x !== product.id)]) }, [product.id])
 
   // On phones, a buy bar appears once the main buttons have scrolled away.
   useEffect(() => {
@@ -84,19 +85,20 @@ function Details({ product }) {
     else if (then) go(then)
   }
   const related = similar.filter((p) => p.id !== product.id).map(toProduct)
-  const ask = (e) => {
+  const ask = async (e) => {
     e.preventDefault()
+    if (!customer) return toast('Log in as a customer to ask the seller.', true)
     if (!question.trim()) return toast('Write your question first.', true)
-    run((d) => {
-      d.questions.push({ id: uid('q'), productId: product.id, name: act.me(d)?.name || 'Guest', text: question, answer: '', date: today() })
-      act.notify(d, product.sellerId, `New question on ${product.name}.`)
-    }, 'Question sent to the seller.')
-    setQuestion('')
+    if (await submit(() => api.post(`/products/${product.id}/questions`, { text: question }), 'Question sent. It shows here once the seller answers.')) setQuestion('')
   }
-  const post = (e) => {
+  const post = async (e) => {
     e.preventDefault()
     if (!review.text.trim()) return toast('Write a few words about the product.', true)
-    run((d) => { d.reviews.push({ id: uid('r'), productId: product.id, userId: user.id, name: user.name.split(' ')[0], rating: Number(review.rating), text: review.text, date: today(), reply: '', hidden: false }) }, 'Review posted.')
+    if (await submit(() => api.post(`/products/${product.id}/reviews`, { rating: Number(review.rating), text: review.text }), 'Review posted.')) { opinions.reload(); mine.reload() }
+  }
+  const wait = async () => {
+    if (!customer) return toast('Log in as a customer and we will tell you when it is back.', true)
+    if (await submit(() => api.put(`/products/${product.id}/waiting`), 'We will tell you in your notifications when it is back.')) mine.reload()
   }
 
   return (
@@ -124,13 +126,13 @@ function Details({ product }) {
             {product.stock ? <>
               <button className="btn btn-dark min-h-12 flex-1 basis-full sm:basis-0" disabled={buy.busy} onClick={() => add()}>Add to bag</button>
               <button className="btn btn-light min-h-12 flex-1 whitespace-nowrap" disabled={buy.busy} onClick={() => add('/checkout')}>Buy now</button>
-            </> : <button className="btn btn-dark min-h-12 flex-1" disabled={waiting} onClick={() => run((d) => act.joinWaitlist(d, product.id), 'We will tell you in your notifications when it is back.')}>{waiting ? 'We will tell you when it is back' : 'Tell me when it is back'}</button>}
+            </> : <button className="btn btn-dark min-h-12 flex-1" disabled={waiting} onClick={wait}>{waiting ? 'We will tell you when it is back' : 'Tell me when it is back'}</button>}
             <button className="btn btn-light" onClick={toggleWish} aria-label="Wishlist"><FiHeart className={wished ? 'fill-red-600 text-red-600' : ''} /></button>
             <button className="btn btn-light" onClick={toggleCompare} aria-label="Compare"><FiColumns className={compared ? 'text-amber-700' : ''} /></button>
           </div>
 
           <div className="mt-6 space-y-3 rounded-2xl bg-mist p-4 text-sm">
-            <p className="flex gap-3"><FiTruck className="mt-1 shrink-0" /><span>{product.shipping} Delivery costs {money(db.settings.feeValley)} in Kathmandu Valley and {money(db.settings.feeOutside)} elsewhere.{db.settings.freeFrom > 0 && ` It is free on orders of ${money(db.settings.freeFrom)} or more.`}</span></p>
+            <p className="flex gap-3"><FiTruck className="mt-1 shrink-0" /><span>{product.shipping} Delivery costs {money(catalog.settings.feeValley)} in Kathmandu Valley and {money(catalog.settings.feeOutside)} elsewhere.{catalog.settings.freeFrom > 0 && ` It is free on orders of ${money(catalog.settings.freeFrom)} or more.`}</span></p>
             <p className="flex gap-3"><FiRefreshCw className="mt-1 shrink-0" /><span>{product.returns} <Link className="link" to="/delivery">Delivery and returns</Link></span></p>
             <p className="border-t border-ink/10 pt-3">Sold by <Link className="link font-bold" to={`/shop?shop=${seller.slug}`}>{seller.shopName}</Link>, {seller.address}<br /><span className="text-ink/60">{seller.description}</span></p>
           </div>
@@ -158,22 +160,23 @@ function Details({ product }) {
           )}
           {reviews.map((r) => (
             <div key={r.id} className="border-b border-ink/10 py-3">
-              <p><Stars value={r.rating} /> <b>{r.name}</b> <span className="text-ink/65">{niceDate(r.date)} · Bought here</span></p>
+              <p><Stars value={r.rating} /> <b>{r.name}</b> <span className="text-ink/65">{niceDate(day(r.createdAt))} · Bought here</span></p>
               <p>{r.text}</p>
               {r.reply && <p className="mt-1 rounded-lg bg-mist p-2">Seller: {r.reply}</p>}
             </div>
           ))}
-          {bought && !reviewed ? (
+          {own.canReview ? (
             <form onSubmit={post} className="mt-4 space-y-2">
               <select className="input !w-auto" aria-label="Rating" value={review.rating} onChange={(e) => setReview({ ...review, rating: e.target.value })}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} stars</option>)}</select>
               <textarea className="input" rows="3" aria-label="Review" value={review.text} onChange={(e) => setReview({ ...review, text: e.target.value })} placeholder="How was it?" />
-              <button className="btn btn-dark">Post review</button>
+              <button className="btn btn-dark" disabled={sending}>Post review</button>
             </form>
-          ) : !reviewed && <p className="mt-3 text-ink/60">You can review this after your order of it is delivered.</p>}
+          ) : !own.reviewed && <p className="mt-3 text-ink/60">You can review this after your order of it is delivered.</p>}
         </>}
         {tab === 'Questions' && <>
-          {questions.map((q) => <div key={q.id} className="border-b border-ink/10 py-3"><p><b>Q:</b> {q.text} <span className="text-ink/65">({q.name})</span></p><p><b>A:</b> {q.answer || 'Waiting for the seller.'}</p></div>)}
-          <form onSubmit={ask} className="mt-4 flex gap-2"><input className="input" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask the seller a question" aria-label="Question" /><button className="btn btn-dark">Ask</button></form>
+          {questions.map((q) => <div key={q.id} className="border-b border-ink/10 py-3"><p><b>Q:</b> {q.text} <span className="text-ink/65">({q.name})</span></p><p><b>A:</b> {q.answer}</p></div>)}
+          {!questions.length && <p>No answered questions yet.</p>}
+          <form onSubmit={ask} className="mt-4 flex gap-2"><input className="input" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask the seller a question" aria-label="Question" /><button className="btn btn-dark" disabled={sending}>Ask</button></form>
         </>}
       </div>
 

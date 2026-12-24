@@ -3,7 +3,11 @@ import { Link, NavLink, useNavigate, useParams } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import { changePassword, updateProfile } from '../features/auth/authSlice.js'
 import { useStore } from '../store/store.jsx'
-import * as act from '../store/actions.js'
+import { api } from '../api/client.js'
+import OrderCard from '../components/OrderCard.jsx'
+import { day, label, toBuyerOrder } from '../features/orders/orders.js'
+import { unreadSet } from '../features/ui/uiSlice.js'
+import { usePaged } from '../lib/usePaged.jsx'
 import { Badge, Empty, Field, Modal, Submit, Table, useForm } from '../components/ui.jsx'
 import { Grid } from '../components/ProductCard.jsx'
 import Waiting from '../components/Waiting.jsx'
@@ -11,7 +15,6 @@ import { toProduct } from '../features/catalog/catalogSlice.js'
 import { removeAddress, saveAddress } from '../features/shopping/shoppingSlice.js'
 import { useApi } from '../lib/useApi.js'
 import { money, niceDate } from '../lib/utils.js'
-import { ORDER_FLOW } from '../data/seed.js'
 import { DISTRICTS } from '../data/districts.js'
 
 const tabs = { profile: 'My profile', orders: 'My orders', wishlist: 'Wishlist', addresses: 'Saved addresses', payments: 'Payment history', returns: 'Returns and exchanges', notifications: 'Notifications', password: 'Change password' }
@@ -36,54 +39,60 @@ function Profile() {
   )
 }
 
-export function Track({ order }) {
-  if (['Rejected', 'Cancelled'].includes(order.status)) return <p><Badge>{order.status}</Badge></p>
-  const at = ORDER_FLOW.indexOf(order.status)
-  return (
-    <ol className="grid grid-cols-5 gap-1 text-center text-[11px] sm:text-xs">
-      {ORDER_FLOW.map((s, i) => (
-        <li key={s}><div className={`mb-1 h-1.5 rounded-full ${i <= at ? 'bg-ink' : 'bg-ink/10'}`} />{s}<br /><span className="text-ink/65">{((h) => h && niceDate(h.date).replace(/ \d{4}$/, ''))(order.history.find((h) => h.status === s))}</span></li>
-      ))}
-    </ol>
-  )
-}
-
 function Orders() {
-  const { db, user, run, confirm, toast } = useStore()
-  const [asking, setAsking] = useState(null)
-  const [req, setReq] = useState({ type: 'Return', reason: '' })
-  const orders = db.orders.filter((o) => o.customerId === user.id)
-  if (!orders.length) return <Empty title="No orders yet"><Link className="btn btn-dark" to="/shop">Start shopping</Link></Empty>
-  const send = (e) => {
+  const { attempt, confirm, toast } = useStore()
+  const list = usePaged('/orders', { limit: 10 })
+  const [busy, setBusy] = useState(false)
+  const [asking, setAsking] = useState(null) // { order, part }
+  const [req, setReq] = useState({ type: 'return', reason: '' })
+  if (!list.data) return <Waiting on={list} title="Your orders could not be loaded" />
+  if (!list.data.length) return <Empty title="No orders yet"><Link className="btn btn-dark" to="/shop">Start shopping</Link></Empty>
+  const send = async (request, message) => {
+    setBusy(true)
+    const done = await attempt(request, message)
+    setBusy(false)
+    list.reload()
+    return !!done
+  }
+  const cancel = (order, p) => confirm(`Cancel the items from ${p.shop} in order ${order.id}?`, () => send(() => api.put(`/orders/${order.id}/parts/${p.id}/cancelled`), 'Cancelled.'))
+  const ask = async (e) => {
     e.preventDefault()
     if (!req.reason.trim()) return toast('Tell us the reason.', true)
-    if (run((d) => act.requestReturn(d, asking, req.type, req.reason), 'Request sent.')) setAsking(null)
+    if (await send(() => api.post(`/orders/${asking.order.id}/parts/${asking.part.id}/return`, req), 'Request sent.')) { setAsking(null); setReq({ type: 'return', reason: '' }) }
   }
+  const wait = busy || list.reloading
   return (
     <div className="space-y-4">
-      {orders.map((o) => (
-        <article key={o.id} className="card">
-          <div className="flex flex-wrap justify-between gap-2"><h2 className="text-lg">{o.id}</h2><span className="text-sm">{niceDate(o.date)} · {money(o.total)} · <Badge>{o.payment.status}</Badge></span></div>
-          <ul className="my-3 text-sm">{o.items.map((i) => <li key={i.productId + i.size + i.color}><Link to={`/product/${i.productId}`} className="link">{i.name}</Link> · {i.color}, {i.size} × {i.qty}</li>)}</ul>
-          <Track order={o} />
-          <div className="mt-3 flex flex-wrap gap-2">
-            {o.payment.status === 'Awaiting payment' && !['Rejected', 'Cancelled'].includes(o.status) && <Link className="btn btn-dark btn-sm" to={`/payment/${o.id}`}>Pay now</Link>}
-            {['Pending', 'Accepted'].includes(o.status) && <button className="btn btn-danger btn-sm" onClick={() => confirm(`Cancel order ${o.id}?`, () => run((d) => act.setOrderStatus(d, o.id, 'Cancelled'), 'Order cancelled.'))}>Cancel order</button>}
-            {o.status === 'Delivered' && <button className="btn btn-light btn-sm" onClick={() => setAsking(o.id)}>Return or exchange</button>}
-          </div>
-        </article>
+      {list.data.map(toBuyerOrder).map((o) => (
+        <OrderCard key={o.id} order={o} actions={(p) => <>
+          {p.canCancel && <button className="btn btn-danger btn-sm" disabled={wait} onClick={() => cancel(o, p)}>Cancel these items</button>}
+          {p.canReturn && <button className="btn btn-light btn-sm" disabled={wait} onClick={() => setAsking({ order: o, part: p })}>Return or exchange</button>}
+        </>} />
       ))}
+      {list.pager}
       {asking && (
-        <Modal title={`Return or exchange ${asking}`} onClose={() => setAsking(null)}>
-          <form onSubmit={send} className="space-y-3">
-            <select className="input" aria-label="Request type" value={req.type} onChange={(e) => setReq({ ...req, type: e.target.value })}><option>Return</option><option>Exchange</option></select>
-            <textarea className="input" rows="3" aria-label="Reason" placeholder="Reason" value={req.reason} onChange={(e) => setReq({ ...req, reason: e.target.value })} />
-            <button className="btn btn-dark">Send request</button>
+        <Modal title={`Return or exchange: ${asking.part.shop}`} onClose={() => setAsking(null)}>
+          <form onSubmit={ask} className="space-y-3">
+            <select className="input" aria-label="Request type" value={req.type} onChange={(e) => setReq({ ...req, type: e.target.value })}><option value="return">Return</option><option value="exchange">Exchange</option></select>
+            <textarea className="input" rows="3" maxLength={500} aria-label="Reason" placeholder="Reason" value={req.reason} onChange={(e) => setReq({ ...req, reason: e.target.value })} />
+            <button className="btn btn-dark" disabled={busy}>Send request</button>
           </form>
         </Modal>
       )}
     </div>
   )
+}
+
+function Payments() {
+  const list = usePaged('/orders')
+  if (!list.data) return <Waiting on={list} title="Your payments could not be loaded" />
+  return <><Table head={['Order', 'Date', 'Method', 'Reference', 'Amount', 'Status']} empty="No payments yet" rows={list.data.map(toBuyerOrder).map((o) => ({ key: o.id, cells: [o.id, niceDate(o.date), o.payment.method, o.payment.ref || '—', money(o.total), <Badge>{o.payment.status}</Badge>] }))} />{list.pager}</>
+}
+
+function Returns() {
+  const list = useApi('/returns')
+  if (!list.data) return <Waiting on={list} title="Your requests could not be loaded" />
+  return <Table head={['Order', 'Shop', 'Type', 'Reason', 'Amount', 'Status', 'Answer']} empty="No requests. Open My orders to start one." rows={list.data.map((r) => ({ key: r.id, cells: [r.number, r.shop, label(r.type), r.reason, money(r.amount / 100), <Badge>{label(r.status)}</Badge>, r.note || r.reference || '—'] }))} />
 }
 
 function Addresses() {
@@ -135,14 +144,21 @@ export function Password() {
   )
 }
 
-export function Notifications({ to }) {
-  const { db, run } = useStore()
-  const list = db.notifications.filter((n) => n.to === to)
-  if (!list.length) return <Empty title="No notifications" />
+export function Notifications() {
+  const { attempt } = useStore()
+  const dispatch = useDispatch()
+  const list = useApi('/notifications')
+  if (!list.data) return <Waiting on={list} title="Notifications could not be loaded" />
+  if (!list.data.length) return <Empty title="No notifications" />
+  const read = async () => {
+    if (!(await attempt(() => api.put('/notifications/read'), 'Marked as read.'))) return
+    dispatch(unreadSet(0))
+    list.reload()
+  }
   return (
     <>
-      <button className="btn btn-light btn-sm mb-3" onClick={() => run((d) => { d.notifications.forEach((n) => { if (n.to === to) n.read = true }) }, 'Marked as read.')}>Mark all as read</button>
-      <ul className="space-y-2">{list.map((n) => <li key={n.id} className={`rounded-xl p-3 text-sm ${n.read ? 'bg-mist' : 'bg-beige font-medium'}`}>{n.text} <span className="text-xs text-ink/65">{niceDate(n.date)}</span></li>)}</ul>
+      {list.data.some((n) => !n.read) && <button className="btn btn-light btn-sm mb-3" onClick={read}>Mark all as read</button>}
+      <ul className="space-y-2">{list.data.map((n) => <li key={n.id} className={`rounded-xl p-3 text-sm ${n.read ? 'bg-mist' : 'bg-beige font-medium'}`}>{n.link ? <Link className="link" to={n.link}>{n.text}</Link> : n.text} <span className="text-xs text-ink/65">{niceDate(day(n.createdAt))}</span></li>)}</ul>
     </>
   )
 }
@@ -159,15 +175,12 @@ export function Wishlist() {
 
 export default function Account() {
   const { tab = 'profile' } = useParams()
-  const { db, user, logOut, confirm } = useStore()
+  const { user, logOut, confirm } = useStore()
   const go = useNavigate()
   if (user?.role !== 'customer') return <Empty title="Customer account" text="Log in as a customer to see this page."><Link className="btn btn-dark" to="/login">Log in</Link></Empty>
-  const orders = db.orders.filter((o) => o.customerId === user.id)
-  const returns = db.refunds.filter((r) => r.userId === user.id)
   const content = {
-    profile: <Profile />, orders: <Orders />, wishlist: <Wishlist />, addresses: <Addresses />, password: <Password />, notifications: <Notifications to={user.id} />,
-    payments: <Table head={['Order', 'Date', 'Method', 'Reference', 'Amount', 'Status']} empty="No payments yet" rows={orders.map((o) => ({ key: o.id, cells: [o.id, o.date, o.payment.method, o.payment.ref || '—', money(o.total), <Badge>{o.payment.status}</Badge>] }))} />,
-    returns: <Table head={['Order', 'Type', 'Reason', 'Amount', 'Status']} empty="No requests. Open My orders to start one." rows={returns.map((r) => ({ key: r.id, cells: [r.orderId, r.type, r.reason, money(r.amount), <Badge>{r.status}</Badge>] }))} />,
+    profile: <Profile />, orders: <Orders />, wishlist: <Wishlist />, addresses: <Addresses />, password: <Password />, notifications: <Notifications />,
+    payments: <Payments />, returns: <Returns />,
   }[tab]
   return (
     <div className="grid gap-6 md:grid-cols-[14rem_1fr]">

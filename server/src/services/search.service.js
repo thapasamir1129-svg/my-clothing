@@ -18,7 +18,7 @@ async function read(query) {
     Seller.find({ status: 'approved', suspended: false }).select('shopName slug').lean(),
   ])
   const ids = (list, test) => list.filter(test).map((x) => x._id)
-  const { q, ids: only, section, shop, gender, category, sub, brand, size, color, min, max, sale, inStock } = query
+  const { q, ids: only, section, shop, gender, category, sub, brand, size, color, min, max, rating, sale, inStock } = query
 
   const base = { hidden: false, seller: oneOf(ids(shops, (s) => !shop || s.slug === shop)) }
   if (only) base._id = oneOf(only.map((id) => new mongoose.Types.ObjectId(id)))
@@ -45,6 +45,7 @@ async function read(query) {
     if (brand && skip !== 'brand') parts.push({ brand: oneOf(brand) })
     if (min != null) parts.push({ finalPrice: { $gte: min } })
     if (max != null) parts.push({ finalPrice: { $lte: max } })
+    if (rating) parts.push({ rating: { $gte: rating } })
     if (sale) parts.push({ discountPrice: { $ne: null } })
     if (Object.keys(variant(skip)).length) parts.push({ variants: { $elemMatch: variant(skip) } })
     return { $and: parts }

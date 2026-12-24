@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { FiArrowRight, FiCreditCard, FiRefreshCw, FiShoppingBag, FiTruck } from 'react-icons/fi'
 import { useStore } from '../store/store.jsx'
 import { toProduct } from '../features/catalog/catalogSlice.js'
+import { recent, useBrowserList } from '../lib/browserList.js'
 import { useApi } from '../lib/useApi.js'
 import Waiting from '../components/Waiting.jsx'
 import { Grid } from '../components/ProductCard.jsx'
@@ -28,16 +29,17 @@ function useProducts(ids) {
 
 export default function Home() {
   useTitle('')
-  const { db, user } = useStore()
+  const { catalog, user } = useStore()
+  const looked = useBrowserList(recent)
   const home = useApi('/home')
   const brands = useApi('/products/filters').data?.brand || []
-  const seen = useProducts(db.recent)
+  const seen = useProducts(looked)
   const saved = useProducts(user?.wishlist?.slice(0, 8) || [])
   // Suggestions come from the categories you looked at or saved from.
   const liked = [...new Set([...seen, ...saved].map((p) => p.category))]
   const suggested = useApi(liked.length ? '/products' : null, { category: liked.join(), inStock: 1, limit: 24 }).data || []
-  const { settings } = db
-  const banners = db.banners.filter((b) => b.active)
+  const { settings } = catalog
+  const banners = catalog.banners.filter((b) => b.active)
   const [slide, setSlide] = useState(0)
   const banner = banners[slide % (banners.length || 1)]
 
@@ -49,11 +51,11 @@ export default function Home() {
   const fresh = pick(list('newest'))
   const best = pick(list('best'))
   const sale = pick(list('deals'))
-  const recommended = pick(suggested.map(toProduct).filter((p) => !db.recent.includes(p.id)))
+  const recommended = pick(suggested.map(toProduct).filter((p) => !looked.includes(p.id)))
   const hero = [['Hoodies', 1], ['Jackets', 0], ['Scarves', 0]].map(([sub, c]) => { const p = samples.find((x) => x.sub === sub && x.gender !== 'Kids'); return p && [p, p.colors[c] || p.colors[0]] }).filter(Boolean)
   const promises = [
     [FiTruck, settings.freeFrom > 0 ? `Free delivery over ${money(settings.freeFrom)}` : 'Delivery across Nepal', `From ${money(settings.feeValley)} in Kathmandu Valley`],
-    [FiCreditCard, 'Cash on delivery', 'Or eSewa, Khalti, bank and QR'],
+    [FiCreditCard, 'Cash on delivery', 'Pay when your parcel arrives'],
     [FiRefreshCw, '7-day returns', 'On unused items with tags'],
     [FiShoppingBag, 'Independent sellers', 'Every shop is checked before it can sell'],
   ]
@@ -85,7 +87,7 @@ export default function Home() {
 
       <Section title="Shop by category" to="/shop">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {db.categories.map((c) => {
+          {catalog.categories.map((c) => {
             const sample = samples.find((p) => p.category === c.name && !used.has(`sub-${p.sub}`)) || samples.find((p) => p.category === c.name)
             if (!sample) return null
             used.add(`sub-${sample.sub}`)
@@ -111,7 +113,7 @@ export default function Home() {
 
       <Section title="Our sellers">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {db.sellers.filter((s) => !s.status || s.status === 'Approved').slice(0, 6).map((s) => <Link key={s.id} to={`/shop?shop=${s.slug}`} className="rounded-2xl bg-mist p-5 transition hover:bg-beige"><p className="font-display text-lg">{s.shopName}</p><p className="text-sm text-ink/70">{s.address}</p><p className="mt-2 line-clamp-2 text-sm">{s.description}</p></Link>)}
+          {catalog.sellers.filter((s) => !s.status || s.status === 'Approved').slice(0, 6).map((s) => <Link key={s.id} to={`/shop?shop=${s.slug}`} className="rounded-2xl bg-mist p-5 transition hover:bg-beige"><p className="font-display text-lg">{s.shopName}</p><p className="text-sm text-ink/70">{s.address}</p><p className="mt-2 line-clamp-2 text-sm">{s.description}</p></Link>)}
         </div>
       </Section>
 

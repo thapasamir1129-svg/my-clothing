@@ -1,5 +1,8 @@
 import * as orders from '../services/admin-order.service.js'
 import * as complaints from '../services/complaint.service.js'
+import * as coupons from '../services/coupon.service.js'
+import * as returns from '../services/return.service.js'
+import * as reviews from '../services/review.service.js'
 import * as earnings from '../services/earnings.service.js'
 import * as site from '../services/site.service.js'
 import { getMarketplaceStats, setCommissionRate } from '../services/stats.service.js'
@@ -57,7 +60,7 @@ export async function putCommission(req, res) {
 export const getStats = async (req, res) => res.json({ data: await getMarketplaceStats() })
 export const getOrders = async (req, res) => res.json(await orders.listOrders(req.valid.query))
 export const getOrder = async (req, res) => res.json({ data: await orders.getOrder(req.valid.params.number) })
-export const putCancelled = async (req, res) => res.json({ data: await orders.cancelPart(req.user._id, req.valid.params.number, req.valid.params.id, req.valid.body.reason) })
+export const putCancelled = async (req, res) => res.json({ data: await orders.cancelPart(req.user._id, req.valid.params.number, req.valid.params.id, req.valid.body.reason, req.app.get('config').sendEmail) })
 export const getRefunds = async (req, res) => res.json(await orders.listRefunds(req.valid.query))
 export const putRefunded = async (req, res) => res.json({ data: await orders.recordRefund(req.user._id, req.valid.params.id, req.valid.body.reference) })
 export const getPayouts = async (req, res) => res.json(await earnings.listPayouts(req.valid.query))
@@ -73,5 +76,25 @@ export const postBanner = async (req, res) => res.status(201).json({ data: await
 export const patchBanner = async (req, res) => res.json({ data: await site.changeBanner(req.user._id, req.valid.params.id, req.valid.body) })
 export async function deleteBanner(req, res) {
   await site.removeBanner(req.user._id, req.valid.params.id)
+  res.json({ data: null })
+}
+
+export const getCoupons = async (req, res) => res.json({ data: await coupons.listCoupons({}) })
+export const postCoupon = async (req, res) => res.status(201).json({ data: await coupons.addCoupon(null, req.valid.body) })
+export const patchCoupon = async (req, res) => res.json({ data: await coupons.switchCoupon({}, req.valid.params.id, req.valid.body.active) })
+export async function deleteCoupon(req, res) {
+  await coupons.removeCoupon({}, req.valid.params.id)
+  res.json({ data: null })
+}
+
+export const getReturns = async (req, res) => res.json(await returns.listReturns(req.valid.query))
+export const putReturn = async (req, res) => res.json({ data: await returns.settleReturn(req.user._id, req.valid.params.id, req.valid.body) })
+export const getReviews = async (req, res) => res.json(await reviews.listAllReviews(req.valid.query))
+export async function putReviewHidden(req, res) {
+  await reviews.moderateReview(req.user._id, req.valid.params.id, req.valid.body.hidden)
+  res.json({ data: null })
+}
+export async function deleteReview(req, res) {
+  await reviews.moderateReview(req.user._id, req.valid.params.id, null)
   res.json({ data: null })
 }

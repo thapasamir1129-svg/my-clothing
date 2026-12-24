@@ -6,7 +6,7 @@ import { overallStatus, splitBySeller } from '../src/services/order.service.js'
 
 const DAY = 24 * 60 * 60 * 1000
 
-// Saves a finished-looking order, for the demo shop and for tests. Real orders are placed by the checkout in Phase 9.
+// Saves a finished-looking order, for the demo shop and for tests. Real orders are placed by the checkout.
 // It does not take stock. statuses: one per shop, in the order the shops first appear in lines.
 export async function saveSampleOrder({ number, customer, address, method = 'cod', paid = method !== 'cod', lines, discounts, statuses = [], at = new Date() }) {
   const parts = splitBySeller(lines, discounts)
