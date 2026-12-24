@@ -24,7 +24,7 @@ export function useAccounts(role) {
   const save = async (account, status) => {
     try {
       const { data } = await api.put(`/admin/users/${account.id}/status`, { status })
-      setState((s) => ({ ...s, accounts: s.accounts.map((a) => (a.id === data.id ? data : a)) }))
+      setState((s) => ({ ...s, accounts: s.accounts.map((a) => (a.id === data.id ? { ...a, ...data } : a)) }))
       toast(`${data.name} ${status === 'active' ? 'reactivated' : 'suspended'}.`)
       if (role === 'seller') dispatch(loadCatalog()) // their products are now hidden or shown
     } catch (error) { toast(error.message, true) }

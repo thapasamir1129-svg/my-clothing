@@ -10,5 +10,5 @@ test('orders are shown in rupees, with Nepal dates and readable words', () => {
 })
 
 test('the sales chart shows empty months too, across a new year', () => {
-  expect(lastMonths([{ month: '2026-12', sales: 5000 }], 3, new Date('2027-01-10T06:00:00Z'))).toEqual([['Nov 2026', 0], ['Dec 2026', 50], ['Jan 2027', 0]])
+  expect(lastMonths([{ month: '2026-12', sales: 5000 }], 3, 'sales', new Date('2027-01-10T06:00:00Z'))).toEqual([['Nov 2026', 0], ['Dec 2026', 50], ['Jan 2027', 0]])
 })

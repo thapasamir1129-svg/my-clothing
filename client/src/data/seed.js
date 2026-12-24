@@ -57,7 +57,7 @@ export function makeSeed() {
 
   return {
     version: 3, session: null, users, sellers: [], products: [], categories: [], orders,
-    cart: [], recent: [], compare: [], payouts: [], subscribers: [], guestOrders: [], waitlist: [],
+    cart: [], recent: [], compare: [], guestOrders: [], waitlist: [],
     reviews: [
       { id: 'r-1', productId: productId(1), userId: 'u-cust', name: 'Sita', rating: 5, text: 'Thick fabric and true to size.', date: '2026-10-20', reply: '', hidden: false },
       { id: 'r-2', productId: productId(8), userId: 'u-cust2', name: 'Ramesh', rating: 4, text: 'Lovely weave. Delivery took three days.', date: '2026-11-12', reply: '', hidden: false },
@@ -68,11 +68,11 @@ export function makeSeed() {
       { id: 'c-1', code: 'WELCOME10', type: 'percent', value: 10, min: 1000, sellerId: '', active: true },
       { id: 'c-2', code: 'CLOSET200', type: 'flat', value: 200, min: 2000, sellerId: shopId(1), active: true },
     ],
-    banners: [{ id: 'b-1', title: 'The winter edit', text: 'Layers, knits and jackets from independent sellers across Nepal.', link: '/category/Seasonal%20Collection', active: true }],
-    complaints: [{ id: 't-1', from: 'Ramesh Thapa', email: 'ramesh@myclothing.test', userId: 'u-cust2', subject: 'Late delivery', text: 'My order took longer than shown.', status: 'Open', reply: '', date: '2026-11-13' }],
+    banners: [], // from the server
     refunds: [],
     notifications: [{ id: 'n-1', to: shopId(1), text: 'Welcome to MY CLOTHING.', date: '2026-11-02', read: false }],
-    settings: { announcement: 'Free delivery on orders above Rs. 5,000', feeValley: 100, feeOutside: 200, freeFrom: 5000, commission: 10, supportEmail: 'help@myclothing.test' },
+    // replaced by the server's settings as soon as they load
+    settings: { announcement: 'Free delivery on orders above Rs. 5,000', feeValley: 100, feeOutside: 200, freeFrom: 5000, supportEmail: 'help@myclothing.test' },
   }
 }
 

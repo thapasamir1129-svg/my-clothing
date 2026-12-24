@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { FiBell, FiHeart, FiMenu, FiSearch, FiShoppingBag, FiUser, FiX } from 'react-icons/fi'
 import { useDispatch } from 'react-redux'
+import { api } from '../api/client.js'
 import { loadCatalog } from '../features/catalog/catalogSlice.js'
 import { Empty } from '../components/ui.jsx'
 import { useStore } from '../store/store.jsx'
@@ -51,7 +52,7 @@ function Search({ onDone }) {
 export const dashboardPath = (user) => (user?.role === 'admin' ? '/admin' : user?.role === 'seller' ? '/seller' : user ? '/account' : '/login')
 
 export default function ShopLayout() {
-  const { db, user, run, toast, bagOpen, setBagOpen, catalogStatus } = useStore()
+  const { db, user, attempt, toast, bagOpen, setBagOpen, catalogStatus } = useStore()
   const dispatch = useDispatch()
   const here = useLocation()
   const isHere = (to) => (to.includes('?') ? here.pathname + here.search === to : decodeURIComponent(here.pathname) === to)
@@ -62,12 +63,11 @@ export default function ShopLayout() {
   const icon = 'relative grid min-h-10 min-w-10 place-items-center rounded-full p-2 hover:bg-mist'
   const badge = (n) => n > 0 && <span className="absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-full bg-ink px-1 text-[10px] text-white">{n}</span>
 
-  const subscribe = (e) => {
+  const subscribe = async (e) => {
     e.preventDefault()
     const problem = rules.email(email)
     if (problem) return toast(problem, true)
-    run((d) => { if (!d.subscribers.includes(email)) d.subscribers.push(email) }, 'You are subscribed.')
-    setEmail('')
+    if (await attempt(() => api.post('/newsletter', { email }), 'You are subscribed.')) setEmail('')
   }
 
   return (

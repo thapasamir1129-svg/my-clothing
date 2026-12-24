@@ -226,6 +226,174 @@
               "raw": "{\n  \"name\": \"Hats\"\n}"
             }
           }
+        },
+        {
+          "name": "Statistics",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/stats"
+          }
+        },
+        {
+          "name": "Orders",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/orders?status=pending&q="
+          }
+        },
+        {
+          "name": "One order",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/orders/MC-2014"
+          }
+        },
+        {
+          "name": "Cancel one part",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/admin/orders/MC-2014/parts/PART_ID/cancelled",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Out of stock\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Refunds",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/refunds"
+          }
+        },
+        {
+          "name": "Record a refund",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/admin/refunds/PART_ID/refunded",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reference\": \"TRANSFER-1\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Payouts",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/payouts?status=requested"
+          }
+        },
+        {
+          "name": "Mark a payout paid",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/admin/payouts/PAYOUT_ID/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"paid\",\n  \"reference\": \"TRANSFER-1\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Shop commission",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/admin/sellers/SELLER_ID/commission",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rate\": 8\n}"
+            }
+          }
+        },
+        {
+          "name": "Messages",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/complaints?status=open"
+          }
+        },
+        {
+          "name": "Answer a message",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/admin/complaints/MESSAGE_ID",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reply\": \"It arrives tomorrow.\",\n  \"status\": \"resolved\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Settings",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/settings"
+          }
+        },
+        {
+          "name": "Save settings",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/admin/settings",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"announcement\": \"Free delivery on orders above Rs. 5,000\",\n  \"supportEmail\": \"help@myclothing.test\",\n  \"feeValley\": 10000,\n  \"feeOutside\": 20000,\n  \"freeFrom\": 500000,\n  \"commissionRate\": 10\n}"
+            }
+          }
+        },
+        {
+          "name": "Add a banner",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/banners",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Sale\",\n  \"text\": \"Up to 30% off\",\n  \"link\": \"/shop?sale=1\"\n}"
+            }
+          }
         }
       ]
     },
@@ -461,6 +629,59 @@
               "mode": "raw",
               "raw": "{\n  \"name\": \"Sita Sharma\",\n  \"phone\": \"9800000000\",\n  \"line\": \"Ward 10\",\n  \"city\": \"Kathmandu\",\n  \"district\": \"Kathmandu\"\n}"
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Site and messages",
+      "item": [
+        {
+          "name": "Settings and banners",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/site"
+          }
+        },
+        {
+          "name": "Subscribe",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/newsletter",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"me@example.com\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Message from a visitor",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/contact",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": \"Me\",\n  \"email\": \"me@example.com\",\n  \"subject\": \"Hello\",\n  \"text\": \"A question\"\n}"
+            }
+          }
+        },
+        {
+          "name": "My messages",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/complaints"
           }
         }
       ]

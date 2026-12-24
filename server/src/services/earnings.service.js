@@ -1,35 +1,45 @@
 import mongoose from 'mongoose'
-import { COMMISSION_RATE, STOPPED, TIME_ZONE } from '../config/orders.js'
+import { STOPPED, TIME_ZONE } from '../config/orders.js'
+import { AuditLog } from '../models/AuditLog.js'
 import { Commission } from '../models/Commission.js'
 import { Payout } from '../models/Payout.js'
 import { SubOrder } from '../models/SubOrder.js'
 import { ApiError } from '../utils/ApiError.js'
+import { getSettings } from './site.service.js'
 
 const { trusted } = mongoose
 
-// Everything the overview, charts and revenue report need. Orders still waiting for the seller's answer are not sales yet.
-export async function getStats(shop) {
-  const sale = { $subtract: ['$subtotal', '$shopDiscount'] }
+export const SALE = { $subtract: ['$subtotal', '$shopDiscount'] }
+
+// The sales figures of one shop, or of all of them. Orders still waiting for the seller's answer are not sales yet.
+// more: extra groupings of the same sales, by name.
+export async function salesReport(match, more = {}) {
   const sales = [{ $match: { status: { $nin: ['pending', ...STOPPED] } } }]
   const units = (key) => [...sales, { $unwind: '$items' }, { $group: { _id: key, name: { $first: '$items.name' }, units: { $sum: '$items.qty' }, sales: { $sum: { $multiply: ['$items.price', '$items.qty'] } } } }]
-  const [found] = await SubOrder.aggregate([{ $match: { seller: shop._id } }, { $facet: {
+  const [found] = await SubOrder.aggregate([{ $match: match }, { $facet: {
+    ...Object.fromEntries(Object.entries(more).map(([name, steps]) => [name, [...sales, ...steps]])),
     statuses: [{ $group: { _id: '$status', count: { $sum: 1 } } }],
-    delivered: [{ $match: { status: 'delivered' } }, { $group: { _id: null, sales: { $sum: sale }, net: { $sum: '$net' } } }],
-    months: [...sales, { $group: { _id: { $dateToString: { date: '$createdAt', format: '%Y-%m', timezone: TIME_ZONE } }, orders: { $sum: 1 }, sales: { $sum: sale }, commission: { $sum: '$commission' }, net: { $sum: '$net' } } }, { $sort: { _id: 1 } }],
+    delivered: [{ $match: { status: 'delivered' } }, { $group: { _id: null, sales: { $sum: SALE }, net: { $sum: '$net' }, commission: { $sum: '$commission' } } }],
+    months: [...sales, { $group: { _id: { $dateToString: { date: '$createdAt', format: '%Y-%m', timezone: TIME_ZONE } }, orders: { $sum: 1 }, sales: { $sum: SALE }, commission: { $sum: '$commission' }, net: { $sum: '$net' } } }, { $sort: { _id: 1 } }],
     categories: [...units('$items.category'), { $sort: { sales: -1, _id: 1 } }],
     top: [...units('$items.product'), { $sort: { units: -1, sales: -1, _id: 1 } }, { $limit: 6 }],
   } }])
   return {
+    ...Object.fromEntries(Object.keys(more).map((name) => [name, found[name]])),
     statuses: Object.fromEntries(found.statuses.map((s) => [s._id, s.count])),
-    delivered: { sales: found.delivered[0]?.sales || 0, net: found.delivered[0]?.net || 0 },
+    delivered: { sales: found.delivered[0]?.sales || 0, net: found.delivered[0]?.net || 0, commission: found.delivered[0]?.commission || 0 },
     months: found.months.map(({ _id, ...m }) => ({ month: _id, ...m })),
     categories: found.categories.map((c) => ({ name: c._id, sales: c.sales })),
     top: found.top.map((p) => ({ id: p._id, name: p.name, units: p.units })),
-    commissionRate: shop.commissionRate ?? COMMISSION_RATE,
   }
 }
 
-const toPayout = (p) => ({ id: p.id, amount: p.amount, orders: p.orders, status: p.status, reference: p.reference, createdAt: p.createdAt })
+export async function getStats(shop) {
+  const [report, settings] = await Promise.all([salesReport({ seller: shop._id }), getSettings()])
+  return { ...report, commissionRate: shop.commissionRate ?? settings.commissionRate }
+}
+
+const toPayout = (p) => ({ id: p.id, amount: p.amount, orders: p.orders, status: p.status, reference: p.reference, note: p.note, createdAt: p.createdAt })
 
 export async function getEarnings(seller, now = new Date()) {
   const when = (test) => ({ $sum: { $cond: [test, '$net', 0] } })
@@ -60,4 +70,26 @@ export async function requestPayout(shop, now = new Date()) {
     await Payout.create([{ _id, seller: shop._id, amount, orders: covered.length }], { session })
   })
   return getEarnings(shop._id, now)
+}
+
+const toAdminPayout = (p) => {
+  const { shopName, bank } = p.seller?.toPrivate() || { shopName: 'Removed shop', bank: {} }
+  return { ...toPayout(p), shop: shopName, bank }
+}
+
+export async function listPayouts({ status, page, limit }) {
+  const filter = status ? { status } : {}
+  const [found, total] = await Promise.all([Payout.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).populate('seller'), Payout.countDocuments(filter)])
+  return { data: found.map(toAdminPayout), page, totalPages: Math.max(1, Math.ceil(total / limit)), total }
+}
+
+// Records a transfer the admin has made, or turns the request down. Turning it down gives the seller their balance back.
+export async function settlePayout(adminId, id, { status, reference = '', note = '' }) {
+  await mongoose.connection.transaction(async (session) => {
+    const payout = await Payout.findOneAndUpdate({ _id: id, status: 'requested' }, { status, reference, note }, { session, returnDocument: 'after' })
+    if (!payout) throw new ApiError(409, 'ALREADY_SETTLED', 'This payout was not found, or it was already settled.')
+    if (status === 'rejected') await Commission.updateMany({ payout: payout._id }, { payout: null }, { session })
+    await AuditLog.create([{ admin: adminId, action: `payout.${status}`, target: payout._id }], { session })
+  })
+  return toAdminPayout(await Payout.findById(id).populate('seller'))
 }

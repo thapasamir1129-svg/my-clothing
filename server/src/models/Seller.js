@@ -26,9 +26,9 @@ sellerSchema.methods.toPublic = function () {
 }
 // What the owner and admins may see.
 sellerSchema.methods.toPrivate = function () {
-  const { type, pan, bank, status, note, suspended, createdAt } = this
+  const { type, pan, bank, status, note, suspended, commissionRate, createdAt } = this
   const { bankName = '', holder = '', accountLast4 = '', esewa = '', khalti = '', mobile = '' } = bank || {}
-  return { ...this.toPublic(), type, pan, bank: { bankName, holder, accountLast4, esewa, khalti, mobile }, status, note, suspended, createdAt }
+  return { ...this.toPublic(), type, pan, bank: { bankName, holder, accountLast4, esewa, khalti, mobile }, status, note, suspended, commissionRate, createdAt }
 }
 
 export const Seller = mongoose.model('Seller', sellerSchema)

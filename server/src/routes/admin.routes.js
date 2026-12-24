@@ -3,6 +3,8 @@ import * as admin from '../controllers/admin.controller.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
 import { validate } from '../middleware/validate.js'
 import * as c from '../validators/catalog.validators.js'
+import * as a from '../validators/admin.validators.js'
+import { numberParams } from '../validators/order.validators.js'
 import * as v from '../validators/user.validators.js'
 
 export function createAdminRoutes() {
@@ -21,5 +23,25 @@ export function createAdminRoutes() {
 
   routes.post('/categories', validate({ body: c.categoryBody }), admin.postCategory)
   routes.delete('/categories/:id', validate({ params: c.idParams }), admin.deleteCategory)
+
+  routes.put('/sellers/:id/commission', validate({ params: c.idParams, body: a.commissionBody }), admin.putCommission)
+  routes.get('/stats', admin.getStats)
+  routes.get('/orders', validate({ query: a.ordersQuery }), admin.getOrders)
+  routes.get('/orders/:number', validate({ params: numberParams }), admin.getOrder)
+  routes.put('/orders/:number/parts/:id/cancelled', validate({ params: a.partParams, body: a.cancelBody }), admin.putCancelled)
+  routes.get('/refunds', validate({ query: c.pageQuery }), admin.getRefunds)
+  routes.put('/refunds/:id/refunded', validate({ params: c.idParams, body: a.referenceBody }), admin.putRefunded)
+  routes.get('/payouts', validate({ query: a.payoutsQuery }), admin.getPayouts)
+  routes.put('/payouts/:id/status', validate({ params: c.idParams, body: a.settleBody }), admin.putPayoutStatus)
+
+  routes.get('/complaints', validate({ query: a.complaintsQuery }), admin.getComplaints)
+  routes.put('/complaints/:id', validate({ params: c.idParams, body: a.answerBody }), admin.putAnswer)
+
+  routes.get('/settings', admin.getSettings)
+  routes.put('/settings', validate({ body: a.settingsBody }), admin.putSettings)
+  routes.get('/banners', admin.getBanners)
+  routes.post('/banners', validate({ body: a.bannerBody }), admin.postBanner)
+  routes.patch('/banners/:id', validate({ params: c.idParams, body: a.bannerChanges }), admin.patchBanner)
+  routes.delete('/banners/:id', validate({ params: c.idParams }), admin.deleteBanner)
   return routes
 }

@@ -4,22 +4,36 @@ export const label = (s) => { const t = s.replaceAll('_', ' '); return t[0].toUp
 export const day = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' }) // 2026-12-24
 export const METHODS = { cod: 'Cash on Delivery', esewa: 'eSewa', khalti: 'Khalti' }
 
+const toItem = (i) => ({ productId: i.product, name: i.name, sku: i.sku, color: i.color, size: i.size, qty: i.qty, price: rupees(i.price) })
+const toHistory = (h) => ({ status: label(h.status), date: day(h.at) })
+
 export const toOrder = (o) => ({
   id: o.number, date: day(o.createdAt), status: label(o.status), steps: o.steps,
-  items: o.items.map((i) => ({ productId: i.product, name: i.name, sku: i.sku, color: i.color, size: i.size, qty: i.qty, price: rupees(i.price) })),
+  items: o.items.map(toItem), cancelReason: o.cancelReason,
   subtotal: rupees(o.subtotal), discount: rupees(o.discount), total: rupees(o.total), commission: rupees(o.commission), net: rupees(o.net),
   payment: { method: METHODS[o.payment.method], status: label(o.payment.status), ref: o.payment.ref },
   address: { ...o.address, email: o.email },
-  history: o.history.map((h) => ({ status: label(h.status), date: day(h.at) })),
+  history: o.history.map(toHistory),
+})
+
+// The whole order, with one part for each shop.
+export const toAdminOrder = (o) => ({
+  id: o.number, date: day(o.createdAt), status: label(o.status), guest: o.guest, address: { ...o.address, email: o.email },
+  subtotal: rupees(o.subtotal), discount: rupees(o.discount), delivery: rupees(o.deliveryFee), total: rupees(o.total),
+  payment: { method: METHODS[o.payment.method], status: label(o.payment.status), ref: o.payment.ref },
+  parts: o.parts.map((p) => ({
+    id: p.id, shop: p.shop, status: label(p.status), payment: label(p.payment), canCancel: p.canCancel, cancelReason: p.cancelReason, items: p.items.map(toItem), history: p.history.map(toHistory),
+    discount: rupees(p.discount), total: rupees(p.total), commission: rupees(p.commission),
+  })),
 })
 
 export const monthName = (month) => new Date(`${month}-01T00:00`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
 
 // The last few months up to today, with 0 for months without sales, so gaps are visible in the chart.
-export function lastMonths(months, count = 6, now = new Date()) {
+export function lastMonths(months, count = 6, key = 'sales', now = new Date()) {
   const [year, month] = day(now).split('-').map(Number)
   return Array.from({ length: count }, (_, i) => {
     const d = new Date(Date.UTC(year, month - count + i, 1)).toISOString().slice(0, 7)
-    return [monthName(d), rupees(months.find((m) => m.month === d)?.sales || 0)]
+    return [monthName(d), rupees(months.find((m) => m.month === d)?.[key] || 0)]
   })
 }

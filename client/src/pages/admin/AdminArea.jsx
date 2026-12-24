@@ -4,14 +4,19 @@ import { useStore } from '../../store/store.jsx'
 import DashboardLayout from '../../layouts/DashboardLayout.jsx'
 import { Empty } from '../../components/ui.jsx'
 import { Notifications } from '../Account.jsx'
-import * as A from './Sections.jsx'
+import * as Sections from './Sections.jsx'
+import * as Orders from './Orders.jsx'
+import * as Reports from './Reports.jsx'
+import * as Site from './Site.jsx'
+
+const A = { ...Sections, ...Orders, ...Reports, ...Site }
 
 const sections = {
   overview: ['Dashboard overview', FiHome, A.Overview], applications: ['Seller applications', FiUserCheck, A.Applications], sellers: ['Manage sellers', FiUsers, A.Sellers],
   customers: ['Manage customers', FiUsers, A.Customers], products: ['Manage products', FiBox, A.Products], categories: ['Manage categories', FiLayers, A.Categories],
   orders: ['Manage orders', FiShoppingCart, A.Orders], payments: ['Manage payments', FiCreditCard, A.Payments], refunds: ['Manage refunds', FiRotateCcw, A.Refunds],
   reviews: ['Manage reviews', FiStar, A.Reviews], banners: ['Manage banners', FiImage, A.Banners], coupons: ['Manage coupons', FiTag, A.CouponsPage],
-  complaints: ['Manage complaints', FiAlertCircle, A.Complaints], reports: ['Reports and analytics', FiBarChart2, A.Reports], notifications: ['Notifications', FiBell, null], settings: ['Website settings', FiSettings, A.Settings],
+  complaints: ['Messages and complaints', FiAlertCircle, A.Complaints], reports: ['Reports and analytics', FiBarChart2, A.Reports], notifications: ['Notifications', FiBell, null], settings: ['Website settings', FiSettings, A.Settings],
 }
 
 export default function AdminArea() {

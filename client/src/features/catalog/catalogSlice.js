@@ -1,7 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit'
 import { api } from '../../api/client.js'
 
-// Categories and shops for everyone, plus the product lists used by the seller and admin dashboards.
+// Settings, banners, categories and shops for everyone, plus the product lists used by the seller and admin dashboards.
 // Shop pages ask the server for just the products they show (lib/useApi.js).
 const catalogSlice = createSlice({
   name: 'catalog',
@@ -29,9 +29,13 @@ export const toProduct = (p) => ({
   fabric: p.fabric, care: p.care, fit: p.fit, returns: p.returns, shipping: p.shipping,
   flash: p.flash, active: !p.hidden, listed: p.listed, sold: p.sold, views: p.views, added: day(p.createdAt),
 })
+export const toSite = ({ settings, banners }) => ({
+  banners,
+  settings: { ...settings, feeValley: rupees(settings.feeValley), feeOutside: rupees(settings.feeOutside), freeFrom: rupees(settings.freeFrom) },
+})
 export const toShop = ({ status, createdAt, ...s }) => ({ ...s, ...(status && { status: title(status), date: day(createdAt) }) })
 
-async function allPages(path) {
+export async function allPages(path) {
   const all = []
   for (let page = 1, pages = 1; page <= pages; page++) {
     const { data, totalPages } = await api.get(path, { params: { page, limit: 100 } })
@@ -46,7 +50,8 @@ export const loadCatalog = () => async (dispatch, getState) => {
   const request = ++latest
   const role = getState().auth.user?.role
   try {
-    const [categories, shops, products, mine, all] = await Promise.all([
+    const [site, categories, shops, products, mine, all] = await Promise.all([
+      api.get('/site'),
       api.get('/categories'),
       api.get('/shops'),
       role === 'admin' ? allPages('/admin/products')
@@ -59,6 +64,7 @@ export const loadCatalog = () => async (dispatch, getState) => {
     if (mine?.data) sellers.set(mine.data.id, { ...toShop(mine.data), mine: true })
     for (const s of all?.data || []) sellers.set(s.id, toShop(s))
     dispatch(catalogLoaded({
+      site: toSite(site.data),
       categories: categories.data.map((c) => ({ id: c.id, name: c.name, subs: c.subs.map((s) => s.name), subIds: Object.fromEntries(c.subs.map((s) => [s.name, s.id])) })),
       products: products.map(toProduct),
       sellers: [...sellers.values()],

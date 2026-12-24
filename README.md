@@ -11,10 +11,11 @@ See [docs/architecture.md](docs/architecture.md) for the full design.
 - [x] Phase 5: shops, products and categories
 - [x] Phase 6: customer shopping
 - [x] Phase 7: seller dashboard
-- [ ] Phase 8: admin dashboard
+- [x] Phase 8: admin dashboard
+- [ ] Phase 9: checkout and multi-vendor orders
 
-Accounts, shops, products, bags, wishlists, addresses and the seller's orders and earnings are on the server.
-The seller dashboard shows sample orders until Phase 9. Checkout, customer and admin orders, reviews and coupons still use a
+Accounts, shops, products, bags, wishlists, addresses, messages, settings, banners, and the seller and admin dashboards are on the server.
+The dashboards show sample orders until Phase 9. Checkout, customer orders, returns, reviews, coupons and notifications still use a
 temporary demo database in the browser (`client/src/store`), so demo orders do not change the real stock.
 Each phase moves part of it to the API. Payments are screens only, so do not enter real details.
 

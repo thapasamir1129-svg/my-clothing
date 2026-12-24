@@ -84,6 +84,16 @@
 - Online orders cannot be accepted until they are paid.
 - Months in reports follow Nepal time.
 
+## Admin dashboard
+- Settings are one record: announcement, support email, delivery fees and the commission rate. The commission rate is never sent to shoppers.
+- A shop can have its own commission rate. Phase 9 must pass the settings' rate to `splitBySeller` when it creates an order.
+- Admins cancel one shop's part at a time, with a reason, until it ships. After that it is a return.
+- A cancelled or rejected part that was paid online becomes a refund due. The last part to stop also returns the delivery fee.
+- Refunds and payouts record money an admin has already sent. They never send money themselves.
+- Rejecting a payout gives the balance back to the seller, in one transaction.
+- Signed-in people write messages under their account's name and email. Visitors use `/contact` and get the answer by email.
+- Banner links can only open pages of this website.
+
 ## Payments
 - **Cash on Delivery:** marked paid when the sub-order is delivered.
 - **eSewa and Khalti:** the server starts the payment, then checks the result with the provider before marking it paid.
@@ -99,7 +109,8 @@
 - **Checkout:** `POST /checkout/quote`, `POST /orders`, `GET /orders`, `GET /orders/:number`, `POST /orders/track`
 - **Payments:** `POST /payments/:orderId/start`, `GET /payments/esewa/return`, `GET /payments/khalti/return`
 - **Seller:** `POST /seller/apply`; `/seller/profile, /products, /uploads, /orders, /analytics, /earnings, /payouts`
-- **Admin:** `/admin/stats, /users, /sellers, /products, /categories, /orders, /refunds, /payouts, /complaints, /settings`
+- **Admin:** `/admin/stats, /users, /sellers, /products, /categories, /orders, /refunds, /payouts, /complaints, /settings, /banners`
+- **Site:** `GET /site`, `POST /newsletter`, `POST /contact`
 - Lists return `{ data, page, totalPages, total }`. Errors return `{ error: { code, message, fields } }`.
 
 ## Security

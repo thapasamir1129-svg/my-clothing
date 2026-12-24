@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import { connectDb, disconnectDb } from '../src/config/db.js'
 import { loadEnv } from '../src/config/env.js'
 import { Address } from '../src/models/Address.js'
+import { Banner } from '../src/models/Banner.js'
+import { Complaint } from '../src/models/Complaint.js'
 import { Category } from '../src/models/Category.js'
 import { Product } from '../src/models/Product.js'
 import { Seller } from '../src/models/Seller.js'
@@ -81,6 +83,9 @@ try {
     await saveSampleOrder({ number, customer, method, lines, statuses, at: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000), address: { name: customer.name, phone: customer.phone, line: 'Baneshwor, Ward 10', city: 'Kathmandu', district: 'Kathmandu' } })
     count.orders++
   }
+  if (!(await Banner.exists({}))) await Banner.create({ title: 'The winter edit', text: 'Layers, knits and jackets from independent sellers across Nepal.', link: '/category/Seasonal%20Collection' })
+  const ramesh = buyers[1]
+  if (!(await Complaint.exists({}))) await Complaint.create({ user: ramesh._id, role: 'customer', from: ramesh.name, email: ramesh.email, subject: 'Late delivery', text: 'My order took longer than shown.' })
   console.log(`created  ${count.categories} categories, ${count.shops} shops, ${count.products} products, ${count.orders} orders`)
 } catch (error) {
   console.error(error.message)

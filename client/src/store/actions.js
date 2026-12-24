@@ -18,8 +18,8 @@ export function syncAccount(d, account) {
 }
 
 // Copies the server's catalogue into the demo data, which the dashboards still use.
-export function syncCatalog(d, { categories, products, sellers }) {
-  Object.assign(d, { categories, products, sellers: sellers.map(({ mine, owner, ...s }) => ({ ...s, owner, userId: mine ? d.session : undefined })) })
+export function syncCatalog(d, { site, categories, products, sellers }) {
+  Object.assign(d, { ...site, categories, products, sellers: sellers.map(({ mine, owner, ...s }) => ({ ...s, owner, userId: mine ? d.session : undefined })) })
 }
 
 // Tells people about products they were waiting for. The server takes this over with notifications in Phase 9.
@@ -52,7 +52,7 @@ export function quote(d, code = '', district = 'Kathmandu') {
     if (couponError) coupon = null
   }
   const valley = ['Kathmandu', 'Lalitpur', 'Bhaktapur'].includes(district)
-  const delivery = !lines.length || subtotal >= d.settings.freeFrom ? 0 : valley ? d.settings.feeValley : d.settings.feeOutside
+  const delivery = !lines.length || (d.settings.freeFrom > 0 && subtotal >= d.settings.freeFrom) ? 0 : valley ? d.settings.feeValley : d.settings.feeOutside
   return { lines, subtotal, discount, delivery, total: subtotal - discount + delivery, coupon, couponError }
 }
 

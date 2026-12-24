@@ -23,7 +23,11 @@ const subOrderSchema = new mongoose.Schema({
   net: money,
   status: { ...status, default: 'pending' },
   history: [{ _id: false, status, at: Date }],
-  refundDue: { type: Boolean, default: false }, // paid online, then rejected
+  cancelReason: { type: String, default: '' }, // written by the admin who cancelled it
+  refundDue: { type: Boolean, default: false }, // paid online, then rejected or cancelled
+  refundAmount: { type: Number, default: null }, // paisa. The last part to stop also gives back the delivery fee
+  refundRef: { type: String, default: '' }, // the transfer that paid it back
+  refundedAt: { type: Date, default: null },
 }, { timestamps: true })
 
 subOrderSchema.index({ order: 1, seller: 1 }, { unique: true })

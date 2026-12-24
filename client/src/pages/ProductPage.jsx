@@ -130,7 +130,7 @@ function Details({ product }) {
           </div>
 
           <div className="mt-6 space-y-3 rounded-2xl bg-mist p-4 text-sm">
-            <p className="flex gap-3"><FiTruck className="mt-1 shrink-0" /><span>{product.shipping} Delivery costs {money(db.settings.feeValley)} in Kathmandu Valley and {money(db.settings.feeOutside)} elsewhere. It is free on orders of {money(db.settings.freeFrom)} or more.</span></p>
+            <p className="flex gap-3"><FiTruck className="mt-1 shrink-0" /><span>{product.shipping} Delivery costs {money(db.settings.feeValley)} in Kathmandu Valley and {money(db.settings.feeOutside)} elsewhere.{db.settings.freeFrom > 0 && ` It is free on orders of ${money(db.settings.freeFrom)} or more.`}</span></p>
             <p className="flex gap-3"><FiRefreshCw className="mt-1 shrink-0" /><span>{product.returns} <Link className="link" to="/delivery">Delivery and returns</Link></span></p>
             <p className="border-t border-ink/10 pt-3">Sold by <Link className="link font-bold" to={`/shop?shop=${seller.slug}`}>{seller.shopName}</Link>, {seller.address}<br /><span className="text-ink/60">{seller.description}</span></p>
           </div>

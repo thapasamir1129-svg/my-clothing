@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { AuditLog } from '../models/AuditLog.js'
 import { ACTIVE, COMMISSION_RATE, ORDER_FLOW, PAYOUT_DELAY_DAYS, SELLER_STEPS, STOPPED } from '../config/orders.js'
 import { Commission } from '../models/Commission.js'
 import { Order } from '../models/Order.js'
@@ -11,7 +12,8 @@ const DAY = 24 * 60 * 60 * 1000
 
 // Splits bought lines into one part per shop. Commission is taken after the shop's own discount.
 // lines: [{ product (with its seller and category loaded), variant, qty }]. discounts: { [shopId]: { shop, platform } }.
-export function splitBySeller(lines, discounts = {}) {
+// normalRate is the marketplace's rate from the settings, used for shops without their own.
+export function splitBySeller(lines, discounts = {}, normalRate = COMMISSION_RATE) {
   const parts = new Map()
   for (const { product, variant, qty } of lines) {
     const { seller } = product
@@ -22,7 +24,7 @@ export function splitBySeller(lines, discounts = {}) {
   return [...parts.values()].map(({ seller, items }) => {
     const { shop: shopDiscount = 0, platform: platformDiscount = 0 } = discounts[seller.id] || {}
     const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0)
-    const commissionRate = seller.commissionRate ?? COMMISSION_RATE
+    const commissionRate = seller.commissionRate ?? normalRate
     const commission = Math.round(((subtotal - shopDiscount) * commissionRate) / 100)
     return { seller: seller._id, items, subtotal, shopDiscount, platformDiscount, total: subtotal - shopDiscount - platformDiscount, commissionRate, commission, net: subtotal - shopDiscount - commission }
   })
@@ -38,8 +40,8 @@ export function overallStatus(statuses) {
   return 'processing'
 }
 
-function paymentStatus(part, { method, status }) {
-  if (STOPPED.includes(part.status)) return part.refundDue ? 'refund_due' : 'cancelled'
+export function partPayment(part, { method, status }) {
+  if (STOPPED.includes(part.status)) return part.refundDue ? 'refund_due' : part.refundedAt ? 'refunded' : 'cancelled'
   if (method === 'cod') return part.status === 'delivered' ? 'paid' : 'pay_on_delivery'
   return status
 }
@@ -49,10 +51,10 @@ export function toSellerOrder(part) {
   const { order } = part
   return {
     number: part.number, createdAt: part.createdAt, status: part.status, history: part.history.map(({ status, at }) => ({ status, at })),
-    steps: SELLER_STEPS[part.status] || [],
+    steps: SELLER_STEPS[part.status] || [], cancelReason: part.cancelReason || '',
     items: part.items.map(({ product, name, sku, color, size, price, qty }) => ({ product, name, sku, color, size, price, qty })),
     subtotal: part.subtotal, discount: part.shopDiscount + part.platformDiscount, total: part.total, commission: part.commission, net: part.net,
-    payment: { method: order.payment.method, status: paymentStatus(part, order.payment), ref: order.payment.ref },
+    payment: { method: order.payment.method, status: partPayment(part, order.payment), ref: order.payment.ref },
     address: order.address, email: order.email,
   }
 }
@@ -72,36 +74,44 @@ export async function getSellerOrder(seller, number) {
   return toSellerOrder(part)
 }
 
-// Moves a seller's part one step. Everything that follows from it happens in one transaction, or not at all.
+// Moves a seller's part one step.
 export async function moveSellerOrder(seller, number, status, now = new Date()) {
   const part = await SubOrder.findOne({ seller, number }).lean()
   if (!part) throw new ApiError(404, 'NOT_FOUND', 'That order was not found.')
   if (!SELLER_STEPS[part.status]?.includes(status)) throw new ApiError(409, 'WRONG_STEP', `This order is ${part.status}, so it cannot become ${status}.`)
+  await movePart(part, status, { now })
+  return getSellerOrder(seller, number)
+}
 
+// Changes one part's status. Everything that follows from it happens in one transaction, or not at all.
+// The caller has already checked that this person may make this change. adminId and reason are for admins.
+export async function movePart(part, status, { now = new Date(), reason = '', adminId = null } = {}) {
+  const stops = STOPPED.includes(status)
   await mongoose.connection.transaction(async (session) => {
     const order = await Order.findById(part.order).session(session)
     const { payment } = order
     if (status === 'accepted' && payment.method !== 'cod' && payment.status !== 'paid') throw new ApiError(409, 'NOT_PAID', 'Wait until this order is paid.')
 
     // Matching the old status means that of two clicks at once, only the first one counts.
-    const refundDue = status === 'rejected' && payment.method !== 'cod' && payment.status === 'paid'
-    const { modifiedCount } = await SubOrder.updateOne({ _id: part._id, status: part.status }, { $set: { status, refundDue }, $push: { history: { status, at: now } } }, { session })
+    const refundDue = stops && payment.method !== 'cod' && payment.status === 'paid'
+    const { modifiedCount } = await SubOrder.updateOne({ _id: part._id, status: part.status }, { $set: { status, refundDue, cancelReason: reason }, $push: { history: { status, at: now } } }, { session })
     if (!modifiedCount) throw new ApiError(409, 'CHANGED', 'This order was just changed somewhere else. Reload and try again.')
 
     for (const { product, variant, qty } of part.items) {
       // Raising __v makes a product form that is being saved right now notice the new stock.
-      if (status === 'rejected') await Product.updateOne({ _id: product, 'variants._id': variant }, { $inc: { 'variants.$.stock': qty, stock: qty, __v: 1 } }, { session })
+      if (stops) await Product.updateOne({ _id: product, 'variants._id': variant }, { $inc: { 'variants.$.stock': qty, stock: qty, __v: 1 } }, { session })
       if (status === 'delivered') await Product.updateOne({ _id: product }, { $inc: { sold: qty } }, { session })
     }
     if (status === 'delivered') {
-      await Commission.create([{ subOrder: part._id, seller, rate: part.commissionRate, amount: part.commission, net: part.net, availableAt: new Date(now.getTime() + PAYOUT_DELAY_DAYS * DAY) }], { session })
+      await Commission.create([{ subOrder: part._id, seller: part.seller, rate: part.commissionRate, amount: part.commission, net: part.net, availableAt: new Date(now.getTime() + PAYOUT_DELAY_DAYS * DAY) }], { session })
     }
 
     const statuses = (await SubOrder.find({ order: order._id }).select('status').session(session).lean()).map((p) => p.status)
     order.status = overallStatus(statuses)
+    if (refundDue) await SubOrder.updateOne({ _id: part._id }, { refundAmount: part.total + (order.status === 'cancelled' ? order.deliveryFee : 0) }, { session })
+    if (adminId) await AuditLog.create([{ admin: adminId, action: `order.${status}`, target: part._id }], { session })
     if (payment.method === 'cod' && order.status === ORDER_FLOW.at(-1)) payment.status = 'paid'
     order.increment() // always write, so two shops changing one order at once cannot miss each other
     await order.save({ session })
   })
-  return getSellerOrder(seller, number)
 }

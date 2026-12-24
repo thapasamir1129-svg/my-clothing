@@ -21,7 +21,7 @@ export async function saveSampleOrder({ number, customer, address, method = 'cod
   for (const [i, part] of parts.entries()) {
     const steps = ORDER_FLOW.includes(all[i]) ? ORDER_FLOW.slice(0, ORDER_FLOW.indexOf(all[i]) + 1) : ['pending', all[i]]
     const history = steps.map((step, n) => ({ status: step, at: new Date(at.getTime() + n * DAY / 2) }))
-    const saved = await SubOrder.create({ ...part, order: order._id, number, status: all[i], history, createdAt: at, refundDue: all[i] === 'rejected' && method !== 'cod' && paid })
+    const saved = await SubOrder.create({ ...part, order: order._id, number, status: all[i], history, createdAt: at, refundDue: all[i] === 'rejected' && method !== 'cod' && paid, refundAmount: all[i] === 'rejected' && method !== 'cod' && paid ? part.total : null })
     if (all[i] === 'delivered') await Commission.create({ subOrder: saved._id, seller: part.seller, rate: part.commissionRate, amount: part.commission, net: part.net, availableAt: new Date(history.at(-1).at.getTime() + PAYOUT_DELAY_DAYS * DAY) })
   }
   return order

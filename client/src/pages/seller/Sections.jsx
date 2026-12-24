@@ -4,6 +4,7 @@ import { api } from '../../api/client.js'
 import { useCatalogActions } from '../../features/catalog/useCatalogActions.js'
 import { useStore } from '../../store/store.jsx'
 import * as act from '../../store/actions.js'
+import Messages from '../../components/Messages.jsx'
 import Waiting from '../../components/Waiting.jsx'
 import { useApi } from '../../lib/useApi.js'
 import { day, label, lastMonths, monthName, toOrder } from '../../features/orders/orders.js'
@@ -13,7 +14,7 @@ import Coupons from '../../components/Coupons.jsx'
 import { Notifications, Password, Track } from '../Account.jsx'
 import ProductForm from './ProductForm.jsx'
 import { downloadCsv } from '../../lib/finance.js'
-import { money, niceDate, offPct, today, uid } from '../../lib/utils.js'
+import { money, niceDate, offPct } from '../../lib/utils.js'
 
 function useMine() {
   const { db, shop } = useStore()
@@ -41,21 +42,20 @@ function OrderActions({ order, from }) {
   ))
 }
 
-export function OrderBody({ order }) {
-  const { db } = useStore()
-  const buyer = db.users.find((u) => u.id === order.customerId)
+function OrderBody({ order }) {
   const a = order.address
   const box = 'rounded-xl bg-mist p-3'
   return (
     <div className="space-y-4 text-sm">
       <Track order={order} />
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className={box}><b>Customer</b><br />{a.name}<br />{a.phone}<br />{a.email || buyer?.email}<br />{a.line}, {a.city}, {a.district}</div>
-        <div className={box}><b>Payment</b><br />{order.payment.method}<br /><Badge>{order.payment.status}</Badge>{order.payment.ref && <><br />Reference: {order.payment.ref}</>}{order.sellerId && <><br />Shop: {db.sellers.find((s) => s.id === order.sellerId)?.shopName}</>}</div>
+        <div className={box}><b>Customer</b><br />{a.name}<br />{a.phone}<br />{a.email}<br />{a.line}, {a.city}, {a.district}</div>
+        <div className={box}><b>Payment</b><br />{order.payment.method}<br /><Badge>{order.payment.status}</Badge>{order.payment.ref && <><br />Reference: {order.payment.ref}</>}</div>
       </div>
       <Table head={['Item', 'Options', 'Qty', 'Price']} rows={order.items.map((i) => ({ key: i.productId + i.size + i.color, cells: [i.name, `${i.color}, ${i.size}`, i.qty, money(i.price * i.qty)] }))} />
-      <p className="text-right">Subtotal {money(order.subtotal)} · Discount {money(order.discount)} {order.delivery !== undefined && <>· Delivery {money(order.delivery)} </>}· <b>Total {money(order.total)}</b></p>
+      <p className="text-right">Subtotal {money(order.subtotal)} · Discount {money(order.discount)} · <b>Total {money(order.total)}</b></p>
       <p className="text-ink/60">History: {order.history.map((h) => `${h.status} (${niceDate(h.date)})`).join(' → ')}</p>
+      {order.cancelReason && <p className="rounded-lg bg-red-50 p-2 text-red-800">Cancelled by the marketplace: {order.cancelReason}</p>}
     </div>
   )
 }
@@ -322,7 +322,7 @@ export function Payout() {
     <div className="space-y-6">
       <Stats items={[['Available to withdraw', rupees(available)], ['Waiting (7 days after delivery)', rupees(waiting)], ['Earned after commission', rupees(earned)], ['Paid out so far', rupees(paid)]]} />
       <button className="btn btn-dark" disabled={!available || busy || earnings.reloading} onClick={request}>Request payout of {rupees(available)}</button>
-      <Table empty="No payout requests yet" head={['Date', 'Sales covered', 'Amount', 'Reference', 'Status']} rows={payouts.map((p) => ({ key: p.id, cells: [niceDate(day(p.createdAt)), p.orders, rupees(p.amount), p.reference || '—', <Badge>{label(p.status)}</Badge>] }))} />
+      <Table empty="No payout requests yet" head={['Date', 'Sales covered', 'Amount', 'Reference or reason', 'Status']} rows={payouts.map((p) => ({ key: p.id, cells: [niceDate(day(p.createdAt)), p.orders, rupees(p.amount), p.reference || p.note || '—', <Badge>{label(p.status)}</Badge>] }))} />
       <form noValidate onSubmit={form.submit(save)} className="card grid gap-3 sm:grid-cols-2">
         <h2 className="text-xl sm:col-span-2">Payout details</h2>
         <Field form={form} name="bankName" label="Bank name" /><Field form={form} name="holder" label="Account holder" />
@@ -348,18 +348,6 @@ export function StoreProfile() {
   )
 }
 
-export function Support() {
-  const { db, user, shop, run } = useStore()
-  const blank = { subject: '', text: '' }
-  const form = useForm(blank, { subject: 'required', text: 'required' })
-  const mine = db.complaints.filter((t) => t.userId === user.id)
-  const send = (v) => { run((d) => { d.complaints.unshift({ id: uid('t'), from: shop.shopName, email: user.email, userId: user.id, subject: v.subject, text: v.text, status: 'Open', reply: '', date: today() }); act.notify(d, 'admin', `Seller message: ${v.subject}`) }, 'Message sent to the marketplace team.'); form.setValues(blank) }
-  return (
-    <div className="grid items-start gap-6 lg:grid-cols-2">
-      <form noValidate onSubmit={form.submit(send)} className="card space-y-3"><h2 className="text-xl">Contact the marketplace team</h2><Field form={form} name="subject" label="Subject" /><Field form={form} name="text" label="Message" rows={4} /><Submit form={form}>Send message</Submit></form>
-      <div className="space-y-3">{!mine.length && <Empty title="No messages yet" />}{mine.map((t) => <article key={t.id} className="card text-sm"><p><b>{t.subject}</b> <Badge>{t.status}</Badge></p><p className="mt-1">{t.text}</p>{t.reply && <p className="mt-2 rounded-lg bg-mist p-2">Reply: {t.reply}</p>}</article>)}</div>
-    </div>
-  )
-}
+export const Support = () => <Messages title="Contact the marketplace team" />
 
 export { Notifications, Password }

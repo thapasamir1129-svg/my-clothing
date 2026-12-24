@@ -6,11 +6,12 @@ import Waiting from '../components/Waiting.jsx'
 import { useStore } from '../store/store.jsx'
 import * as act from '../store/actions.js'
 import { Badge, Empty, Field, Submit, useForm } from '../components/ui.jsx'
+import Messages from '../components/Messages.jsx'
 import { Price } from '../components/ProductCard.jsx'
 import ProductImage from '../components/ProductImage.jsx'
 import SizeGuide from '../components/SizeGuide.jsx'
 import { Track } from './Account.jsx'
-import { money, niceDate, today, uid } from '../lib/utils.js'
+import { money, niceDate } from '../lib/utils.js'
 
 const faq = [
   ['How long does delivery take?', 'Sellers usually ship within 2 working days. Delivery time depends on your district.'],
@@ -21,8 +22,8 @@ const faq = [
   ['How do I sell here?', 'Choose Become a Seller, fill in the four steps and wait for admin approval.'],
 ]
 const pages = {
-  about: ['About us', ['MY CLOTHING is a marketplace that brings independent clothing sellers together in one place.', 'This is a frontend prototype with sample shops, brands and products.']],
-  privacy: ['Privacy policy', ['This demo keeps everything in your own browser. Nothing is sent to a server.', 'Do not enter real passwords, PAN numbers, bank details or documents.', 'This is sample text. Get it reviewed before a real launch.']],
+  about: ['About us', ['MY CLOTHING is a marketplace that brings independent clothing sellers together in one place.', 'This is a demo project with sample shops, brands and products.']],
+  privacy: ['Privacy policy', ['Your account, bag, wishlist, addresses and messages are kept on our server. Sample orders and reviews stay in your own browser for now.', 'Do not enter real passwords, PAN numbers, bank details or documents.', 'This is sample text. Get it reviewed before a real launch.']],
   terms: ['Terms and conditions', ['Sellers must give accurate product details and ship accepted orders.', 'Buyers can cancel before an order is processed and can request a return after delivery.', 'This is sample text and not a legal agreement.']],
 }
 
@@ -39,23 +40,7 @@ export function Faq() {
   )
 }
 
-export function Contact() {
-  const { user, run } = useStore()
-  const blank = { from: user?.name || '', email: user?.email || '', subject: '', text: '' }
-  const form = useForm(blank, { from: 'required', email: 'email', subject: 'required', text: 'required' })
-  const send = (v) => {
-    run((d) => { d.complaints.unshift({ ...v, id: uid('t'), userId: d.session, status: 'Open', reply: '', date: today() }); act.notify(d, 'admin', `New message: ${v.subject}`) }, 'Message sent.')
-    form.setValues(blank)
-  }
-  return (
-    <form noValidate onSubmit={form.submit(send)} className="card mx-auto max-w-xl space-y-3">
-      <h1 className="text-3xl">Contact us</h1>
-      <Field form={form} name="from" label="Name" /><Field form={form} name="email" label="Email" type="email" />
-      <Field form={form} name="subject" label="Subject" /><Field form={form} name="text" label="Message" rows={4} />
-      <Submit form={form}>Send message</Submit>
-    </form>
-  )
-}
+export const Contact = () => <><h1 className="mb-4 text-center text-4xl">Contact us</h1><Messages title="Send us a message" /></>
 
 export function Compare() {
   const { db, run } = useStore()
@@ -84,7 +69,7 @@ export function Delivery() {
       <h1 className="text-4xl">Delivery and returns</h1>
       <h2 className="pt-4 text-2xl">Delivery</h2>
       <dl className="divide-y divide-ink/10 rounded-2xl border border-ink/10 px-5">
-        {[['Kathmandu, Lalitpur and Bhaktapur', money(feeValley)], ['All other districts', money(feeOutside)], [`Orders of ${money(freeFrom)} or more`, 'Free']].map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-3"><dt>{k}</dt><dd className="font-medium whitespace-nowrap">{v}</dd></div>)}
+        {[['Kathmandu, Lalitpur and Bhaktapur', money(feeValley)], ['All other districts', money(feeOutside)], [freeFrom > 0 && `Orders of ${money(freeFrom)} or more`, 'Free']].filter(([k]) => k).map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-3"><dt>{k}</dt><dd className="font-medium whitespace-nowrap">{v}</dd></div>)}
       </dl>
       <p>Sellers usually ship within 2 working days. If you order from more than one shop, the items can arrive separately, but you pay for delivery once.</p>
       <p><Link className="link" to="/track">Track an order</Link></p>

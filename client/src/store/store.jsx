@@ -108,7 +108,7 @@ export function StoreProvider({ children }) {
   // True once the server has answered and the demo data is on the same account.
   const accountReady = ready && (account ? !!user : !demoUser)
 
-  const reset = () => run((d) => { const { cart, categories, products, sellers } = d; Object.assign(d, makeSeed(), { cart, categories, products, sellers }) }, 'Demo data restored.')
+  const reset = () => run((d) => { const { cart, categories, products, sellers, settings, banners } = d; Object.assign(d, makeSeed(), { cart, categories, products, sellers, settings, banners }) }, 'Demo data restored.')
   const confirm = (message, onYes) => setDialog({ message, onYes })
 
   const catalogStatus = db.categories.length ? 'ready' : catalog.status
