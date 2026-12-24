@@ -28,6 +28,7 @@ export function useForm(initial, checks = {}) {
     busy: isSubmitting,
     set: (name, value) => { hook.setValue(name, value); hook.clearErrors(name) },
     setValues: (next) => hook.reset(typeof next === 'function' ? next(hook.getValues()) : next),
+    setErrors: (fields) => Object.entries(fields).forEach(([name, message]) => hook.setError(name, { type: 'server', message })),
     validate: (only) => hook.trigger(only), // resolves to true when the fields are valid
     submit: (action) => (event) => {
       const el = event.currentTarget

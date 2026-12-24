@@ -15,4 +15,21 @@ export function toApiError(error) {
   })
 }
 
-api.interceptors.response.use((response) => response.data, (error) => Promise.reject(toApiError(error)))
+let refreshing = null
+let onSessionEnded = () => {}
+export const whenSessionEnds = (action) => { onSessionEnded = action }
+
+// Logins last 15 minutes and are renewed quietly: when a request is refused, renew once and repeat it.
+// Requests that fail together share one renewal.
+api.interceptors.response.use((response) => response.data, async (error) => {
+  const failure = toApiError(error)
+  if (failure.code !== 'NOT_SIGNED_IN' || error.config.retried) throw failure
+  refreshing ??= api.post('/auth/refresh').finally(() => { refreshing = null })
+  try {
+    await refreshing
+  } catch (e) {
+    if (e.status === 401) onSessionEnded()
+    throw e.status === 401 ? failure : e
+  }
+  return api({ ...error.config, retried: true })
+})

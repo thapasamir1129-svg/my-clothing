@@ -3,9 +3,9 @@ import { FiLogOut } from 'react-icons/fi'
 import { useStore } from '../store/store.jsx'
 
 export default function DashboardLayout({ role, base, items, current, title, badge, children }) {
-  const { user, run, confirm } = useStore()
+  const { user, logOut, confirm } = useStore()
   const go = useNavigate()
-  const out = () => confirm('Log out of your account?', () => { run((d) => { d.session = null }, 'Logged out.'); go('/') })
+  const out = () => confirm('Log out of your account?', async () => { if (await logOut()) go('/') })
   return (
     <div className="min-h-screen bg-mist">
       <header className="border-b border-ink/10 bg-white">

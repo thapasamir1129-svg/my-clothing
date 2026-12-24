@@ -1,17 +1,20 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom'
+import { useDispatch } from 'react-redux'
+import { changePassword, updateProfile } from '../features/auth/authSlice.js'
 import { useStore } from '../store/store.jsx'
 import * as act from '../store/actions.js'
 import { Badge, Empty, Field, Modal, Submit, Table, useForm } from '../components/ui.jsx'
 import { Grid, useCatalog } from '../components/ProductCard.jsx'
-import { hash, money, niceDate, uid } from '../lib/utils.js'
+import { money, niceDate, uid } from '../lib/utils.js'
 import { ORDER_FLOW } from '../data/seed.js'
 import { DISTRICTS } from '../data/districts.js'
 
 const tabs = { profile: 'My profile', orders: 'My orders', wishlist: 'Wishlist', addresses: 'Saved addresses', payments: 'Payment history', returns: 'Returns and exchanges', notifications: 'Notifications', password: 'Change password' }
 
 function Profile() {
-  const { user, run } = useStore()
+  const { user, attempt } = useStore()
+  const dispatch = useDispatch()
   const [editing, setEditing] = useState(false)
   const form = useForm({ name: user.name, phone: user.phone }, { name: 'required', phone: 'phone' })
   if (!editing) return (
@@ -21,7 +24,7 @@ function Profile() {
     </div>
   )
   return (
-    <form noValidate className="card max-w-md space-y-3" onSubmit={form.submit((v) => { run((d) => { Object.assign(act.me(d), v) }, 'Profile saved.'); setEditing(false) })}>
+    <form noValidate className="card max-w-md space-y-3" onSubmit={form.submit(async (v) => { if (await attempt(() => dispatch(updateProfile(v)), 'Profile saved.', form)) setEditing(false) })}>
       <Field form={form} name="name" label="Full name" />
       <Field form={form} name="phone" label="Mobile number" />
       <Submit form={form}>Save changes</Submit>
@@ -106,12 +109,14 @@ function Addresses() {
 }
 
 export function Password() {
-  const { user, run } = useStore()
-  const form = useForm({ current: '', password: '', confirm: '' }, {
-    current: (v) => (hash(v) === user.pass ? '' : 'Current password is not correct.'), password: 'password', confirm: (v, all) => (v === all.password ? '' : 'Passwords do not match.'),
+  const { attempt } = useStore()
+  const dispatch = useDispatch()
+  const blank = { current: '', password: '', confirm: '' }
+  const form = useForm(blank, {
+    current: 'required', password: 'password', confirm: (v, all) => (v === all.password ? '' : 'Passwords do not match.'),
   })
   return (
-    <form noValidate className="card max-w-md space-y-3" onSubmit={form.submit((v) => { run((d) => { act.me(d).pass = hash(v.password) }, 'Password changed.'); form.setValues({ current: '', password: '', confirm: '' }) })}>
+    <form noValidate className="card max-w-md space-y-3" onSubmit={form.submit(async ({ current, password }) => { if (await attempt(() => dispatch(changePassword({ current, password })), 'Password changed. Other devices were logged out.', form)) form.setValues(blank) })}>
       <Field form={form} name="current" label="Current password" type="password" />
       <Field form={form} name="password" label="New password" type="password" />
       <Field form={form} name="confirm" label="Confirm new password" type="password" />
@@ -142,7 +147,7 @@ export function Wishlist() {
 
 export default function Account() {
   const { tab = 'profile' } = useParams()
-  const { db, user, run, confirm } = useStore()
+  const { db, user, logOut, confirm } = useStore()
   const go = useNavigate()
   if (user?.role !== 'customer') return <Empty title="Customer account" text="Log in as a customer to see this page."><Link className="btn btn-dark" to="/login">Log in</Link></Empty>
   const orders = db.orders.filter((o) => o.customerId === user.id)
@@ -156,7 +161,7 @@ export default function Account() {
     <div className="grid gap-6 md:grid-cols-[14rem_1fr]">
       <nav className="flex gap-2 overflow-x-auto md:flex-col">
         {Object.entries(tabs).map(([k, label]) => <NavLink key={k} to={`/account/${k}`} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm ${tab === k ? 'bg-ink text-white' : 'hover:bg-mist'}`}>{label}</NavLink>)}
-        <button className="whitespace-nowrap rounded-full px-4 py-2 text-left text-sm text-red-700" onClick={() => confirm('Log out of your account?', () => { run((d) => { d.session = null }, 'Logged out.'); go('/') })}>Logout</button>
+        <button className="whitespace-nowrap rounded-full px-4 py-2 text-left text-sm text-red-700" onClick={() => confirm('Log out of your account?', async () => { if (await logOut()) go('/') })}>Logout</button>
       </nav>
       <section className="min-w-0"><h1 className="mb-4 text-3xl">{tabs[tab] || 'Account'}</h1>{content || <Empty title="Page not found" />}</section>
     </div>

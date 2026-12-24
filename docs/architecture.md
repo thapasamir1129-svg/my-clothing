@@ -80,10 +80,13 @@
 - Lists return `{ data, page, totalPages, total }`. Errors return `{ error: { code, message, fields } }`.
 
 ## Security
-- bcrypt, a 15-minute access token and a rotating refresh token, both in httpOnly secure cookies.
+- bcrypt (the `bcryptjs` package), a 15-minute access token and a rotating refresh token, both in httpOnly secure cookies.
 - Origin checks on every change request, rate limits on login and tracking, Helmet, strict CORS.
 - Every seller query filters by the logged-in seller's ID, so guessing another ID returns nothing.
 - Suspending an account ends its sessions immediately. Admin actions are recorded in AuditLog.
+
+- A refresh token that is used twice ends the session, because it may have been stolen.
+- Reset links last 30 minutes, work once, and log out every browser.
 
 ## Testing
 - Vitest and Supertest against temporary databases on MongoDB Atlas, which supports the transactions we need.

@@ -1,9 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useDispatch, useSelector, useStore as useRedux } from 'react-redux'
+import { logout } from '../features/auth/authSlice.js'
 import { bagToggled, showToast } from '../features/ui/uiSlice.js'
 import { makeSeed, migrate } from '../data/seed.js'
 import { Dialog } from '../components/Dialog.jsx'
-import { me, myShop } from './actions.js'
+import { me, myShop, syncAccount } from './actions.js'
 
 // TEMPORARY: the browser-only demo database. Each phase moves part of it to the API, and it is deleted in Phase 9.
 const KEY = 'my-clothing-db-v1'
@@ -22,6 +23,8 @@ export function StoreProvider({ children }) {
   const [db, setDb] = useState(load)
   const ref = useRef(db)
   const dispatch = useDispatch()
+  const redux = useRedux()
+  const { user: account, ready } = useSelector((s) => s.auth)
   const { toasts, bagOpen } = useSelector((s) => s.ui)
   const [dialog, setDialog] = useState(null)
   const toastBox = useRef(null)
@@ -41,8 +44,11 @@ export function StoreProvider({ children }) {
   const run = useCallback((change, success) => {
     const draft = structuredClone(ref.current)
     let result
+    const sync = () => syncAccount(draft, redux.getState().auth.user)
     try {
+      sync()
       result = change(draft)
+      sync()
     } catch (e) {
       toast(e.message, true)
       return false
@@ -52,13 +58,36 @@ export function StoreProvider({ children }) {
     try { localStorage.setItem(KEY, JSON.stringify(draft)) } catch { toast('Browser storage is full or blocked. This change will be lost on reload.', true) }
     if (success) toast(success)
     return result ?? true
+  }, [toast, redux])
+
+  // Keep the demo data on the same account as the server.
+  useLayoutEffect(() => { run(() => {}) }, [account, run])
+
+  // Runs a server request. Shows its error in the form and as a message, and returns false if it failed.
+  const attempt = useCallback(async (request, success, form) => {
+    try {
+      const result = await request()
+      if (success) toast(success)
+      return result ?? true
+    } catch (e) {
+      form?.setErrors(e.fields || {})
+      toast(e.message, true)
+      return false
+    }
   }, [toast])
+  const logOut = () => attempt(() => dispatch(logout()), 'Logged out.')
+
+  // Who you are always comes from the server, never from browser storage.
+  const demoUser = me(db)
+  const user = account && demoUser?.email === account.email ? { ...demoUser, ...account, id: demoUser.id } : null
+  // True once the server has answered and the demo data is on the same account.
+  const accountReady = ready && (account ? !!user : !demoUser)
 
   const reset = () => run((d) => { Object.assign(d, makeSeed()) }, 'Demo data restored.')
   const confirm = (message, onYes) => setDialog({ message, onYes })
 
   return (
-    <Context.Provider value={{ db, run, toast, confirm, reset, bagOpen, setBagOpen, user: me(db), shop: myShop(db) }}>
+    <Context.Provider value={{ db, run, toast, confirm, reset, bagOpen, setBagOpen, user, accountReady, shop: user && myShop(db), attempt, logOut }}>
       {children}
       <div ref={toastBox} popover="manual" className="toasts" role="status">
         {toasts.map((t) => (

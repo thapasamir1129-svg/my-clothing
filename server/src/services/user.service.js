@@ -1,0 +1,22 @@
+import mongoose from 'mongoose'
+import { AuditLog } from '../models/AuditLog.js'
+import { User } from '../models/User.js'
+import { ApiError } from '../utils/ApiError.js'
+import { endAllSessions } from './session.service.js'
+
+export async function listUsers({ role, page, limit }) {
+  const filter = { role }
+  const [users, total] = await Promise.all([
+    User.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit),
+    User.countDocuments(filter),
+  ])
+  return { data: users.map((u) => u.toPublic()), page, totalPages: Math.max(1, Math.ceil(total / limit)), total }
+}
+
+export async function setUserStatus(adminId, userId, status) {
+  const user = await User.findOneAndUpdate({ _id: userId, role: mongoose.trusted({ $ne: 'admin' }) }, { status }, { returnDocument: 'after' })
+  if (!user) throw new ApiError(404, 'NOT_FOUND', 'No customer or seller account was found.')
+  if (status === 'suspended') await endAllSessions(user._id)
+  await AuditLog.create({ admin: adminId, action: `user.${status}`, target: user._id })
+  return user
+}

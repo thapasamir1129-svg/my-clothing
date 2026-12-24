@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAccounts } from '../../features/admin/useAccounts.js'
 import { useStore } from '../../store/store.jsx'
 import * as act from '../../store/actions.js'
 import { Badge, Bars, Empty, Field, Modal, Stats, Submit, Table, useForm } from '../../components/ui.jsx'
@@ -105,23 +106,28 @@ export function Applications() {
   )
 }
 
-function toggleUser(run, confirm, u, label) {
-  const next = !u.active
-  const go = () => run((d) => { d.users.find((x) => x.id === u.id).active = next }, next ? `${label} reactivated.` : `${label} suspended.`)
-  return next ? go() : confirm(`Suspend ${u.name}? They will not be able to log in.`, go)
+const AccountBadge = ({ account }) => <Badge>{!account ? 'No login' : account.status === 'active' ? 'Active' : 'Suspended'}</Badge>
+const AccountButton = ({ account, toggle }) => account && <button className="btn btn-light btn-sm" onClick={() => toggle(account)}>{account.status === 'active' ? 'Suspend' : 'Reactivate'}</button>
+
+function AccountsNote({ status, message, accounts, total }) {
+  if (status === 'loading') return <p className="mb-4 text-sm">Loading accounts…</p>
+  if (status === 'failed') return <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">Accounts could not be loaded. {message}</p>
+  return total > accounts.length && <p className="mb-4 text-sm">Showing the newest {accounts.length} of {total} accounts.</p>
 }
 
 export function Sellers() {
-  const { db, run, confirm } = useStore()
+  const { db } = useStore()
+  const list = useAccounts('seller')
   const [view, setView] = useState(null)
   return (
     <>
+      <AccountsNote {...list} />
       <Table empty="No sellers" head={['Shop', 'Owner', 'Status', 'Products', 'Sales', 'Account', '']} rows={db.sellers.map((s) => {
-        const u = db.users.find((x) => x.id === s.userId)
-        return { key: s.id, cells: [s.shopName, u?.name, <Badge>{s.status}</Badge>, db.products.filter((p) => p.sellerId === s.id).length,
-          money(db.orders.filter((o) => o.sellerId === s.id && isSale(o)).reduce((t, o) => t + net(o), 0)), <Badge>{u?.active ? 'Active' : 'Suspended'}</Badge>,
-          <span className="flex gap-2"><button className="btn btn-light btn-sm" onClick={() => setView(s)}>View</button>
-            <button className="btn btn-light btn-sm" onClick={() => toggleUser(run, confirm, u, s.shopName)}>{u?.active ? 'Suspend' : 'Reactivate'}</button></span>] }
+        const owner = db.users.find((x) => x.id === s.userId)
+        const account = list.accounts.find((a) => a.email === owner?.email)
+        return { key: s.id, cells: [s.shopName, owner?.name, <Badge>{s.status}</Badge>, db.products.filter((p) => p.sellerId === s.id).length,
+          money(db.orders.filter((o) => o.sellerId === s.id && isSale(o)).reduce((t, o) => t + net(o), 0)), list.status === 'ready' && <AccountBadge account={account} />,
+          <span className="flex gap-2"><button className="btn btn-light btn-sm" onClick={() => setView(s)}>View</button><AccountButton account={account} toggle={list.toggle} /></span>] }
       })} />
       {view && <Modal title={view.shopName} onClose={() => setView(null)}><SellerDetails s={view} /></Modal>}
     </>
@@ -129,17 +135,19 @@ export function Sellers() {
 }
 
 export function Customers() {
-  const { db, run, confirm } = useStore()
+  const { db } = useStore()
+  const list = useAccounts('customer')
   const [q, setQ] = useState('')
-  const list = db.users.filter((u) => u.role === 'customer' && `${u.name} ${u.email}`.toLowerCase().includes(q.toLowerCase()))
+  const found = list.accounts.filter((u) => `${u.name} ${u.email}`.toLowerCase().includes(q.toLowerCase()))
   return (
     <>
       <input className="input mb-4 max-w-sm" type="search" placeholder="Search customers" aria-label="Search customers" value={q} onChange={(e) => setQ(e.target.value)} />
-      <Table empty="No customers found" head={['Name', 'Email', 'Mobile', 'Orders', 'Spent', 'Account', '']} rows={list.map((u) => {
-        const mine = db.orders.filter((o) => o.customerId === u.id)
-        return { key: u.id, cells: [u.name, u.email, u.phone, mine.length, money(mine.filter(isSale).reduce((s, o) => s + o.total, 0)), <Badge>{u.active ? 'Active' : 'Suspended'}</Badge>,
-          <button className="btn btn-light btn-sm" onClick={() => toggleUser(run, confirm, u, u.name)}>{u.active ? 'Suspend' : 'Reactivate'}</button>] }
-      })} />
+      <AccountsNote {...list} />
+      {list.status === 'ready' && <Table empty="No customers found" head={['Name', 'Email', 'Mobile', 'Orders', 'Spent', 'Account', '']} rows={found.map((u) => {
+        const demo = db.users.find((x) => x.email === u.email)
+        const mine = demo ? db.orders.filter((o) => o.customerId === demo.id) : []
+        return { key: u.id, cells: [u.name, u.email, u.phone, mine.length, money(mine.filter(isSale).reduce((s, o) => s + o.total, 0)), <AccountBadge account={u} />, <AccountButton account={u} toggle={list.toggle} />] }
+      })} />}
     </>
   )
 }
@@ -371,7 +379,7 @@ export function Settings() {
         <div className="sm:col-span-2"><Submit form={form}>Save settings</Submit></div>
       </form>
       <div className="card text-sm"><p>Newsletter subscribers: <b>{db.subscribers.length}</b></p>
-        <button className="btn btn-danger mt-4" onClick={() => confirm('Restore all demo data? Every change you made will be lost and you will be logged out.', reset)}>Restore demo data</button></div>
+        <button className="btn btn-danger mt-4" onClick={() => confirm('Restore all demo data? Every change you made will be lost. Login accounts are not affected.', reset)}>Restore demo data</button></div>
     </div>
   )
 }

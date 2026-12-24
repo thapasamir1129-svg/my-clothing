@@ -7,18 +7,11 @@ export const finalPrice = (p) => (p.discountPrice > 0 && p.discountPrice < p.pri
 export const offPct = (p) => Math.round((1 - finalPrice(p) / p.price) * 100)
 export const average = (list) => (list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length : 0)
 
-// NOT real security. A backend must hash and check passwords.
-export const hash = (text) => {
-  let h = 2166136261
-  for (const ch of String(text)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619)
-  return (h >>> 0).toString(16)
-}
-
 export const rules = {
   required: (v) => (String(v ?? '').trim() ? '' : 'This field is required.'),
   email: (v) => (/^\S+@\S+\.\S+$/.test(v || '') ? '' : 'Enter a valid email address.'),
   phone: (v) => (/^9[678]\d{8}$/.test(v || '') ? '' : 'Enter a 10-digit mobile number starting 96, 97 or 98.'),
-  password: (v) => ((v || '').length >= 6 ? '' : 'Use at least 6 characters.'),
+  password: (v) => ((v || '').length >= 8 ? '' : 'Use at least 8 characters.'),
   pan: (v) => (/^\d{9}$/.test(v || '') ? '' : 'PAN is 9 digits.'),
   positive: (v) => (Number(v) > 0 ? '' : 'Enter a number above 0.'),
   whole: (v) => (v !== '' && Number.isInteger(Number(v)) && Number(v) >= 0 ? '' : 'Enter a whole number, 0 or more.'),

@@ -14,7 +14,7 @@ const sections = {
 }
 
 function Status({ shop }) {
-  const { run, user } = useStore()
+  const { run, user, logOut } = useStore()
   const go = useNavigate()
   const form = useForm({ shopName: shop.shopName, address: shop.address, pan: shop.pan, description: shop.description }, { shopName: 'required', address: 'required', pan: 'pan', description: 'required' })
   const resubmit = (v) => run((d) => { Object.assign(d.sellers.find((s) => s.id === shop.id), { ...v, status: 'Pending', note: '' }); act.notify(d, 'admin', `${v.shopName} resubmitted its application.`) }, 'Application resubmitted.')
@@ -42,7 +42,7 @@ function Status({ shop }) {
           </form>
         </>}
         <p className="flex flex-wrap items-center gap-3 text-ink/60">Logged in as {user.email}. <Link to="/" className="underline">Back to store</Link>
-          <button className="btn btn-light btn-sm" onClick={() => { run((d) => { d.session = null }, 'Logged out.'); go('/') }}>Log out</button></p>
+          <button className="btn btn-light btn-sm" onClick={async () => { if (await logOut()) go('/') }}>Log out</button></p>
       </div>
     </div>
   )

@@ -1,4 +1,4 @@
-import { rateLimit } from 'express-rate-limit'
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit'
 import { ApiError } from '../utils/ApiError.js'
 
 const READ_ONLY = ['GET', 'HEAD', 'OPTIONS']
@@ -11,8 +11,17 @@ export const checkOrigin = (allowed) => (req, res, next) => {
   next(new ApiError(403, 'BAD_ORIGIN', 'This request came from a website that is not allowed.'))
 }
 
-export const limitRequests = ({ windowMs = 60_000, limit }) =>
+export const limitRequests = ({ windowMs = 60_000, limit, ...options }) =>
   rateLimit({
-    windowMs, limit, standardHeaders: 'draft-8', legacyHeaders: false,
-    handler: (req, res, next) => next(new ApiError(429, 'TOO_MANY_REQUESTS', 'Too many requests. Please wait a minute.')),
+    windowMs, limit, standardHeaders: 'draft-8', legacyHeaders: false, ...options,
+    handler: (req, res, next) => next(new ApiError(429, 'TOO_MANY_REQUESTS', 'Too many requests. Please wait and try again.')),
   })
+
+// Slows down password guessing: against one account, and across many accounts from one address.
+export const limitFailedLogins = () => {
+  const options = { windowMs: 15 * 60_000, skipSuccessfulRequests: true }
+  return [
+    limitRequests({ ...options, limit: 50 }),
+    limitRequests({ ...options, limit: 10, keyGenerator: (req) => `${ipKeyGenerator(req.ip)} ${req.valid.body.email}` }),
+  ]
+}

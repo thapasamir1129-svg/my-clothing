@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useDispatch } from 'react-redux'
+import { register } from '../../features/auth/authSlice.js'
 import { useStore } from '../../store/store.jsx'
 import * as act from '../../store/actions.js'
 import { Field, useForm } from '../../components/ui.jsx'
@@ -37,7 +39,8 @@ function FileField({ form, name, label, accept, image }) {
 }
 
 export default function SellerRegister() {
-  const { user, run, confirm } = useStore()
+  const { user, run, confirm, attempt, logOut } = useStore()
+  const dispatch = useDispatch()
   const go = useNavigate()
   const [step, setStep] = useState(0)
   const [sending, setSending] = useState(false)
@@ -52,11 +55,11 @@ export default function SellerRegister() {
   })
   const v = form.values
 
-  if (user) return (
+  if (user && !sending) return (
     <div className="card mx-auto max-w-md text-center">
       <h1 className="text-2xl">You are logged in</h1>
       <p className="mt-2 text-sm">Seller accounts are separate from customer accounts. Log out to register a new seller account.</p>
-      <button className="btn btn-dark mt-4" onClick={() => confirm('Log out and register as a seller?', () => run((d) => { d.session = null }))}>Log out</button>
+      <button className="btn btn-dark mt-4" onClick={() => confirm('Log out and register as a seller?', logOut)}>Log out</button>
       <Link className="btn btn-light mt-4 ml-2" to={user.role === 'seller' ? '/seller' : '/'}>{user.role === 'seller' ? 'Open my seller area' : 'Back to store'}</Link>
     </div>
   )
@@ -68,10 +71,11 @@ export default function SellerRegister() {
     for (let i = 0; i < 3; i++) if (!(await form.validate(STEPS[i][1]))) return setStep(i)
     if (!(await form.validate(['agree']))) return
     setSending(true)
-    setTimeout(() => {
-      setSending(false)
-      if (run((d) => act.applySeller(d, v), 'Application submitted.')) go('/seller')
-    }, 600)
+    const { name, email, phone, password } = v
+    const made = await attempt(() => dispatch(register({ name, email, phone, password, role: 'seller' })), '', form)
+    if (made && run((d) => act.applySeller(d, v), 'Application submitted.')) return go('/seller')
+    setSending(false)
+    if (!made) setStep(0) // the details the server checks are on the first step
   }
 
   const review = [

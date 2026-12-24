@@ -8,11 +8,16 @@ const schema = z.object({
   MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//, 'must start with mongodb:// or mongodb+srv://'),
   // Websites allowed to call this API, separated by commas.
   CLIENT_ORIGINS: z.string().default('http://localhost:5173').transform((s) => list(s).map((o) => o.replace(/\/$/, ''))),
+  // Signs login tokens. Anyone who has it can sign in as anybody, so keep it private.
+  JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
+  // Without an email account, reset links are printed in the server window (development only).
+  SMTP_URL: z.string().default(''),
+  EMAIL_FROM: z.string().default('My Clothing <no-reply@myclothing.test>'),
   // Only needed when Node cannot look up the database address (querySrv ECONNREFUSED).
   DNS_SERVERS: z.string().default('').transform(list),
   // How many proxies sit in front of the server. Needed to see a visitor's real IP address.
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
-})
+}).refine((env) => env.NODE_ENV !== 'production' || env.SMTP_URL, { path: ['SMTP_URL'], message: 'is needed in production' })
 
 // Stops the server at startup with a clear message, instead of failing later. Never prints the values.
 export function loadEnv(source = process.env) {

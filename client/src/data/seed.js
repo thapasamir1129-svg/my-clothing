@@ -1,4 +1,3 @@
-import { hash } from '../lib/utils.js'
 import { COPY, FABRIC_BY_NAME, TYPE_DETAILS } from './details.js'
 
 export const COLORS = {
@@ -53,20 +52,20 @@ const rows = [
   ['Festive silk-blend saree', 7, 'Sarees', 'Women', 7200, 5900, 2, 2, 'Red,Pink', 'Free', 6],
 ]
 
-const person = (id, role, name, email, pass, extra = {}) => ({
-  id, role, name, email, phone: '9800000000', pass: hash(pass), addresses: [], wishlist: [], active: true, ...extra,
+const person = (id, role, name, email, extra = {}) => ({
+  id, role, name, email, phone: '9800000000', addresses: [], wishlist: [], active: true, ...extra,
 })
 
 export function makeSeed() {
   const users = [
-    person('u-admin', 'admin', 'Marketplace Admin', 'admin@myclothing.test', 'admin123'),
-    person('u-cust', 'customer', 'Sita Sharma', 'customer@myclothing.test', 'customer123', {
+    person('u-admin', 'admin', 'Marketplace Admin', 'admin@myclothing.test'),
+    person('u-cust', 'customer', 'Sita Sharma', 'customer@myclothing.test', {
       addresses: [{ id: 'a-1', name: 'Sita Sharma', phone: '9800000000', line: 'Baneshwor, Ward 10', city: 'Kathmandu', district: 'Kathmandu' }],
     }),
-    person('u-cust2', 'customer', 'Ramesh Thapa', 'ramesh@myclothing.test', 'customer123'),
-    person('u-s1', 'seller', 'Anil Shrestha', 'seller@myclothing.test', 'seller123'),
-    person('u-s2', 'seller', 'Mina Gurung', 'seller2@myclothing.test', 'seller123'),
-    person('u-s3', 'seller', 'Bikash Rai', 'pending@myclothing.test', 'seller123'),
+    person('u-cust2', 'customer', 'Ramesh Thapa', 'ramesh@myclothing.test'),
+    person('u-s1', 'seller', 'Anil Shrestha', 'seller@myclothing.test'),
+    person('u-s2', 'seller', 'Mina Gurung', 'seller2@myclothing.test'),
+    person('u-s3', 'seller', 'Bikash Rai', 'pending@myclothing.test'),
   ]
   const shop = (n, shopName, address, status) => ({
     id: `s-${n}`, userId: `u-s${n}`, shopName, address, type: 'Retail shop', pan: `10000000${n}`, panFile: 'pan.pdf', logo: '',

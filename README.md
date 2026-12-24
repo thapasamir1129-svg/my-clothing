@@ -7,9 +7,11 @@ See [docs/architecture.md](docs/architecture.md) for the full design.
 - [x] Phase 1: architecture
 - [x] Phase 2: frontend setup
 - [x] Phase 3: Express server and MongoDB
-- [ ] Phase 4: login and roles
+- [x] Phase 4: login and roles
+- [ ] Phase 5: products and categories
 
-The site still runs on a temporary demo database in the browser (`client/src/store`).
+Accounts, passwords and roles are on the server. Products, carts and orders still use a temporary demo
+database in the browser (`client/src/store`).
 Each phase moves part of it to the API. Payments are screens only, so do not enter real details.
 
 ## Run it
@@ -18,11 +20,12 @@ Needs Node.js 22.12 or newer. Use two terminals.
 **Server**
 
 1. Create a free cluster on [MongoDB Atlas](https://www.mongodb.com/atlas), add a database user, and allow your IP address.
-2. Copy `server/.env.example` to `server/.env` and fill in `MONGODB_URI`.
+2. Copy `server/.env.example` to `server/.env` and fill in `MONGODB_URI` and `JWT_SECRET`.
 3. Run:
 
         cd server
         npm install
+        npm run seed    # once, creates the demo accounts below
         npm run dev
 
 Check it at http://localhost:5000/api/v1/health.
@@ -39,6 +42,8 @@ Then open http://localhost:5173. Run `npm test` in either folder.
 A Postman collection is in `docs/postman`.
 
 ## Demo accounts
+For development only. `npm run seed` refuses to create them in production, because the passwords are public.
+
 | Role | Email | Password |
 | --- | --- | --- |
 | Customer | customer@myclothing.test | customer123 |
@@ -60,6 +65,9 @@ A Postman collection is in `docs/postman`.
     src/config/       settings and database connection
     src/routes/       which address runs which controller
     src/controllers/  read the request, send the reply
-    src/middleware/   security, validation and errors
+    src/services/     business rules
+    src/models/       MongoDB collections
+    src/validators/   what each request may contain
+    src/middleware/   login checks, security, validation and errors
     src/utils/        shared helpers
     tests/            automated tests

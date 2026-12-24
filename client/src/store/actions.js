@@ -1,6 +1,6 @@
 // Every change to the mock database. These map onto future Express endpoints.
 import { ORDER_FLOW } from '../data/seed.js'
-import { finalPrice, hash, money, today, uid } from '../lib/utils.js'
+import { finalPrice, money, today, uid } from '../lib/utils.js'
 
 export const me = (d) => d.users.find((u) => u.id === d.session) || null
 export const myShop = (d) => d.sellers.find((s) => s.userId === d.session) || null
@@ -8,21 +8,13 @@ export const myShop = (d) => d.sellers.find((s) => s.userId === d.session) || nu
 const fail = (message) => { throw new Error(message) }
 export const notify = (d, to, text) => d.notifications.unshift({ id: uid('n'), to, text, date: today(), read: false })
 
-export function register(d, { name, email, phone, password }, role = 'customer') {
-  const mail = email.trim().toLowerCase()
-  if (d.users.some((u) => u.email === mail)) fail('An account with that email already exists.')
-  const user = { id: uid('u'), role, name, email: mail, phone, pass: hash(password), addresses: [], wishlist: [], active: true }
-  d.users.push(user)
+// Links the signed-in account to its demo data (orders, wishlist, addresses), matched by email.
+export function syncAccount(d, account) {
+  if (!account) { d.session = null; return }
+  let user = d.users.find((u) => u.email === account.email)
+  if (!user) d.users.push(user = { id: account.id, email: account.email, addresses: [], wishlist: [], active: true })
+  Object.assign(user, { name: account.name, phone: account.phone, role: account.role })
   d.session = user.id
-  return user
-}
-
-export function login(d, email, password) {
-  const user = d.users.find((u) => u.email === email.trim().toLowerCase() && u.pass === hash(password))
-  if (!user) fail('Email or password is not correct.')
-  if (!user.active) fail('This account is suspended. Contact support.')
-  d.session = user.id
-  return user
 }
 
 export function toggleWish(d, productId) {
@@ -194,10 +186,9 @@ export function removeProduct(d, id) {
 }
 
 export function applySeller(d, form) {
-  let user = me(d)
-  if (user && myShop(d)) fail('You already have a seller application.')
-  if (user) fail('Log out first, then register a separate seller account.')
-  user = register(d, { name: form.name, email: form.email, phone: form.phone, password: form.password }, 'seller')
+  const user = me(d)
+  if (user?.role !== 'seller') fail('Register a seller account first.')
+  if (myShop(d)) fail('You already have a seller application.')
   d.sellers.push({
     id: uid('s'), userId: user.id, shopName: form.shopName, address: form.address, type: form.type, pan: form.pan, panFile: form.panFile,
     logo: form.logo, description: form.description, status: 'Pending', note: '', date: today(),
