@@ -1,0 +1,33 @@
+import mongoose from 'mongoose'
+import { ORDER_FLOW, STOPPED } from '../config/orders.js'
+
+const { ObjectId } = mongoose.Schema.Types
+const money = { type: Number, required: true, min: 0, validate: { validator: Number.isInteger, message: 'Money is whole paisa.' } }
+const status = { type: String, enum: [...ORDER_FLOW, ...STOPPED] }
+
+// One shop's part of an order. Names and prices are copies of what was bought.
+const subOrderSchema = new mongoose.Schema({
+  order: { type: ObjectId, ref: 'Order', required: true },
+  number: { type: String, required: true }, // same as the order's number
+  seller: { type: ObjectId, ref: 'Seller', required: true },
+  items: [{
+    _id: false, product: { type: ObjectId, ref: 'Product', required: true }, variant: { type: ObjectId, required: true },
+    name: String, sku: String, color: String, size: String, category: String, price: money, qty: { type: Number, required: true, min: 1 },
+  }],
+  subtotal: money,
+  shopDiscount: money, // the shop's own coupon: lowers what the seller earns
+  platformDiscount: money, // a sitewide coupon: paid for by the marketplace
+  total: money,
+  commissionRate: { type: Number, required: true, min: 0, max: 100 }, // the rate on the day of the order
+  commission: money,
+  net: money,
+  status: { ...status, default: 'pending' },
+  history: [{ _id: false, status, at: Date }],
+  refundDue: { type: Boolean, default: false }, // paid online, then rejected
+}, { timestamps: true })
+
+subOrderSchema.index({ order: 1, seller: 1 }, { unique: true })
+subOrderSchema.index({ seller: 1, number: 1 }, { unique: true })
+subOrderSchema.index({ seller: 1, createdAt: -1 })
+
+export const SubOrder = mongoose.model('SubOrder', subOrderSchema)

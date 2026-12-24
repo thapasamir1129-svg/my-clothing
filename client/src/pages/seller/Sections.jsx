@@ -4,32 +4,40 @@ import { api } from '../../api/client.js'
 import { useCatalogActions } from '../../features/catalog/useCatalogActions.js'
 import { useStore } from '../../store/store.jsx'
 import * as act from '../../store/actions.js'
-import { Badge, Bars, Empty, Field, Stats, Submit, Table, useForm } from '../../components/ui.jsx'
+import Waiting from '../../components/Waiting.jsx'
+import { useApi } from '../../lib/useApi.js'
+import { day, label, lastMonths, monthName, toOrder } from '../../features/orders/orders.js'
+import { Badge, Bars, Empty, Field, Pager, Stats, Submit, Table, useForm } from '../../components/ui.jsx'
 import ProductImage from '../../components/ProductImage.jsx'
 import Coupons from '../../components/Coupons.jsx'
 import { Notifications, Password, Track } from '../Account.jsx'
 import ProductForm from './ProductForm.jsx'
-import { balance, byDate, downloadCsv, earned, group, isSale, monthly, net } from '../../lib/finance.js'
-import { money, offPct, today, uid } from '../../lib/utils.js'
+import { downloadCsv } from '../../lib/finance.js'
+import { money, niceDate, offPct, today, uid } from '../../lib/utils.js'
 
 function useMine() {
   const { db, shop } = useStore()
-  return { db, shop, products: db.products.filter((p) => p.sellerId === shop.id), orders: db.orders.filter((o) => o.sellerId === shop.id).sort(byDate) }
+  return { products: db.products.filter((p) => p.sellerId === shop.id) }
 }
 const stockBadge = (p) => <Badge>{p.stock > 0 ? 'Available' : 'Out of Stock'}</Badge>
 const thumb = (p) => <div className="flex items-center gap-3"><div className="w-12 shrink-0 rounded-lg bg-mist p-1"><ProductImage product={p} /></div><span className="min-w-40">{p.name}</span></div>
 
-const NEXT = {
-  Pending: [['Accepted', 'Accept'], ['Rejected', 'Reject']], Accepted: [['Processing', 'Mark processing']],
-  Processing: [['Shipped', 'Mark shipped']], Shipped: [['Delivered', 'Mark delivered']],
-}
-export function OrderActions({ order, admin }) {
-  const { run, confirm } = useStore()
-  const set = (status, label) => run((d) => act.setOrderStatus(d, order.id, status), `Order ${order.id}: ${status.toLowerCase()}.`)
-  const acts = [...(NEXT[order.status] || []), ...(admin && !['Delivered', 'Rejected', 'Cancelled'].includes(order.status) ? [['Cancelled', 'Cancel order']] : [])]
-  return acts.map(([status, label]) => (
-    <button key={status} className={`btn btn-sm ${['Rejected', 'Cancelled'].includes(status) ? 'btn-danger' : 'btn-light'}`}
-      onClick={() => (['Rejected', 'Cancelled'].includes(status) ? confirm(`${label} for ${order.id}? The customer will be told and stock is returned.`, () => set(status)) : set(status))}>{label}</button>
+const rupees = (paisa) => money(paisa / 100)
+const STEP = { accepted: 'Accept', rejected: 'Reject', processing: 'Mark processing', shipped: 'Mark shipped', delivered: 'Mark delivered' }
+
+// The server says which steps are allowed next.
+function OrderActions({ order, from }) {
+  const { attempt, confirm } = useStore()
+  const [busy, setBusy] = useState(false)
+  const set = async (status) => {
+    setBusy(true)
+    await attempt(() => api.put(`/seller/orders/${order.id}/status`, { status }), `Order ${order.id}: ${status}.`)
+    setBusy(false)
+    from.reload() // also after a failure, because the order may have changed somewhere else
+  }
+  return order.steps.map((s) => (
+    <button key={s} disabled={busy || from.reloading} className={`btn btn-sm ${s === 'rejected' ? 'btn-danger' : 'btn-light'}`}
+      onClick={() => (s === 'rejected' ? confirm(`Reject ${order.id}? The items go back into your stock.`, () => set(s)) : set(s))}>{STEP[s]}</button>
   ))
 }
 
@@ -43,34 +51,37 @@ export function OrderBody({ order }) {
       <Track order={order} />
       <div className="grid gap-3 sm:grid-cols-2">
         <div className={box}><b>Customer</b><br />{a.name}<br />{a.phone}<br />{a.email || buyer?.email}<br />{a.line}, {a.city}, {a.district}</div>
-        <div className={box}><b>Payment</b><br />{order.payment.method}<br /><Badge>{order.payment.status}</Badge>{order.payment.ref && <><br />Reference: {order.payment.ref}</>}<br />Shop: {db.sellers.find((s) => s.id === order.sellerId)?.shopName}</div>
+        <div className={box}><b>Payment</b><br />{order.payment.method}<br /><Badge>{order.payment.status}</Badge>{order.payment.ref && <><br />Reference: {order.payment.ref}</>}{order.sellerId && <><br />Shop: {db.sellers.find((s) => s.id === order.sellerId)?.shopName}</>}</div>
       </div>
       <Table head={['Item', 'Options', 'Qty', 'Price']} rows={order.items.map((i) => ({ key: i.productId + i.size + i.color, cells: [i.name, `${i.color}, ${i.size}`, i.qty, money(i.price * i.qty)] }))} />
-      <p className="text-right">Subtotal {money(order.subtotal)} · Discount {money(order.discount)} · Delivery {money(order.delivery)} · <b>Total {money(order.total)}</b></p>
-      <p className="text-ink/60">History: {order.history.map((h) => `${h.status} (${h.date})`).join(' → ')}</p>
+      <p className="text-right">Subtotal {money(order.subtotal)} · Discount {money(order.discount)} {order.delivery !== undefined && <>· Delivery {money(order.delivery)} </>}· <b>Total {money(order.total)}</b></p>
+      <p className="text-ink/60">History: {order.history.map((h) => `${h.status} (${niceDate(h.date)})`).join(' → ')}</p>
     </div>
   )
 }
 
 const orderHead = ['Order', 'Date', 'Customer', 'Total', 'Payment', 'Status']
-const orderCells = (o) => [<Link className="underline" to={`/seller/orders/${o.id}`}>{o.id}</Link>, o.date, o.address.name, money(o.total), <Badge>{o.payment.status}</Badge>, <Badge>{o.status}</Badge>]
+const orderCells = (o) => [<Link className="underline" to={`/seller/orders/${o.id}`}>{o.id}</Link>, niceDate(o.date), o.address.name, money(o.total), <Badge>{o.payment.status}</Badge>, <Badge>{o.status}</Badge>]
 
 export function Overview() {
-  const { db, shop, products, orders } = useMine()
-  const done = orders.filter((o) => o.status === 'Delivered')
+  const { products } = useMine()
+  const stats = useApi('/seller/stats')
+  const recent = useApi('/seller/orders', { limit: 5 })
+  if (!stats.data || !recent.data) return <Waiting on={stats.data ? recent : stats} title="Your overview could not be loaded" />
+  const { statuses, delivered, months, top } = stats.data
   const low = products.filter((p) => p.stock <= 5)
   return (
     <div className="space-y-6">
       <Stats items={[
-        ['Total revenue (delivered orders)', money(done.reduce((s, o) => s + net(o), 0))], ['Total orders', orders.length], ['Total products', products.length],
-        ['Pending orders', orders.filter((o) => o.status === 'Pending').length], ['Completed orders', done.length], ['Low stock products', low.length],
+        ['Total sales (delivered orders)', rupees(delivered.sales)], ['Total orders', Object.values(statuses).reduce((a, b) => a + b, 0)], ['Total products', products.length],
+        ['Pending orders', statuses.pending || 0], ['Completed orders', statuses.delivered || 0], ['Low stock products', low.length],
       ]} />
       <div className="grid gap-4 lg:grid-cols-2">
-        <Bars title="Sales by month" data={monthly(orders)} format={money} />
-        <Bars title="Best-selling products (units)" data={[...products].sort((a, b) => b.sold - a.sold).slice(0, 5).map((p) => [p.name, p.sold])} />
+        <Bars title="Sales in the last 6 months" data={lastMonths(months)} format={money} />
+        <Bars title="Best-selling products (units)" data={top.slice(0, 5).map((p) => [p.name, p.units])} />
       </div>
       {low.length > 0 && <div className="card"><h2 className="mb-2 text-lg">Low stock</h2><ul className="text-sm">{low.map((p) => <li key={p.id}>{p.name}: <b>{p.stock}</b> left</li>)}</ul><Link to="/seller/inventory" className="mt-2 inline-block text-sm underline">Manage inventory</Link></div>}
-      <div><h2 className="mb-2 text-xl">Recent orders</h2><Table empty="No orders yet" head={orderHead} rows={orders.slice(0, 5).map((o) => ({ key: o.id, cells: orderCells(o) }))} /></div>
+      <div><h2 className="mb-2 text-xl">Recent orders</h2><Table empty="No orders yet" head={orderHead} rows={recent.data.map(toOrder).map((o) => ({ key: o.id, cells: orderCells(o) }))} /></div>
     </div>
   )
 }
@@ -140,59 +151,71 @@ function StockLine({ p }) {
   )
 }
 
+// One page of this shop's orders, newest first.
+function useOrders(show) {
+  const [at, setAt] = useState({ show, page: 1 })
+  const page = at.show === show ? at.page : 1 // another tab starts at page 1
+  const found = useApi('/seller/orders', { show, page })
+  return { ...found, orders: found.data?.map(toOrder), pager: <Pager page={page} totalPages={found.totalPages} onPage={(n) => setAt({ show, page: n })} /> }
+}
+
 export function Orders() {
-  const { orders } = useMine()
-  const [tab, setTab] = useState('Active')
-  const active = ['Pending', 'Accepted', 'Processing', 'Shipped']
-  const list = orders.filter((o) => tab === 'All' || (tab === 'Active') === active.includes(o.status))
+  const [tab, setTab] = useState('active')
+  const found = useOrders(tab)
   return (
     <>
-      <div className="mb-4 flex gap-2">{['Active', 'History', 'All'].map((t) => <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} className="btn btn-light btn-sm aria-pressed:bg-ink aria-pressed:text-white">{t}</button>)}</div>
-      <Table empty="No orders here" head={[...orderHead, '']} rows={list.map((o) => ({ key: o.id, cells: [...orderCells(o), <span className="flex flex-wrap gap-2"><OrderActions order={o} /></span>] }))} />
+      <div className="mb-4 flex gap-2">{['active', 'history', 'all'].map((t) => <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} className="btn btn-light btn-sm aria-pressed:bg-ink aria-pressed:text-white">{label(t)}</button>)}</div>
+      {!found.orders ? <Waiting on={found} title="Your orders could not be loaded" /> : (
+        <div className={found.loading ? 'opacity-60' : ''}>
+          <Table empty="No orders here" head={[...orderHead, '']} rows={found.orders.map((o) => ({ key: o.id, cells: [...orderCells(o), <span className="flex flex-wrap gap-2"><OrderActions order={o} from={found} /></span>] }))} />
+          {found.pager}
+        </div>
+      )}
     </>
   )
 }
 
 export function OrderDetail({ id }) {
-  const { orders } = useMine()
-  const order = orders.find((o) => o.id === id)
-  if (!order) return <Empty title="Order not found" text="It may belong to another seller."><Link className="btn btn-dark" to="/seller/orders">All orders</Link></Empty>
+  const found = useApi(`/seller/orders/${encodeURIComponent(id)}`)
+  if (!found.data && ![404, 422].includes(found.error?.status)) return <Waiting on={found} title="This order could not be loaded" />
+  if (!found.data) return <Empty title="Order not found" text="It may belong to another seller."><Link className="btn btn-dark" to="/seller/orders">All orders</Link></Empty>
+  const order = toOrder(found.data)
   return (
     <div className="card">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="text-2xl">Order {order.id}</h2><div className="flex flex-wrap gap-2"><OrderActions order={order} /><Link className="btn btn-light btn-sm" to="/seller/orders">Back to orders</Link></div></div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="text-2xl">Order {order.id}</h2><div className="flex flex-wrap gap-2"><OrderActions order={order} from={found} /><Link className="btn btn-light btn-sm" to="/seller/orders">Back to orders</Link></div></div>
       <OrderBody order={order} />
+      <p className="mt-3 rounded-xl bg-mist p-3 text-sm">Marketplace commission {money(order.commission)} · You receive <b>{money(order.net)}</b></p>
     </div>
   )
 }
 
 export function Analytics() {
-  const { products, orders } = useMine()
-  const sales = orders.filter(isSale)
+  const stats = useApi('/seller/stats')
+  if (!stats.data) return <Waiting on={stats} title="Your analytics could not be loaded" />
+  const { months, categories, top, statuses } = stats.data
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Bars title="Sales by month" data={monthly(orders)} format={money} />
-      <Bars title="Sales by category" data={group(sales.flatMap((o) => o.items.map((i) => ({ ...i, cat: products.find((p) => p.id === i.productId)?.category || 'Other' }))), (i) => i.cat, (i) => i.price * i.qty)} format={money} />
-      <Bars title="Top products (units sold)" data={[...products].sort((a, b) => b.sold - a.sold).slice(0, 6).map((p) => [p.name, p.sold])} />
-      <Bars title="Orders by status" data={group(orders, (o) => o.status, () => 1)} />
+      <Bars title="Sales in the last 12 months" data={lastMonths(months, 12)} format={money} />
+      <Bars title="Sales by category" data={categories.map((c) => [c.name, c.sales / 100])} format={money} />
+      <Bars title="Top products (units sold)" data={top.map((p) => [p.name, p.units])} />
+      <Bars title="Orders by status" data={Object.entries(statuses).map(([s, n]) => [label(s), n]).sort((a, b) => b[1] - a[1])} />
     </div>
   )
 }
 
 export function Revenue() {
-  const { db, shop, orders } = useMine()
-  const rate = db.settings.commission
-  const months = [...new Set(orders.filter(isSale).map((o) => o.date.slice(0, 7)))].sort()
-  const rows = months.map((m) => {
-    const list = orders.filter((o) => isSale(o) && o.date.startsWith(m))
-    const sales = list.reduce((s, o) => s + net(o), 0)
-    return [m, list.length, sales, Math.round((sales * rate) / 100), Math.round(sales * (1 - rate / 100))]
-  })
-  const total = rows.reduce((t, r) => t.map((x, i) => (i < 1 ? 'Total' : x + r[i])), ['', 0, 0, 0, 0])
+  const { shop } = useStore()
+  const stats = useApi('/seller/stats')
+  if (!stats.data) return <Waiting on={stats} title="Your revenue could not be loaded" />
+  const { months, commissionRate } = stats.data
+  const sum = (key) => months.reduce((total, m) => total + m[key], 0)
+  const total = { month: 'Total', orders: sum('orders'), sales: sum('sales'), commission: sum('commission'), net: sum('net') }
+  const csv = months.map((m) => [m.month, m.orders, ...[m.sales, m.commission, m.net].map((n) => (n / 100).toFixed(2))])
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-3"><p className="text-sm text-ink/70">Marketplace commission is {rate}% of each sale. Accepted, shipped and delivered orders are included.</p>
-        <button className="btn btn-light btn-sm" onClick={() => downloadCsv(`revenue-${shop.shopName}.csv`, [['Month', 'Orders', 'Sales', 'Commission', 'You receive'], ...rows])}>Download CSV</button></div>
-      <Table empty="No sales yet" head={['Month', 'Orders', 'Sales', `Commission (${rate}%)`, 'You receive']} rows={[...rows, ...(rows.length ? [total] : [])].map((r) => ({ key: r[0], cells: [r[0], r[1], money(r[2]), money(r[3]), money(r[4])] }))} />
+      <div className="mb-4 flex flex-wrap items-center gap-3"><p className="text-sm text-ink/70">Your commission rate is {commissionRate}%. Orders count once you accept them. Rejected and cancelled orders do not.</p>
+        <button className="btn btn-light btn-sm" disabled={!months.length} onClick={() => downloadCsv(`revenue-${shop.shopName}.csv`, [['Month', 'Orders', 'Sales', 'Commission', 'You receive'], ...csv])}>Download CSV</button></div>
+      <Table empty="No sales yet" head={['Month', 'Orders', 'Sales', 'Commission', 'You receive']} rows={(months.length ? [...months, total] : []).map((m) => ({ key: m.month, cells: [m === total ? <b>Total</b> : monthName(m.month), m.orders, rupees(m.sales), rupees(m.commission), rupees(m.net)] }))} />
     </>
   )
 }
@@ -265,15 +288,20 @@ export function Reviews() {
 }
 
 export function Payments() {
-  const { orders } = useMine()
-  return <Table empty="No payments yet" head={['Order', 'Date', 'Method', 'Reference', 'Amount', 'Status']} rows={orders.map((o) => ({ key: o.id, cells: [o.id, o.date, o.payment.method, o.payment.ref || '—', money(o.total), <Badge>{o.payment.status}</Badge>] }))} />
+  const found = useOrders('all')
+  if (!found.orders) return <Waiting on={found} title="Your payments could not be loaded" />
+  return (
+    <>
+      <Table empty="No payments yet" head={['Order', 'Date', 'Method', 'Reference', 'Amount', 'Status']} rows={found.orders.map((o) => ({ key: o.id, cells: [o.id, niceDate(o.date), o.payment.method, o.payment.ref || '—', money(o.total), <Badge>{o.payment.status}</Badge>] }))} />
+      {found.pager}
+    </>
+  )
 }
 
 export function Payout() {
-  const { db, shop, run } = useStore()
-  const { orders } = useMine()
-  const bal = balance(db, shop.id)
-  const mine = db.payouts.filter((p) => p.sellerId === shop.id)
+  const { shop, attempt } = useStore()
+  const [busy, setBusy] = useState(false)
+  const earnings = useApi('/seller/earnings')
   const b = shop.bank
   const form = useForm({ bankName: b.bankName, holder: b.holder, account: '', esewa: b.esewa, khalti: b.khalti, mobile: b.mobile }, {
     bankName: 'required', holder: 'required',
@@ -282,17 +310,19 @@ export function Payout() {
   })
   const { send } = useCatalogActions()
   const save = ({ account, ...bank }) => send(() => api.patch('/seller/shop', { bank: { ...bank, ...(account && { account }) } }), 'Payout details saved.', form)
-  const request = () => run((d) => {
-    const amount = balance(d, shop.id)
-    if (amount <= 0) throw new Error('You have no balance to withdraw yet.')
-    d.payouts.unshift({ id: uid('po'), sellerId: shop.id, amount, status: 'Requested', date: today() })
-    act.notify(d, 'admin', `Payout request of ${money(amount)} from ${shop.shopName}.`)
-  }, 'Payout requested.')
+  const request = async () => {
+    setBusy(true)
+    await attempt(() => api.post('/seller/payouts'), 'Payout requested.')
+    setBusy(false)
+    earnings.reload()
+  }
+  if (!earnings.data) return <Waiting on={earnings} title="Your earnings could not be loaded" />
+  const { available, waiting, earned, paid, payouts } = earnings.data
   return (
     <div className="space-y-6">
-      <Stats items={[['Available to withdraw', money(bal)], ['Earned after commission', money(earned(db, orders))], ['Payouts so far', money(mine.filter((p) => p.status === 'Paid').reduce((s, p) => s + p.amount, 0))]]} />
-      <button className="btn btn-dark" disabled={bal <= 0} onClick={request}>Request payout of {money(bal)}</button>
-      <Table empty="No payout requests yet" head={['Date', 'Amount', 'Status']} rows={mine.map((p) => ({ key: p.id, cells: [p.date, money(p.amount), <Badge>{p.status}</Badge>] }))} />
+      <Stats items={[['Available to withdraw', rupees(available)], ['Waiting (7 days after delivery)', rupees(waiting)], ['Earned after commission', rupees(earned)], ['Paid out so far', rupees(paid)]]} />
+      <button className="btn btn-dark" disabled={!available || busy || earnings.reloading} onClick={request}>Request payout of {rupees(available)}</button>
+      <Table empty="No payout requests yet" head={['Date', 'Sales covered', 'Amount', 'Reference', 'Status']} rows={payouts.map((p) => ({ key: p.id, cells: [niceDate(day(p.createdAt)), p.orders, rupees(p.amount), p.reference || '—', <Badge>{label(p.status)}</Badge>] }))} />
       <form noValidate onSubmit={form.submit(save)} className="card grid gap-3 sm:grid-cols-2">
         <h2 className="text-xl sm:col-span-2">Payout details</h2>
         <Field form={form} name="bankName" label="Bank name" /><Field form={form} name="holder" label="Account holder" />

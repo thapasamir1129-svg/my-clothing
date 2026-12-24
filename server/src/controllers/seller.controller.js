@@ -1,3 +1,5 @@
+import * as earnings from '../services/earnings.service.js'
+import * as orders from '../services/order.service.js'
 import * as products from '../services/product.service.js'
 import * as sellers from '../services/seller.service.js'
 import { signUpload } from '../services/upload.service.js'
@@ -19,3 +21,10 @@ export async function deleteProduct(req, res) {
   res.json({ data: null })
 }
 export const postUpload = (req, res) => res.json({ data: signUpload(req.shop._id, config(req)) })
+
+export const getStats = async (req, res) => res.json({ data: await earnings.getStats(req.shop) })
+export const getOrders = async (req, res) => res.json(await orders.listSellerOrders(req.shop._id, req.valid.query))
+export const getOrder = async (req, res) => res.json({ data: await orders.getSellerOrder(req.shop._id, req.valid.params.number) })
+export const putOrderStatus = async (req, res) => res.json({ data: await orders.moveSellerOrder(req.shop._id, req.valid.params.number, req.valid.body.status) })
+export const getEarnings = async (req, res) => res.json({ data: await earnings.getEarnings(req.shop._id) })
+export const postPayout = async (req, res) => res.status(201).json({ data: await earnings.requestPayout(req.shop) })

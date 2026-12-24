@@ -88,6 +88,17 @@ export function Table({ head, rows, empty = 'Nothing here yet' }) {
   )
 }
 
+export function Pager({ page, totalPages, onPage }) {
+  if (!(totalPages > 1)) return null
+  return (
+    <nav aria-label="Pages" className="mt-4 flex items-center gap-3 text-sm">
+      <button className="btn btn-light btn-sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button>
+      <span>Page {page} of {totalPages}</span>
+      <button className="btn btn-light btn-sm" disabled={page >= totalPages} onClick={() => onPage(page + 1)}>Next</button>
+    </nav>
+  )
+}
+
 export const Stats = ({ items }) => (
   <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
     {items.map(([label, value]) => (

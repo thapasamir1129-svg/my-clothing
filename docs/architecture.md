@@ -75,6 +75,15 @@
 6. The parent status is worked out from its sub-orders, for example "Partly shipped".
 7. The delivery fee stays on the parent order. Today it is charged to the first seller's order.
 
+## Seller orders and earnings
+- The commission rate, commission and net amount are saved on each sub-order, so a later rate change never alters old sales.
+- Commission is taken after the shop's own discount. Sitewide coupons do not lower what a seller earns.
+- Delivery writes one Commission record. Its unique sub-order means a sale cannot be paid twice.
+- Earnings unlock 7 days after delivery. A payout request takes everything unlocked, in one transaction.
+- Rejecting an order returns its stock. If it was paid online, it is marked "Refund due" for Phase 10.
+- Online orders cannot be accepted until they are paid.
+- Months in reports follow Nepal time.
+
 ## Payments
 - **Cash on Delivery:** marked paid when the sub-order is delivered.
 - **eSewa and Khalti:** the server starts the payment, then checks the result with the provider before marking it paid.

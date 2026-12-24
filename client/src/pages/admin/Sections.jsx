@@ -9,10 +9,25 @@ import { Badge, Bars, Empty, Field, Modal, Stats, Submit, Table, useForm } from 
 import ProductImage from '../../components/ProductImage.jsx'
 import Coupons from '../../components/Coupons.jsx'
 import ProductForm from '../seller/ProductForm.jsx'
-import { OrderActions, OrderBody } from '../seller/Sections.jsx'
+import { OrderBody } from '../seller/Sections.jsx'
 import { byDate, downloadCsv, group, isSale, monthly, net } from '../../lib/finance.js'
 import { money, uid } from '../../lib/utils.js'
 import { PAYMENT_METHODS } from '../../data/seed.js'
+
+// The order pages below still use the demo orders. They move to the server in Phase 8.
+const NEXT = {
+  Pending: [['Accepted', 'Accept'], ['Rejected', 'Reject']], Accepted: [['Processing', 'Mark processing']],
+  Processing: [['Shipped', 'Mark shipped']], Shipped: [['Delivered', 'Mark delivered']],
+}
+function OrderActions({ order, admin }) {
+  const { run, confirm } = useStore()
+  const set = (status, label) => run((d) => act.setOrderStatus(d, order.id, status), `Order ${order.id}: ${status.toLowerCase()}.`)
+  const acts = [...(NEXT[order.status] || []), ...(admin && !['Delivered', 'Rejected', 'Cancelled'].includes(order.status) ? [['Cancelled', 'Cancel order']] : [])]
+  return acts.map(([status, label]) => (
+    <button key={status} className={`btn btn-sm ${['Rejected', 'Cancelled'].includes(status) ? 'btn-danger' : 'btn-light'}`}
+      onClick={() => (['Rejected', 'Cancelled'].includes(status) ? confirm(`${label} for ${order.id}? The customer will be told and stock is returned.`, () => set(status)) : set(status))}>{label}</button>
+  ))
+}
 
 const shopOf = (db, id) => db.sellers.find((s) => s.id === id)
 const sales = (db) => db.orders.filter(isSale)

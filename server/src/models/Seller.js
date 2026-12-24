@@ -13,6 +13,7 @@ const sellerSchema = new mongoose.Schema({
   bank: { bankName: String, holder: String, accountLast4: String, esewa: String, khalti: String, mobile: String },
   status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending', index: true },
   note: { type: String, default: '' }, // why the application was rejected
+  commissionRate: { type: Number, default: null, min: 0, max: 100 }, // null: the marketplace's normal rate
   suspended: { type: Boolean, default: false }, // follows the owner's account
 }, { timestamps: true })
 

@@ -326,6 +326,58 @@
               "raw": "{\n  \"discountPrice\": 80000\n}"
             }
           }
+        },
+        {
+          "name": "My orders",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/seller/orders?show=active"
+          }
+        },
+        {
+          "name": "One order",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/seller/orders/MC-2014"
+          }
+        },
+        {
+          "name": "Accept an order",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/seller/orders/MC-2014/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"accepted\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Statistics",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/seller/stats"
+          }
+        },
+        {
+          "name": "Earnings",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/seller/earnings"
+          }
+        },
+        {
+          "name": "Request a payout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/seller/payouts"
+          }
         }
       ]
     },

@@ -3,6 +3,7 @@ import * as seller from '../controllers/seller.controller.js'
 import { requireAuth, requireRole, requireShop } from '../middleware/auth.js'
 import { validate } from '../middleware/validate.js'
 import * as v from '../validators/catalog.validators.js'
+import * as o from '../validators/order.validators.js'
 
 export function createSellerRoutes() {
   const routes = Router()
@@ -19,5 +20,12 @@ export function createSellerRoutes() {
   routes.put('/products/:id/stock', validate({ params: v.idParams, body: v.stockBody }), seller.putStock)
   routes.delete('/products/:id', validate({ params: v.idParams }), seller.deleteProduct)
   routes.post('/uploads', seller.postUpload)
+
+  routes.get('/stats', seller.getStats)
+  routes.get('/orders', validate({ query: o.ordersQuery }), seller.getOrders)
+  routes.get('/orders/:number', validate({ params: o.numberParams }), seller.getOrder)
+  routes.put('/orders/:number/status', validate({ params: o.numberParams, body: o.sellerStepBody }), seller.putOrderStatus)
+  routes.get('/earnings', seller.getEarnings)
+  routes.post('/payouts', seller.postPayout)
   return routes
 }

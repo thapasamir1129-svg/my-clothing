@@ -7,6 +7,9 @@ import { Category } from '../src/models/Category.js'
 import { Product } from '../src/models/Product.js'
 import { Seller } from '../src/models/Seller.js'
 import { User } from '../src/models/User.js'
+import { Order } from '../src/models/Order.js'
+import { PARTS } from '../src/services/product.service.js'
+import { SAMPLE_ORDERS, saveSampleOrder } from './sample-orders.js'
 import { hashPassword } from '../src/services/auth.service.js'
 import { slugify } from '../src/utils/slugify.js'
 
@@ -36,7 +39,7 @@ try {
   const sita = await User.findOne({ email: 'customer@myclothing.test' })
   if (!(await Address.exists({ user: sita._id }))) await Address.create({ user: sita._id, name: 'Sita Sharma', phone: '9800000000', line: 'Baneshwor, Ward 10', city: 'Kathmandu', district: 'Kathmandu' })
 
-  const count = { categories: 0, shops: 0, products: 0 }
+  const count = { categories: 0, shops: 0, products: 0, orders: 0 }
   const category = async (name, parent) => {
     const key = { slug: slugify(name), parent }
     const found = await Category.findOne(key)
@@ -64,7 +67,21 @@ try {
     await Product.create({ ...p, ...places[`${category}/${sub}`], _id: fixedId('ca7a10', i + 1), seller: shops[shop]._id, variants, price: price * 100, discountPrice: discountPrice ? discountPrice * 100 : null, createdAt: new Date(added) })
     count.products++
   }
-  console.log(`created  ${count.categories} categories, ${count.shops} shops, ${count.products} products`)
+  const buyers = [sita, await User.findOne({ email: 'ramesh@myclothing.test' })]
+  for (const [i, [daysAgo, buyer, method, items, statuses]] of SAMPLE_ORDERS.entries()) {
+    const number = `MC-${2001 + i}`
+    if (await Order.exists({ number })) continue
+    const lines = []
+    for (const [n, qty] of items) {
+      const product = await Product.findById(fixedId('ca7a10', n)).populate(PARTS)
+      if (product) lines.push({ product, variant: product.variants[0]._id, qty })
+    }
+    if (lines.length !== items.length) continue // a sample product was deleted
+    const customer = buyers[buyer]
+    await saveSampleOrder({ number, customer, method, lines, statuses, at: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000), address: { name: customer.name, phone: customer.phone, line: 'Baneshwor, Ward 10', city: 'Kathmandu', district: 'Kathmandu' } })
+    count.orders++
+  }
+  console.log(`created  ${count.categories} categories, ${count.shops} shops, ${count.products} products, ${count.orders} orders`)
 } catch (error) {
   console.error(error.message)
   process.exitCode = 1

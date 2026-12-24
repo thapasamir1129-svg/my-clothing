@@ -1,0 +1,21 @@
+import mongoose from 'mongoose'
+import { ORDER_FLOW, PAYMENT_METHODS } from '../config/orders.js'
+
+const money = { type: Number, required: true, min: 0, validate: { validator: Number.isInteger, message: 'Money is whole paisa.' } }
+
+// What the customer sees: one order, whatever number of shops it came from. Each shop's part is a SubOrder.
+const orderSchema = new mongoose.Schema({
+  number: { type: String, required: true, unique: true },
+  customer: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true }, // null for guests
+  email: { type: String, required: true },
+  address: { name: String, phone: String, line: String, city: String, district: String }, // a copy, so later edits change nothing here
+  subtotal: money, discount: money, deliveryFee: money, total: money,
+  payment: {
+    method: { type: String, enum: PAYMENT_METHODS, required: true },
+    status: { type: String, enum: ['pending', 'paid', 'failed'], default: 'pending' },
+    ref: { type: String, default: '' },
+  },
+  status: { type: String, enum: [...ORDER_FLOW, 'partly_shipped', 'partly_delivered', 'cancelled'], default: 'pending' }, // worked out from the parts
+}, { timestamps: true })
+
+export const Order = mongoose.model('Order', orderSchema)

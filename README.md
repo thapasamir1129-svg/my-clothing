@@ -10,9 +10,11 @@ See [docs/architecture.md](docs/architecture.md) for the full design.
 - [x] Phase 4: login and roles
 - [x] Phase 5: shops, products and categories
 - [x] Phase 6: customer shopping
-- [ ] Phase 7: seller dashboard
+- [x] Phase 7: seller dashboard
+- [ ] Phase 8: admin dashboard
 
-Accounts, shops, products, bags, wishlists and addresses are on the server. Orders, reviews and coupons still use a
+Accounts, shops, products, bags, wishlists, addresses and the seller's orders and earnings are on the server.
+The seller dashboard shows sample orders until Phase 9. Checkout, customer and admin orders, reviews and coupons still use a
 temporary demo database in the browser (`client/src/store`), so demo orders do not change the real stock.
 Each phase moves part of it to the API. Payments are screens only, so do not enter real details.
 
