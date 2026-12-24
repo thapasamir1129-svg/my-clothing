@@ -1,14 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { FiColumns, FiHeart, FiRefreshCw, FiTruck } from 'react-icons/fi'
 import { useStore } from '../store/store.jsx'
 import * as act from '../store/actions.js'
-import { Grid, Options, Price, useCatalog, useCompare, useWish } from '../components/ProductCard.jsx'
+import { Grid, Options, Price, useBuy, useCatalog, useCompare, useWish } from '../components/ProductCard.jsx'
 import ProductImage from '../components/ProductImage.jsx'
-import { Empty, Modal, Stars } from '../components/ui.jsx'
-import { average, today, uid } from '../lib/utils.js'
-
-const chart = [['XS', '34', '27'], ['S', '36', '29'], ['M', '38', '31'], ['L', '40', '33'], ['XL', '42', '35'], ['XXL', '44', '37']]
+import SizeGuide, { hasSizes } from '../components/SizeGuide.jsx'
+import { Empty, Modal, Stars, useTitle } from '../components/ui.jsx'
+import { average, finalPrice, money, niceDate, today, uid } from '../lib/utils.js'
 
 function Gallery({ product, color }) {
   const [view, setView] = useState(0)
@@ -20,7 +19,7 @@ function Gallery({ product, color }) {
   }
   return (
     <div>
-      <div className="cursor-zoom-in overflow-hidden rounded-3xl bg-mist" onPointerMove={move} onPointerLeave={() => setZoom(null)}>
+      <div className="cursor-zoom-in overflow-hidden rounded-3xl bg-mist" onPointerMove={(e) => e.pointerType === 'mouse' && move(e)} onPointerLeave={() => setZoom(null)}>
         <div className="p-8 transition-transform duration-200" style={{ transform: zoom ? 'scale(2)' : 'none', transformOrigin: zoom || 'center' }}>
           <ProductImage product={product} color={color} view={view} />
         </div>
@@ -41,13 +40,16 @@ export default function ProductPage() {
 
 function Details({ product }) {
   const { db, run, user, toast } = useStore()
+  useTitle(product.name)
   const all = useCatalog()
   const go = useNavigate()
-  const [color, setColor] = useState(product.colors[0])
-  const [size, setSize] = useState('')
+  const buy = useBuy(product)
+  const { color } = buy
+  const buttons = useRef(null)
+  const [stuck, setStuck] = useState(false)
   const [qty, setQty] = useState(1)
   const [guide, setGuide] = useState(false)
-  const [tab, setTab] = useState('Description')
+  const [tab, setTab] = useState('Details')
   const [question, setQuestion] = useState('')
   const [review, setReview] = useState({ rating: 5, text: '' })
   const [wished, toggleWish] = useWish(product)
@@ -56,20 +58,28 @@ function Details({ product }) {
   const reviews = db.reviews.filter((r) => r.productId === product.id && !r.hidden)
   const questions = db.questions.filter((q) => q.productId === product.id)
   const bought = user && db.orders.some((o) => o.customerId === user.id && o.status === 'Delivered' && o.items.some((i) => i.productId === product.id))
+  const waiting = db.waitlist.some((w) => w.productId === product.id && w.userId === user?.id)
   const reviewed = reviews.some((r) => r.userId === user?.id)
 
   useEffect(() => {
-    window.scrollTo(0, 0)
     run((d) => {
       d.recent = [product.id, ...d.recent.filter((x) => x !== product.id)].slice(0, 8)
       const p = d.products.find((x) => x.id === product.id); if (p) p.views += 1
     })
   }, [product.id])
 
+  // On phones, a buy bar appears once the main buttons have scrolled away.
+  useEffect(() => {
+    const watch = new IntersectionObserver((list) => setStuck(!list.at(-1).isIntersecting), { rootMargin: '0px 0px 100000px 0px' }) // the margin makes only "above the screen" count as gone
+    watch.observe(buttons.current)
+    return () => watch.disconnect()
+  }, [])
+
   const add = (then) => {
-    if (!size) return toast('Choose a size first.', true)
-    if (run((d) => act.addToCart(d, product.id, size, color, qty), then ? '' : 'Added to cart.') && then) go(then)
+    if (!buy.add(qty, !then)) document.getElementById('size-options')?.scrollIntoView({ block: 'center' })
+    else if (then) go(then)
   }
+  const related = all.filter((p) => p.id !== product.id && p.stock > 0 && (p.category === product.category || (p.sub === product.sub && (p.gender === 'Kids') === (product.gender === 'Kids'))))
   const ask = (e) => {
     e.preventDefault()
     if (!question.trim()) return toast('Write your question first.', true)
@@ -87,57 +97,64 @@ function Details({ product }) {
 
   return (
     <>
-      <p className="mb-4 text-sm text-ink/60"><Link to="/shop">Shop</Link> / <Link to={`/category/${encodeURIComponent(product.category)}`}>{product.category}</Link> / {product.sub}</p>
+      <nav aria-label="Breadcrumb" className="mb-4 text-sm text-ink/70"><Link className="link" to="/shop">Shop</Link> / <Link className="link" to={`/category/${encodeURIComponent(product.category)}`}>{product.category}</Link> / <Link className="link" to={`/category/${encodeURIComponent(product.category)}?sub=${encodeURIComponent(product.sub)}`}>{product.sub}</Link></nav>
       <div className="grid gap-8 md:grid-cols-2">
         <Gallery product={product} color={color} />
         <div>
-          <p className="text-sm text-ink/60">{product.brand}</p>
+          <Link to={`/shop?brand=${encodeURIComponent(product.brand)}`} className="link text-sm">{product.brand}</Link>
           <h1 className="text-3xl sm:text-4xl">{product.name}</h1>
-          <div className="my-2"><Stars value={average(reviews)} count={reviews.length} /></div>
+          {reviews.length > 0 && <button className="my-2 block" onClick={() => { setTab('Reviews'); document.getElementById('details').scrollIntoView() }}><Stars value={average(reviews)} count={reviews.length} /></button>}
           <Price product={product} big />
-          <Options product={product} size={size} setSize={setSize} color={color} setColor={setColor} />
-          <button className="mt-2 text-sm underline" onClick={() => setGuide(true)}>Size guide</button>
+          <p className="mt-3 text-ink/80">{product.description}</p>
+          <Options product={product} {...buy}>{hasSizes(product) && <button className="link" onClick={() => setGuide(true)}>Size guide</button>}</Options>
+          {product.fit && <p className="mt-3 text-sm text-ink/70">{product.fit}</p>}
 
           <div className="mt-5 flex items-center gap-3">
             <span className="text-sm font-medium">Quantity</span>
             <button className="btn btn-light btn-sm" aria-label="Decrease quantity" disabled={qty <= 1} onClick={() => setQty(qty - 1)}>−</button>
             <span>{qty}</span>
             <button className="btn btn-light btn-sm" aria-label="Increase quantity" disabled={qty >= product.stock} onClick={() => setQty(qty + 1)}>+</button>
-            <span className={`text-sm ${product.stock ? 'text-green-800' : 'text-red-700'}`}>{product.stock ? `Available (${product.stock} left)` : 'Out of Stock'}</span>
+            <span className={`text-sm ${product.stock > 5 ? 'text-green-800' : 'text-red-700'}`}>{!product.stock ? 'Sold out' : product.stock <= 5 ? `Only ${product.stock} left` : 'In stock'}</span>
           </div>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <button className="btn btn-dark flex-1" disabled={!product.stock} onClick={() => add()}>Add to cart</button>
-            <button className="btn btn-light flex-1" disabled={!product.stock} onClick={() => add('/checkout')}>Buy now</button>
+          <div ref={buttons} className="mt-5 flex flex-wrap gap-2">
+            {product.stock ? <>
+              <button className="btn btn-dark min-h-12 flex-1 basis-full sm:basis-0" onClick={() => add()}>Add to bag</button>
+              <button className="btn btn-light min-h-12 flex-1 whitespace-nowrap" onClick={() => add('/checkout')}>Buy now</button>
+            </> : <button className="btn btn-dark min-h-12 flex-1" disabled={waiting} onClick={() => run((d) => act.joinWaitlist(d, product.id), 'We will tell you in your notifications when it is back.')}>{waiting ? 'We will tell you when it is back' : 'Tell me when it is back'}</button>}
             <button className="btn btn-light" onClick={toggleWish} aria-label="Wishlist"><FiHeart className={wished ? 'fill-red-600 text-red-600' : ''} /></button>
             <button className="btn btn-light" onClick={toggleCompare} aria-label="Compare"><FiColumns className={compared ? 'text-amber-700' : ''} /></button>
           </div>
 
           <div className="mt-6 space-y-3 rounded-2xl bg-mist p-4 text-sm">
-            <p className="flex gap-3"><FiTruck className="mt-1 shrink-0" /><span>{product.shipping} Delivery {db.settings.feeValley} rupees in Kathmandu Valley, {db.settings.feeOutside} outside. Free above {db.settings.freeFrom}.</span></p>
-            <p className="flex gap-3"><FiRefreshCw className="mt-1 shrink-0" /><span>{product.returns}</span></p>
+            <p className="flex gap-3"><FiTruck className="mt-1 shrink-0" /><span>{product.shipping} Delivery costs {money(db.settings.feeValley)} in Kathmandu Valley and {money(db.settings.feeOutside)} elsewhere. It is free on orders of {money(db.settings.freeFrom)} or more.</span></p>
+            <p className="flex gap-3"><FiRefreshCw className="mt-1 shrink-0" /><span>{product.returns} <Link className="link" to="/delivery">Delivery and returns</Link></span></p>
             <p className="border-t border-ink/10 pt-3">Sold by <b>{seller.shopName}</b>, {seller.address}<br /><span className="text-ink/60">{seller.description}</span></p>
           </div>
         </div>
       </div>
 
-      <div className="mt-10 flex gap-2 overflow-x-auto border-b border-ink/10">
-        {['Description', `Reviews (${reviews.length})`, `Questions (${questions.length})`].map((t) => {
+      <div id="details" className="mt-10 flex gap-2 overflow-x-auto border-b border-ink/10">
+        {['Details', `Reviews (${reviews.length})`, `Questions (${questions.length})`].map((t) => {
           const key = t.split(' ')[0]
           return <button key={key} onClick={() => setTab(key)} className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm ${tab === key ? 'border-ink font-medium' : 'border-transparent'}`}>{t}</button>
         })}
       </div>
       <div className="max-w-2xl py-5 text-sm">
-        {tab === 'Description' && <>
-          <p>{product.description}</p>
-          <dl className="mt-3 grid grid-cols-2 gap-1">
-            {[['Material', product.fabric], ['Gender', product.gender], ['SKU', product.sku]].map(([k, v]) => <div key={k} className="contents"><dt className="text-ink/60">{k}</dt><dd>{v}</dd></div>)}
+        {tab === 'Details' && <>
+          <dl className="grid grid-cols-[7rem_1fr] gap-x-4 gap-y-3">
+            {[['Material', product.fabric], ['Care', product.care], ['Fit', product.fit], ['For', product.gender], ['SKU', product.sku]].filter(([, v]) => v).map(([k, v]) => <div key={k} className="contents"><dt className="text-ink/60">{k}</dt><dd>{v}</dd></div>)}
           </dl>
         </>}
         {tab === 'Reviews' && <>
-          {!reviews.length && <p>No reviews yet.</p>}
+          {!reviews.length ? <p>No reviews yet.</p> : (
+            <div className="mb-4 flex flex-wrap items-center gap-6 rounded-2xl bg-mist p-4">
+              <p className="text-center"><span className="font-display text-4xl">{average(reviews).toFixed(1)}</span><br />out of 5</p>
+              <ul className="min-w-48 flex-1 space-y-1">{[5, 4, 3, 2, 1].map((n) => { const c = reviews.filter((r) => r.rating === n).length; return <li key={n} className="flex items-center gap-2 text-xs"><span className="w-10">{n} star</span><span className="h-1.5 flex-1 rounded-full bg-ink/10"><span className="block h-1.5 rounded-full bg-amber-500" style={{ width: `${(c / reviews.length) * 100}%` }} /></span><span className="w-4 text-right">{c}</span></li> })}</ul>
+            </div>
+          )}
           {reviews.map((r) => (
             <div key={r.id} className="border-b border-ink/10 py-3">
-              <p><Stars value={r.rating} /> <b>{r.name}</b> <span className="text-ink/50">{r.date}</span></p>
+              <p><Stars value={r.rating} /> <b>{r.name}</b> <span className="text-ink/65">{niceDate(r.date)} · Bought here</span></p>
               <p>{r.text}</p>
               {r.reply && <p className="mt-1 rounded-lg bg-mist p-2">Seller: {r.reply}</p>}
             </div>
@@ -151,19 +168,23 @@ function Details({ product }) {
           ) : !reviewed && <p className="mt-3 text-ink/60">You can review this after your order of it is delivered.</p>}
         </>}
         {tab === 'Questions' && <>
-          {questions.map((q) => <div key={q.id} className="border-b border-ink/10 py-3"><p><b>Q:</b> {q.text} <span className="text-ink/50">({q.name})</span></p><p><b>A:</b> {q.answer || 'Waiting for the seller.'}</p></div>)}
+          {questions.map((q) => <div key={q.id} className="border-b border-ink/10 py-3"><p><b>Q:</b> {q.text} <span className="text-ink/65">({q.name})</span></p><p><b>A:</b> {q.answer || 'Waiting for the seller.'}</p></div>)}
           <form onSubmit={ask} className="mt-4 flex gap-2"><input className="input" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask the seller a question" aria-label="Question" /><button className="btn btn-dark">Ask</button></form>
         </>}
       </div>
 
-      <h2 className="mt-8 mb-4 text-2xl">Related products</h2>
-      <Grid products={all.filter((p) => p.id !== product.id && (p.category === product.category || p.sub === product.sub)).slice(0, 4)} />
+      {related.length > 0 && <><h2 className="mt-8 mb-4 text-2xl">You may also like</h2><Grid products={related.slice(0, 4)} /></>}
+
+      {stuck && product.stock > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-ink/10 bg-white px-4 py-3 md:hidden">
+          <div className="min-w-0 flex-1 text-sm"><p className="truncate">{product.name}</p><p className="font-semibold">{money(finalPrice(product))}</p></div>
+          <button className="btn btn-dark" onClick={() => add()}>{buy.size ? 'Add to bag' : 'Choose a size'}</button>
+        </div>
+      )}
 
       {guide && (
         <Modal title="Size guide" onClose={() => setGuide(false)}>
-          <table className="w-full text-center text-sm"><thead className="bg-mist"><tr><th className="p-2">Size</th><th>Chest (inches)</th><th>Waist (inches)</th></tr></thead>
-            <tbody>{chart.map((r) => <tr key={r[0]} className="border-b border-ink/10">{r.map((c) => <td key={c} className="p-2">{c}</td>)}</tr>)}</tbody></table>
-          <p className="mt-3 text-xs text-ink/60">General guide for tops and bottoms. Ask the seller about shoes and fitted items.</p>
+          <SizeGuide product={product} />
         </Modal>
       )}
     </>

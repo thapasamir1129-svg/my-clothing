@@ -5,9 +5,9 @@ import * as act from '../store/actions.js'
 import { Badge, Empty, Field, Submit, useForm } from '../components/ui.jsx'
 import { money, uid } from '../lib/utils.js'
 import { PAYMENT_METHODS } from '../data/seed.js'
+import { DISTRICTS } from '../data/districts.js'
+import { sizeName } from '../components/ProductCard.jsx'
 import { Summary } from './Cart.jsx'
-
-export const DISTRICTS = ['Kathmandu', 'Lalitpur', 'Bhaktapur', 'Kaski', 'Chitwan', 'Rupandehi', 'Morang', 'Sunsari', 'Banke', 'Kailali', 'Makwanpur', 'Jhapa']
 
 export default function Checkout() {
   const { db, run, user } = useStore()
@@ -21,17 +21,15 @@ export default function Checkout() {
   const q = act.quote(db, code, form.values.district)
 
   if (!q.lines.length) return <Empty title="Nothing to check out"><Link className="btn btn-dark" to="/shop">Go to shop</Link></Empty>
-  if (user?.role !== 'customer') return (
-    <Empty title="Log in to check out" text={user ? 'Seller and admin accounts cannot place orders.' : 'Your cart will stay as it is.'}>
-      <Link className="btn btn-dark" to="/login" state={{ from: '/checkout' }}>Log in or register</Link>
-    </Empty>
-  )
+  if (user && user.role !== 'customer') return <Empty title="You cannot order from this account" text="Seller and admin accounts cannot place orders. Log out, or use a customer account." />
 
   const place = (v) => {
     const address = { name: v.name, email: v.email, phone: v.phone, line: v.line, city: v.city, district: v.district }
     const ids = run((d) => {
       const made = act.placeOrder(d, { address, method: v.method, code })
-      if (v.save) act.me(d).addresses.push({ id: uid('a'), ...address })
+      const me = act.me(d)
+      const known = me?.addresses.some((a) => a.line === address.line && a.city === address.city && a.district === address.district && a.name === address.name && a.phone === address.phone)
+      if (me && v.save && !known) me.addresses.push({ id: uid('a'), ...address })
       return made
     })
     if (ids) go(`/payment/${ids.join(',')}`, { replace: true })
@@ -41,16 +39,24 @@ export default function Checkout() {
     <form onSubmit={form.submit(place)} noValidate className="grid gap-8 lg:grid-cols-[1fr_22rem]">
       <div className="space-y-6">
         <h1 className="text-3xl">Checkout</h1>
+        {!user && <p className="rounded-2xl bg-mist p-4 text-sm">You can order as a guest. Have an account? <Link className="link" to="/login" state={{ from: '/checkout', code }}>Log in</Link> to use a saved address.</p>}
+        {user?.addresses.length > 1 && (
+          <label className="block text-sm font-medium">Use a saved address
+            <select className="input mt-1" onChange={(e) => { const { name, phone, line, city, district } = user.addresses[e.target.value]; form.setValues((v) => ({ ...v, name, phone, line, city, district })) }}>
+              {user.addresses.map((a, i) => <option key={a.id} value={i}>{a.name}, {a.line}, {a.city}</option>)}
+            </select>
+          </label>
+        )}
         <fieldset className="card grid gap-3 sm:grid-cols-2">
           <h2 className="text-xl sm:col-span-2">Customer information</h2>
-          <Field form={form} name="name" label="Full name" />
-          <Field form={form} name="phone" label="Phone number" inputMode="numeric" />
-          <Field form={form} name="email" label="Email" type="email" className="sm:col-span-2" />
+          <Field form={form} name="name" label="Full name" autoComplete="name" />
+          <Field form={form} name="phone" label="Mobile number" type="tel" autoComplete="tel-national" placeholder="98XXXXXXXX" />
+          <Field form={form} name="email" label="Email" type="email" autoComplete="email" className="sm:col-span-2" />
           <h2 className="mt-2 text-xl sm:col-span-2">Delivery address</h2>
-          <Field form={form} name="line" label="Street, tole, ward" className="sm:col-span-2" />
-          <Field form={form} name="city" label="City" />
+          <Field form={form} name="line" label="Street, tole, ward" autoComplete="street-address" className="sm:col-span-2" />
+          <Field form={form} name="city" label="City or municipality" autoComplete="address-level2" />
           <Field form={form} name="district" label="District" options={DISTRICTS} />
-          <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.values.save} onChange={(e) => form.set('save', e.target.checked)} /> Save this address</label>
+          {user && <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={form.values.save} onChange={(e) => form.set('save', e.target.checked)} /> Save this address</label>}
         </fieldset>
         <fieldset className="card">
           <h2 className="mb-3 text-xl">Payment method</h2>
@@ -64,8 +70,9 @@ export default function Checkout() {
         </fieldset>
       </div>
       <Summary q={q} code={code} setCode={setCode}>
-        <ul className="my-3 border-t border-ink/20 pt-3 text-sm">{q.lines.map((l) => <li key={l.productId + l.size + l.color}>{l.qty} × {l.product.name}</li>)}</ul>
+        <ul className="my-3 border-t border-ink/20 pt-3 text-sm">{q.lines.map((l) => <li key={l.productId + l.size + l.color}>{l.qty} × {l.product.name} <span className="text-ink/65">({l.color}, {sizeName(l.size)})</span></li>)}</ul>
         <Submit form={form} className="w-full">Place order</Submit>
+        <p className="mt-3 text-xs text-ink/70">By ordering you agree to our <Link className="link" to="/terms">terms</Link> and <Link className="link" to="/delivery">returns policy</Link>.</p>
       </Summary>
     </form>
   )
@@ -83,7 +90,7 @@ export function Payment() {
   const { ids } = useParams()
   const { db, run, user, toast } = useStore()
   const [ref, setRef] = useState('')
-  const orders = db.orders.filter((o) => ids.split(',').includes(o.id) && o.customerId === user?.id)
+  const orders = db.orders.filter((o) => ids.split(',').includes(o.id) && act.canSee(db, o))
   if (!orders.length) return <Empty title="Order not found" />
   const { method, status } = orders[0].payment
   const total = orders.reduce((s, o) => s + o.total, 0)
@@ -101,7 +108,7 @@ export function Payment() {
 
   return (
     <div className="card mx-auto max-w-xl text-center">
-      <h1 className="text-3xl">{status === 'Awaiting payment' ? `Pay with ${method}` : 'Order confirmed'}</h1>
+      <h1 className="text-3xl">{status === 'Awaiting payment' ? `Pay with ${method}` : 'Thank you. Your order is placed.'}</h1>
       <p className="mt-2 text-sm">Order {orders.map((o) => o.id).join(', ')} · Total <b>{money(total)}</b></p>
       <p className="my-3">Payment status: <Badge>{status}</Badge></p>
       {status === 'Awaiting payment' && <>
@@ -112,8 +119,9 @@ export function Payment() {
       </>}
       {status === 'Awaiting verification' && <p className="text-sm">We received your reference. An admin checks it before it is marked as paid.</p>}
       {status === 'Pay on delivery' && <p className="text-sm">Please keep {money(total)} ready for the delivery person.</p>}
+      {!user && <p className="mt-3 text-sm">Keep your order number. You need it and your mobile number to track the order.</p>}
       <div className="mt-6 flex flex-wrap justify-center gap-2">
-        <Link className="btn btn-dark" to="/account/orders">Track my order</Link>
+        <Link className="btn btn-dark" to={user ? '/account/orders' : '/track'}>Track my order</Link>
         <Link className="btn btn-light" to="/shop">Continue shopping</Link>
       </div>
     </div>

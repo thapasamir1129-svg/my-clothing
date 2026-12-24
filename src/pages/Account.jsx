@@ -4,9 +4,9 @@ import { useStore } from '../store/store.jsx'
 import * as act from '../store/actions.js'
 import { Badge, Empty, Field, Modal, Submit, Table, useForm } from '../components/ui.jsx'
 import { Grid, useCatalog } from '../components/ProductCard.jsx'
-import { hash, money, uid } from '../lib/utils.js'
+import { hash, money, niceDate, uid } from '../lib/utils.js'
 import { ORDER_FLOW } from '../data/seed.js'
-import { DISTRICTS } from './Checkout.jsx'
+import { DISTRICTS } from '../data/districts.js'
 
 const tabs = { profile: 'My profile', orders: 'My orders', wishlist: 'Wishlist', addresses: 'Saved addresses', payments: 'Payment history', returns: 'Returns and exchanges', notifications: 'Notifications', password: 'Change password' }
 
@@ -35,7 +35,7 @@ export function Track({ order }) {
   return (
     <ol className="grid grid-cols-5 gap-1 text-center text-[11px] sm:text-xs">
       {ORDER_FLOW.map((s, i) => (
-        <li key={s}><div className={`mb-1 h-1.5 rounded-full ${i <= at ? 'bg-ink' : 'bg-ink/10'}`} />{s}<br /><span className="text-ink/50">{order.history.find((h) => h.status === s)?.date.slice(5)}</span></li>
+        <li key={s}><div className={`mb-1 h-1.5 rounded-full ${i <= at ? 'bg-ink' : 'bg-ink/10'}`} />{s}<br /><span className="text-ink/65">{((h) => h && niceDate(h.date).replace(/ \d{4}$/, ''))(order.history.find((h) => h.status === s))}</span></li>
       ))}
     </ol>
   )
@@ -56,8 +56,8 @@ function Orders() {
     <div className="space-y-4">
       {orders.map((o) => (
         <article key={o.id} className="card">
-          <div className="flex flex-wrap justify-between gap-2"><h2 className="text-lg">{o.id}</h2><span className="text-sm">{o.date} · {money(o.total)} · <Badge>{o.payment.status}</Badge></span></div>
-          <ul className="my-3 text-sm">{o.items.map((i) => <li key={i.productId + i.size + i.color}><Link to={`/product/${i.productId}`} className="underline">{i.name}</Link> · {i.color}, {i.size} × {i.qty}</li>)}</ul>
+          <div className="flex flex-wrap justify-between gap-2"><h2 className="text-lg">{o.id}</h2><span className="text-sm">{niceDate(o.date)} · {money(o.total)} · <Badge>{o.payment.status}</Badge></span></div>
+          <ul className="my-3 text-sm">{o.items.map((i) => <li key={i.productId + i.size + i.color}><Link to={`/product/${i.productId}`} className="link">{i.name}</Link> · {i.color}, {i.size} × {i.qty}</li>)}</ul>
           <Track order={o} />
           <div className="mt-3 flex flex-wrap gap-2">
             {o.payment.status === 'Awaiting payment' && !['Rejected', 'Cancelled'].includes(o.status) && <Link className="btn btn-dark btn-sm" to={`/payment/${o.id}`}>Pay now</Link>}
@@ -127,7 +127,7 @@ export function Notifications({ to }) {
   return (
     <>
       <button className="btn btn-light btn-sm mb-3" onClick={() => run((d) => { d.notifications.forEach((n) => { if (n.to === to) n.read = true }) }, 'Marked as read.')}>Mark all as read</button>
-      <ul className="space-y-2">{list.map((n) => <li key={n.id} className={`rounded-xl p-3 text-sm ${n.read ? 'bg-mist' : 'bg-beige font-medium'}`}>{n.text} <span className="text-xs text-ink/50">{n.date}</span></li>)}</ul>
+      <ul className="space-y-2">{list.map((n) => <li key={n.id} className={`rounded-xl p-3 text-sm ${n.read ? 'bg-mist' : 'bg-beige font-medium'}`}>{n.text} <span className="text-xs text-ink/65">{niceDate(n.date)}</span></li>)}</ul>
     </>
   )
 }

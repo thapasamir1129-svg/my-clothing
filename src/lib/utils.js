@@ -1,6 +1,8 @@
 export const money = (n) => `Rs. ${Math.round(n || 0).toLocaleString('en-IN')}`
 export const uid = (p) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
-export const today = () => new Date().toISOString().slice(0, 10)
+// The date where the shopper is, not in London.
+export const today = () => new Date().toLocaleDateString('en-CA')
+export const niceDate = (d) => new Date(`${d}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 export const finalPrice = (p) => (p.discountPrice > 0 && p.discountPrice < p.price ? p.discountPrice : p.price)
 export const offPct = (p) => Math.round((1 - finalPrice(p) / p.price) * 100)
 export const average = (list) => (list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length : 0)

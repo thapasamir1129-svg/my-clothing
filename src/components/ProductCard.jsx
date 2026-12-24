@@ -1,42 +1,62 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FiColumns, FiEye, FiHeart, FiShoppingBag } from 'react-icons/fi'
+import { FiColumns, FiHeart, FiShoppingBag } from 'react-icons/fi'
 import { useStore } from '../store/store.jsx'
 import * as act from '../store/actions.js'
 import { average, finalPrice, money, offPct } from '../lib/utils.js'
 import { COLORS } from '../data/seed.js'
 import ProductImage from './ProductImage.jsx'
-import { Badge, Modal, Stars } from './ui.jsx'
+import { Modal, Stars } from './ui.jsx'
 
 export const Price = ({ product, big }) => (
   <p className={`flex flex-wrap items-baseline gap-x-2 ${big ? 'text-2xl' : 'text-sm'}`}>
     <span className="font-semibold">{money(finalPrice(product))}</span>
     {offPct(product) > 0 && <>
-      <s className="text-ink/45">{money(product.price)}</s>
+      <s className="text-ink/65"><span className="sr-only">Was </span>{money(product.price)}</s>
       <span className="text-red-700">{offPct(product)}% off</span>
     </>}
   </p>
 )
 
-export function Options({ product, size, setSize, color, setColor }) {
+export const sizeName = (s) => (s === 'Free' ? 'One size' : s)
+
+export function Options({ product, size, setSize, color, setColor, error, children }) {
   return (
     <>
-      <p className="mt-4 mb-2 text-sm font-medium">Colour: {color}</p>
-      <div className="flex flex-wrap gap-2">
+      <p className="mt-5 mb-2 text-sm font-medium">Colour: <span className="font-normal">{color}</span></p>
+      <div className="flex flex-wrap gap-1.5">
         {product.colors.map((c) => (
-          <button key={c} onClick={() => setColor(c)} aria-label={c} aria-pressed={c === color} className="rounded-full border-2 border-transparent p-0.5 aria-pressed:border-ink">
-            <span className="block size-7 rounded-full border border-ink/15" style={{ background: COLORS[c] }} />
+          <button type="button" key={c} onClick={() => setColor(c)} aria-label={c} aria-pressed={c === color} className="rounded-full border-2 border-transparent p-0.5 aria-pressed:border-ink">
+            <span className="block size-8 rounded-full border border-ink/20" style={{ background: COLORS[c] }} />
           </button>
         ))}
       </div>
-      <p className="mt-4 mb-2 text-sm font-medium">Size</p>
-      <div className="flex flex-wrap gap-2">
+      <div className="mt-5 mb-2 flex items-center justify-between gap-3 text-sm">
+        <p className="font-medium">Size{size && <>: <span className="font-normal">{sizeName(size)}</span></>}</p>{children}
+      </div>
+      <div className="flex flex-wrap gap-2" id="size-options">
         {product.sizes.map((s) => (
-          <button key={s} onClick={() => setSize(s)} aria-pressed={s === size} className="h-10 min-w-10 rounded-full border border-ink/25 px-3 text-sm aria-pressed:bg-ink aria-pressed:text-white">{s}</button>
+          <button type="button" key={s} onClick={() => setSize(s)} aria-pressed={s === size} className="chip">{sizeName(s)}</button>
         ))}
       </div>
+      {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
     </>
   )
+}
+
+// Choosing options and adding to the bag. The size is never guessed, unless there is only one.
+export function useBuy(product) {
+  const { run, setBagOpen } = useStore()
+  const [size, setSize] = useState(product.sizes.length === 1 ? product.sizes[0] : '')
+  const [color, setColor] = useState(product.colors[0])
+  const [error, setError] = useState('')
+  const add = (qty = 1, open = true) => {
+    if (!size) { setError('Choose a size first.'); return false }
+    if (!run((d) => act.addToCart(d, product.id, size, color, qty))) return false
+    if (open) setBagOpen(true)
+    return true
+  }
+  return { size, color, error, setColor, setSize: (s) => { setSize(s); setError('') }, add }
 }
 
 export function useWish(product) {
@@ -58,20 +78,18 @@ export function useCompare(product) {
 }
 
 function QuickView({ product, onClose }) {
-  const { run } = useStore()
-  const [size, setSize] = useState(product.sizes[0])
-  const [color, setColor] = useState(product.colors[0])
+  const buy = useBuy(product)
   return (
     <Modal title={product.name} onClose={onClose} wide>
       <div className="grid gap-6 sm:grid-cols-2">
-        <div className="rounded-2xl bg-mist p-6"><ProductImage product={product} color={color} /></div>
+        <div className="self-start rounded-2xl bg-mist p-6"><ProductImage product={product} color={buy.color} className="mx-auto max-w-56 sm:max-w-none" /></div>
         <div>
           <Price product={product} big />
           <p className="mt-2 text-sm text-ink/70">{product.description}</p>
-          <Options product={product} size={size} setSize={setSize} color={color} setColor={setColor} />
+          <Options product={product} {...buy} />
           <div className="mt-6 flex flex-wrap gap-2">
-            <button className="btn btn-dark" disabled={!product.stock} onClick={() => run((d) => act.addToCart(d, product.id, size, color), 'Added to cart.') && onClose()}>Add to cart</button>
-            <Link className="btn btn-light" to={`/product/${product.id}`} onClick={onClose}>Full details</Link>
+            <button className="btn btn-dark flex-1" disabled={!product.stock} onClick={() => { if (buy.add(1, false)) onClose(true) }}>{product.stock ? 'Add to bag' : 'Sold out'}</button>
+            <Link className="btn btn-light" to={`/product/${product.id}`} onClick={() => onClose()}>Full details</Link>
           </div>
         </div>
       </div>
@@ -80,49 +98,44 @@ function QuickView({ product, onClose }) {
 }
 
 export default function ProductCard({ product, list }) {
-  const { db, run } = useStore()
+  const { db, setBagOpen } = useStore()
   const [quick, setQuick] = useState(false)
+  const [color, setColor] = useState(product.colors[0])
   const [wished, toggleWish] = useWish(product)
   const [compared, toggleCompare] = useCompare(product)
   const reviews = db.reviews.filter((r) => r.productId === product.id && !r.hidden)
-  const icon = 'grid size-9 place-items-center rounded-full bg-white shadow-sm hover:bg-beige'
+  const tag = !product.stock ? 'Sold out' : offPct(product) > 0 ? `${offPct(product)}% off` : ''
+  const close = (added) => { setQuick(false); if (added === true) setBagOpen(true) }
   return (
-    <article className={`group ${list ? 'flex gap-4 rounded-2xl border border-ink/10 p-3' : ''}`}>
+    <article className={`group flex ${list ? 'gap-4 rounded-2xl border border-ink/10 p-3' : 'flex-col'}`}>
       <div className={`relative overflow-hidden rounded-2xl bg-mist ${list ? 'w-28 shrink-0 self-start sm:w-44' : ''}`}>
-        <Link to={`/product/${product.id}`} className="block p-4">
-          <ProductImage product={product} className="transition duration-500 group-hover:scale-110" />
+        <Link to={`/product/${product.id}`} tabIndex={-1} aria-hidden="true" className={`block p-5 ${product.stock ? '' : 'opacity-50'}`}>
+          <ProductImage product={product} color={color} className="transition duration-500 group-hover:scale-105" />
         </Link>
-        {!list && (
-          <div className="absolute top-2 right-2 flex flex-col gap-1.5">
-            <button className={icon} onClick={toggleWish} aria-label="Wishlist" aria-pressed={wished}><FiHeart className={wished ? 'fill-red-600 text-red-600' : ''} /></button>
-            <button className={icon} onClick={() => setQuick(true)} aria-label="Quick view"><FiEye /></button>
-            <button className={`${icon} ${compared ? '!bg-sand' : ''}`} onClick={toggleCompare} aria-label="Compare" aria-pressed={compared}><FiColumns /></button>
+        {!list && <button className="absolute top-2 right-2 grid size-10 place-items-center rounded-full bg-white/90 hover:bg-beige" onClick={toggleWish} aria-label={`Save ${product.name} to wishlist`} aria-pressed={wished}><FiHeart className={wished ? 'fill-red-600 text-red-600' : ''} /></button>}
+        {tag && <span className={`absolute top-3 left-3 rounded-full px-2.5 py-0.5 text-xs font-medium ${product.stock ? 'bg-red-700 text-white' : 'bg-white text-ink'}`}>{tag}</span>}
+      </div>
+      <div className={`flex min-w-0 flex-1 flex-col ${list ? '' : 'pt-3'}`}>
+        <p className="text-xs text-ink/65">{product.brand}</p>
+        <h3 className="font-sans leading-snug font-medium"><Link to={`/product/${product.id}`} className="link">{product.name}</Link></h3>
+        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-sm"><span className={offPct(product) > 0 ? 'font-semibold text-red-700' : 'font-semibold'}>{money(finalPrice(product))}</span>{offPct(product) > 0 && <s className="text-ink/65"><span className="sr-only">Was </span>{money(product.price)}</s>}</p>
+        {reviews.length > 0 && <Stars value={average(reviews)} count={reviews.length} />}
+        {product.stock > 0 && product.stock <= 5 && <p className="text-xs text-red-700">Only {product.stock} left</p>}
+        {product.colors.length > 1 && (
+          <div className="mt-1.5 -ml-1 flex">
+            {product.colors.map((c) => <button key={c} onClick={() => setColor(c)} aria-label={`Show ${product.name} in ${c}`} aria-pressed={c === color} className="group/dot p-1"><span className="block size-5 rounded-full border border-ink/25 ring-ink ring-offset-2 group-aria-pressed/dot:ring-1" style={{ background: COLORS[c] }} /></button>)}
           </div>
         )}
-        {!product.stock && <span className="absolute bottom-2 left-2"><Badge>Out of Stock</Badge></span>}
-      </div>
-      <div className={list ? 'min-w-0 flex-1' : 'pt-3'}>
-        <p className="text-xs text-ink/50">{product.brand}</p>
-        <h3 className="truncate font-sans font-medium"><Link to={`/product/${product.id}`} className="hover:underline">{product.name}</Link></h3>
-        <Price product={product} />
-        <div className="mt-1 flex flex-wrap justify-between gap-1 text-xs text-ink/60">
-          <Stars value={average(reviews)} count={reviews.length} />
-          <span>{product.stock ? `${product.stock} in stock` : 'Out of stock'}</span>
-        </div>
         {list && <p className="mt-2 hidden text-sm text-ink/70 sm:block">{product.description}</p>}
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button className="btn btn-light btn-sm flex-1" disabled={!product.stock}
-            onClick={() => run((d) => act.addToCart(d, product.id, product.sizes[0], product.colors[0]), `Added ${product.colors[0]}, size ${product.sizes[0]}.`)}>
-            <FiShoppingBag /> Add to cart
-          </button>
+        <div className="mt-auto flex flex-wrap gap-2 pt-3">
+          <button className={`btn btn-light btn-sm min-h-9 ${list ? '' : 'flex-1'}`} disabled={!product.stock} onClick={() => setQuick(true)} aria-label={`Quick add ${product.name}`}><FiShoppingBag /> {product.stock ? 'Quick add' : 'Sold out'}</button>
           {list && <>
-            <button className="btn btn-light btn-sm" onClick={toggleWish}><FiHeart className={wished ? 'fill-red-600' : ''} /> Wishlist</button>
-            <button className="btn btn-light btn-sm" onClick={() => setQuick(true)}><FiEye /> Quick view</button>
+            <button className="btn btn-light btn-sm" onClick={toggleWish}><FiHeart className={wished ? 'fill-red-600 text-red-600' : ''} /> {wished ? 'Saved' : 'Save'}</button>
             <button className="btn btn-light btn-sm" onClick={toggleCompare}><FiColumns /> {compared ? 'Compared' : 'Compare'}</button>
           </>}
         </div>
       </div>
-      {quick && <QuickView product={product} onClose={() => setQuick(false)} />}
+      {quick && <QuickView product={{ ...product, colors: [color, ...product.colors.filter((c) => c !== color)] }} onClose={close} />}
     </article>
   )
 }

@@ -12,6 +12,8 @@
 @layer base {
   body { @apply bg-white font-sans text-ink antialiased; }
   h1, h2, h3 { @apply font-display; }
+  html { scroll-padding-top: 8rem; }
+  html:has(dialog[open]) { overflow: hidden; }
   button:not(:disabled), select, summary { cursor: pointer; }
 }
 :focus-visible { outline: 2px solid #8a6d3b; outline-offset: 2px; }
@@ -24,3 +26,14 @@
   .btn-sm { @apply px-3 py-1.5 text-xs; }
   .card { @apply rounded-2xl border border-ink/10 bg-white p-5; }
 }
+@layer components {
+  .toasts { @apply fixed inset-auto right-4 bottom-4 m-0 max-w-[calc(100%-2rem)] flex-col items-end gap-2 overflow-visible border-0 bg-transparent p-0; }
+  .toasts:popover-open { @apply flex; }
+  .chip { @apply inline-flex h-10 min-w-10 items-center justify-center rounded-full border border-ink/25 bg-white px-3 text-sm transition hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white; }
+  .link { @apply font-medium transition hover:text-amber-800; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+.drawer { animation: slide 0.25s ease-out; }
+@keyframes slide { from { transform: translateX(100%); } }

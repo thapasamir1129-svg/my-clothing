@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../../store/store.jsx'
 import * as act from '../../store/actions.js'
-import { COLORS, SIZES } from '../../data/seed.js'
+import { COLORS, sizesFor } from '../../data/seed.js'
 import { Field, Submit, useForm } from '../../components/ui.jsx'
 import { readImage } from '../../lib/utils.js'
 
@@ -30,7 +30,7 @@ export default function ProductForm({ product, onDone }) {
   const form = useForm({
     name: product?.name || '', category: product?.category || db.categories[0].name, sub: product?.sub || db.categories[0].subs[0],
     description: product?.description || '', brand: product?.brand || '', price: product?.price ?? '', discountPrice: product?.discountPrice || '',
-    sizes: product?.sizes || [], colors: product?.colors || [], fabric: product?.fabric || '', gender: product?.gender || 'Unisex',
+    sizes: product?.sizes || [], colors: product?.colors || [], fabric: product?.fabric || '', care: product?.care || '', fit: product?.fit || '', gender: product?.gender || 'Unisex',
     stock: product?.stock ?? '', sku: product?.sku || `MC-${Date.now().toString().slice(-6)}`,
     returns: product?.returns || '7-day return for unused items with tags.', shipping: product?.shipping || 'Ships within 2 working days.',
   }, {
@@ -62,7 +62,7 @@ export default function ProductForm({ product, onDone }) {
       <Field form={form} name="fabric" label="Fabric / material" />
       <Field form={form} name="price" label="Price (Rs.)" type="number" min="0" />
       <Field form={form} name="discountPrice" label="Discount price (Rs., optional)" type="number" min="0" />
-      <Choice form={form} name="sizes" label="Available sizes" options={SIZES} />
+      <Choice form={form} name="sizes" label="Available sizes" options={[...new Set([...sizesFor(form.values.category), ...form.values.sizes])]} />
       <Choice form={form} name="colors" label="Available colours" options={Object.keys(COLORS)} swatch />
       <Field form={form} name="gender" label="Gender" options={['Men', 'Women', 'Kids', 'Unisex']} />
       <Field form={form} name="stock" label="Stock quantity" type="number" min="0" />
@@ -77,6 +77,8 @@ export default function ProductForm({ product, onDone }) {
             <button type="button" aria-label={`Remove image ${i + 1}`} onClick={() => setImages(images.filter((_, j) => j !== i))} className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full bg-ink text-xs text-white">×</button></div>
         ))}</div>
       </div>
+      <Field form={form} name="fit" label="Fit and sizing advice (optional)" />
+      <Field form={form} name="care" label="Washing instructions (optional)" />
       <Field form={form} name="returns" label="Return policy" rows={2} className="sm:col-span-2" />
       <Field form={form} name="shipping" label="Shipping information" rows={2} className="sm:col-span-2" />
       <div className="flex gap-2 sm:col-span-2"><Submit form={form}>{product ? 'Save changes' : 'Add product'}</Submit><button type="button" className="btn btn-light" onClick={onDone}>Cancel</button></div>

@@ -1,6 +1,6 @@
 // Every change to the mock database. These map onto future Express endpoints.
 import { ORDER_FLOW } from '../data/seed.js'
-import { finalPrice, hash, today, uid } from '../lib/utils.js'
+import { finalPrice, hash, money, today, uid } from '../lib/utils.js'
 
 export const me = (d) => d.users.find((u) => u.id === d.session) || null
 export const myShop = (d) => d.sellers.find((s) => s.userId === d.session) || null
@@ -68,7 +68,7 @@ export function quote(d, code = '', district = 'Kathmandu') {
     const eligible = coupon ? sum(lines.filter((l) => !coupon.sellerId || l.product.sellerId === coupon.sellerId)) : 0
     if (!coupon) couponError = 'That coupon code is not valid.'
     else if (!eligible) couponError = 'This coupon does not apply to the items in your cart.'
-    else if (eligible < coupon.min) couponError = `Add Rs. ${coupon.min - eligible} more of eligible items to use this coupon.`
+    else if (eligible < coupon.min) couponError = `Add ${money(coupon.min - eligible)} more of eligible items to use this coupon.`
     else discount = Math.min(eligible, coupon.type === 'percent' ? Math.round((eligible * coupon.value) / 100) : coupon.value)
     if (couponError) coupon = null
   }
@@ -80,7 +80,8 @@ export function quote(d, code = '', district = 'Kathmandu') {
 // One order per seller, so each seller only ever sees their own items.
 export function placeOrder(d, { address, method, code }) {
   const user = me(d)
-  if (user?.role !== 'customer') fail('Log in as a customer to place an order.')
+  if (user && user.role !== 'customer') fail('Seller and admin accounts cannot place orders.')
+  const customerId = user?.id || 'guest'
   const q = quote(d, code, address.district)
   if (!q.lines.length) fail('Your cart is empty.')
   for (const l of q.lines) if (inCart(d, l.productId) > l.product.stock) fail(`${l.product.name} does not have enough stock.`)
@@ -100,7 +101,7 @@ export function placeOrder(d, { address, method, code }) {
     const delivery = i === 0 ? q.delivery : 0
     const id = `MC-${base + i + 1}`
     d.orders.unshift({
-      id, customerId: user.id, sellerId, status: 'Pending', date: today(), subtotal, discount: share, delivery, total: subtotal - share + delivery,
+      id, customerId, sellerId, status: 'Pending', date: today(), subtotal, discount: share, delivery, total: subtotal - share + delivery,
       items: lines.map((l) => ({ productId: l.productId, name: l.product.name, size: l.size, color: l.color, qty: l.qty, price: finalPrice(l.product) })),
       payment: { method, status: method === 'Cash on Delivery' ? 'Pay on delivery' : 'Awaiting payment', ref: '' },
       address, history: [{ status: 'Pending', date: today() }],
@@ -109,14 +110,22 @@ export function placeOrder(d, { address, method, code }) {
     notify(d, sellerId, `New order ${id}.`)
     return id
   })
-  notify(d, user.id, `Order placed: ${ids.join(', ')}.`)
+  if (user) notify(d, user.id, `Order placed: ${ids.join(', ')}.`)
+  else d.guestOrders.push(...ids)
   notify(d, 'admin', `New order: ${ids.join(', ')}.`)
   d.cart = []
   return ids
 }
 
+// Orders this browser may open: the customer's own, or ones it placed as a guest.
+export const canSee = (d, o) => (o.customerId === 'guest' ? d.guestOrders.includes(o.id) : o.customerId === d.session)
+
+// Guests have no account, so an order is found by its number and the phone number on it.
+export const findOrder = (d, id, phone) =>
+  d.orders.find((o) => o.id === id.trim().toUpperCase().replace(/^(?!MC-)/, 'MC-') && o.address.phone === phone.trim()) || null
+
 export function submitPayment(d, orderIds, ref) {
-  d.orders.filter((o) => orderIds.includes(o.id) && o.customerId === d.session).forEach((o) => {
+  d.orders.filter((o) => orderIds.includes(o.id) && canSee(d, o)).forEach((o) => {
     o.payment = { ...o.payment, ref, status: 'Awaiting verification' }
   })
   notify(d, 'admin', `Payment reference to verify for ${orderIds.join(', ')}.`)
@@ -160,8 +169,21 @@ export function saveProduct(d, data) {
   if (!admin && shop?.status !== 'Approved') fail('Only approved sellers can manage products.')
   if (old && !admin && old.sellerId !== shop.id) fail('This product belongs to another seller.')
   if (d.products.some((p) => p.sku === data.sku && p.id !== data.id)) fail('That SKU is already used.')
-  if (old) Object.assign(old, data, { sellerId: old.sellerId })
+  if (old) {
+    const back = !old.stock && data.stock > 0
+    Object.assign(old, data, { sellerId: old.sellerId })
+    if (back) {
+      d.waitlist.filter((w) => w.productId === old.id).forEach((w) => notify(d, w.userId, `${old.name} is back in stock.`))
+      d.waitlist = d.waitlist.filter((w) => w.productId !== old.id)
+    }
+  }
   else d.products.unshift({ ...data, id: uid('p'), sellerId: shop.id, added: today(), sold: 0, views: 0, flash: false, active: true })
+}
+
+export function joinWaitlist(d, productId) {
+  const user = me(d)
+  if (user?.role !== 'customer') fail('Log in as a customer and we will tell you when it is back.')
+  if (!d.waitlist.some((w) => w.productId === productId && w.userId === user.id)) d.waitlist.push({ productId, userId: user.id })
 }
 
 export function removeProduct(d, id) {

@@ -66,19 +66,21 @@ function Forgot() {
 
 export default function Auth({ mode }) {
   const go = useNavigate()
-  const from = useLocation().state?.from
+  const { from, code } = useLocation().state || {}
   const { user } = useStore()
-  const done = (u) => go(u.role === 'customer' && from ? from : dashboardPath(u), { replace: true })
+  // Already logged in when the page opened, rather than logging in just now.
+  const [was] = useState(!!user)
+  const done = (u) => go(u.role === 'customer' && from ? from : dashboardPath(u), { replace: true, state: { code } })
   const titles = { login: 'Log in', register: 'Register', forgot: 'Forgot password' }
-  if (user) return <div className="card mx-auto max-w-md text-center"><p>You are logged in as {user.name}.</p><Link className="btn btn-dark mt-4" to={dashboardPath(user)}>Open my account</Link></div>
+  if (user && was) return <div className="card mx-auto max-w-md text-center"><p>You are logged in as {user.name}.</p><Link className="btn btn-dark mt-4" to={dashboardPath(user)}>Open my account</Link></div>
   return (
     <div className="card mx-auto max-w-md">
       <h1 className="mb-4 text-3xl">{titles[mode]}</h1>
       {mode === 'login' ? <Login done={done} /> : mode === 'register' ? <Register done={done} /> : <Forgot />}
-      <p className="mt-4 flex flex-wrap justify-between gap-2 text-sm underline">
-        {mode !== 'login' && <Link to="/login">Log in</Link>}
-        {mode !== 'register' && <Link to="/register">Create an account</Link>}
-        {mode === 'login' && <Link to="/forgot-password">Forgot password?</Link>}
+      <p className="mt-4 flex flex-wrap justify-between gap-2 text-sm">
+        {mode !== 'login' && <Link className="link" to="/login" state={{ from, code }}>Log in</Link>}
+        {mode !== 'register' && <Link className="link" to="/register" state={{ from, code }}>Create an account</Link>}
+        {mode === 'login' && <Link className="link" to="/forgot-password">Forgot password?</Link>}
       </p>
     </div>
   )

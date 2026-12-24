@@ -1,10 +1,15 @@
 import { hash } from '../lib/utils.js'
+import { COPY, FABRIC_BY_NAME, TYPE_DETAILS } from './details.js'
 
 export const COLORS = {
   Black: '#1d1d1f', White: '#f8f8f6', Grey: '#9a9a98', Beige: '#cdb894', Navy: '#27345c',
   Red: '#a32c38', Green: '#4c6b52', Brown: '#7a5538', Blue: '#6f96bd', Pink: '#d9929f',
 }
-export const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Free']
+const CLOTHES = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
+const KIDS = ['2-3Y', '4-5Y', '6-7Y', '8-9Y']
+const SHOES = ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45']
+export const SIZES = [...CLOTHES, ...KIDS, ...SHOES, 'Free']
+export const sizesFor = (category) => (category === 'Shoes' ? SHOES : category === "Kids' Clothing" ? KIDS : ['Bags', 'Accessories'].includes(category) ? ['Free', ...CLOTHES] : [...CLOTHES, 'Free'])
 export const BRANDS = ['Himal Thread', 'Urban Aama', 'Newa Loom', 'Trailside', 'Little Lali', 'Koshi & Co']
 export const ORDER_FLOW = ['Pending', 'Accepted', 'Processing', 'Shipped', 'Delivered']
 export const PAYMENT_METHODS = ['Cash on Delivery', 'eSewa', 'Khalti', 'Mobile Banking', 'QR Payment']
@@ -32,12 +37,12 @@ const rows = [
   ['Handloom cotton saree', 1, 'Sarees', 'Women', 5500, 4600, 2, 1, 'Red,Green,Navy', 'Free', 12],
   ['Ribbed fitted tee', 1, 'T-shirts', 'Women', 950, 0, 0, 1, 'White,Pink,Black', 'XS,S,M,L', 45],
   ['Cropped denim jacket', 1, 'Jackets', 'Women', 3900, 3200, 3, 2, 'Blue,Black', 'S,M,L', 4],
-  ['Printed play tee', 2, 'T-shirts', 'Kids', 650, 500, 4, 2, 'Pink,Blue,White', 'XS,S,M', 50],
-  ['Cosy kids hoodie', 2, 'Hoodies', 'Kids', 1600, 0, 4, 2, 'Red,Navy,Grey', 'XS,S,M', 20],
-  ['Twirl party dress', 2, 'Dresses', 'Kids', 1900, 1500, 4, 2, 'Pink,Red', 'XS,S,M', 3],
-  ['Stretch kids jeans', 2, 'Jeans', 'Kids', 1400, 0, 4, 2, 'Blue,Navy', 'XS,S,M', 0],
-  ['Canvas low sneakers', 3, 'Sneakers', 'Unisex', 2800, 2300, 3, 1, 'White,Black', 'S,M,L', 26],
-  ['Suede ankle boots', 3, 'Boots', 'Unisex', 5200, 0, 5, 1, 'Brown,Black', 'S,M,L', 8],
+  ['Printed play tee', 2, 'T-shirts', 'Kids', 650, 500, 4, 2, 'Pink,Blue,White', '2-3Y,4-5Y,6-7Y,8-9Y', 50],
+  ['Cosy kids hoodie', 2, 'Hoodies', 'Kids', 1600, 0, 4, 2, 'Red,Navy,Grey', '2-3Y,4-5Y,6-7Y,8-9Y', 20],
+  ['Twirl party dress', 2, 'Dresses', 'Kids', 1900, 1500, 4, 2, 'Pink,Red', '2-3Y,4-5Y,6-7Y,8-9Y', 3],
+  ['Stretch kids jeans', 2, 'Jeans', 'Kids', 1400, 0, 4, 2, 'Blue,Navy', '2-3Y,4-5Y,6-7Y,8-9Y', 0],
+  ['Canvas low sneakers', 3, 'Sneakers', 'Unisex', 2800, 2300, 3, 1, 'White,Black', '37,38,39,40,41,42,43', 26],
+  ['Suede ankle boots', 3, 'Boots', 'Unisex', 5200, 0, 5, 1, 'Brown,Black', '38,39,40,41,42,43', 8],
   ['Everyday backpack', 4, 'Backpacks', 'Unisex', 2600, 1990, 3, 1, 'Black,Green,Beige', 'Free', 35],
   ['Structured handbag', 4, 'Handbags', 'Women', 3400, 0, 2, 2, 'Brown,Black,Beige', 'Free', 11],
   ['Washed cotton cap', 5, 'Caps', 'Unisex', 700, 0, 5, 1, 'Beige,Black,Navy', 'Free', 60],
@@ -73,8 +78,8 @@ export function makeSeed() {
   const products = rows.map(([name, c, sub, gender, price, discountPrice, b, s, colors, sizes, stock], i) => ({
     id: `p-${i + 1}`, sellerId: `s-${s}`, name, category: categories[c].name, sub, gender, price, discountPrice, brand: BRANDS[b],
     colors: colors.split(','), sizes: sizes.split(','), stock, sku: `MC-${1000 + i}`, images: [],
-    fabric: c === 3 || c === 4 ? 'Canvas and suede' : sub === 'Jeans' ? 'Cotton denim' : 'Cotton blend',
-    description: `${name} by ${BRANDS[b]}. Comfortable, well finished and easy to pair with the rest of your wardrobe.`,
+    fabric: (FABRIC_BY_NAME[name] || TYPE_DETAILS[sub])[0], care: (FABRIC_BY_NAME[name] || TYPE_DETAILS[sub])[1], fit: (FABRIC_BY_NAME[name] || TYPE_DETAILS[sub])[2],
+    description: COPY[name],
     returns: '7-day return for unused items with tags.', shipping: 'Ships within 2 working days.',
     added: `2026-${String(9 + (i % 4)).padStart(2, '0')}-${String(1 + (i % 12)).padStart(2, '0')}`,
     sold: (i * 37) % 120, views: (i * 53) % 400, flash: i % 7 === 3, active: true,
@@ -103,8 +108,8 @@ export function makeSeed() {
   ]
 
   return {
-    version: 1, session: null, users, sellers, products, categories, orders,
-    cart: [], recent: [], compare: [], payouts: [], subscribers: [],
+    version: 2, session: null, users, sellers, products, categories, orders,
+    cart: [], recent: [], compare: [], payouts: [], subscribers: [], guestOrders: [], waitlist: [],
     reviews: [
       { id: 'r-1', productId: 'p-1', userId: 'u-cust', name: 'Sita', rating: 5, text: 'Thick fabric and true to size.', date: '2026-10-20', reply: '', hidden: false },
       { id: 'r-2', productId: 'p-8', userId: 'u-cust2', name: 'Ramesh', rating: 4, text: 'Lovely weave. Delivery took three days.', date: '2026-11-12', reply: '', hidden: false },
@@ -121,4 +126,21 @@ export function makeSeed() {
     notifications: [{ id: 'n-1', to: 's-1', text: 'Welcome to MY CLOTHING.', date: '2026-11-02', read: false }],
     settings: { announcement: 'Free delivery on orders above Rs. 5,000', feeValley: 100, feeOutside: 200, freeFrom: 5000, commission: 10, supportEmail: 'help@myclothing.test' },
   }
+}
+
+// Brings data saved by an older version of the site up to date without losing orders, accounts or seller edits.
+export function migrate(saved) {
+  if (saved?.version === 2) return saved
+  if (saved?.version !== 1) return makeSeed()
+  const fresh = new Map(makeSeed().products.map((p) => [p.id, p]))
+  for (const p of saved.products) {
+    const f = fresh.get(p.id)
+    if (!f || !p.description.endsWith('easy to pair with the rest of your wardrobe.')) continue
+    Object.assign(p, { description: f.description, care: f.care, fit: f.fit })
+    if (['Cotton blend', 'Cotton denim', 'Canvas and suede'].includes(p.fabric)) p.fabric = f.fabric
+    if (['Shoes', "Kids' Clothing"].includes(p.category)) p.sizes = f.sizes // these used adult S, M, L before
+  }
+  // A size that no longer exists cannot be ordered.
+  saved.cart = saved.cart.filter((l) => saved.products.find((p) => p.id === l.productId)?.sizes.includes(l.size))
+  return { ...saved, version: 2, guestOrders: [], waitlist: [] }
 }

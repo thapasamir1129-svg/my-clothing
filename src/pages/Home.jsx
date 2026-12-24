@@ -1,88 +1,101 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { FiArrowRight, FiCreditCard, FiRefreshCw, FiShoppingBag, FiTruck } from 'react-icons/fi'
 import { useStore } from '../store/store.jsx'
 import { Grid, useCatalog } from '../components/ProductCard.jsx'
 import ProductImage from '../components/ProductImage.jsx'
-import { BRANDS } from '../data/seed.js'
-import { offPct } from '../lib/utils.js'
+import { useTitle } from '../components/ui.jsx'
+import { money, offPct } from '../lib/utils.js'
 
-function Countdown() {
-  const left = () => Math.max(0, new Date().setHours(23, 59, 59, 999) - Date.now())
-  const [ms, setMs] = useState(left)
-  useEffect(() => { const t = setInterval(() => setMs(left()), 1000); return () => clearInterval(t) }, [])
-  return <span className="tabular-nums">{new Date(ms).toISOString().slice(11, 19)}</span>
-}
-
-const Section = ({ title, to = '/shop', children }) => (
-  <section className="mt-14">
+const Section = ({ title, to, children }) => (
+  <section className="mt-16">
     <div className="mb-5 flex items-end justify-between gap-4">
       <h2 className="text-2xl sm:text-3xl">{title}</h2>
-      <Link to={to} className="text-sm underline underline-offset-4">View all</Link>
+      {to && <Link to={to} aria-label={`View all: ${title}`} className="link inline-flex items-center gap-1 text-sm whitespace-nowrap">View all <FiArrowRight /></Link>}
     </div>
     {children}
   </section>
 )
 
 export default function Home() {
+  useTitle('')
   const { db, user } = useStore()
   const products = useCatalog()
+  const { settings } = db
   const banners = db.banners.filter((b) => b.active)
   const [slide, setSlide] = useState(0)
   const banner = banners[slide % (banners.length || 1)]
-  const top = (compare) => [...products].sort(compare).slice(0, 4)
+
+  // Every section shows different products, so the page never repeats itself.
+  const used = new Set()
+  const pick = (list) => { const four = list.filter((p) => p.stock > 0 && !used.has(p.id)).slice(0, 4); four.forEach((p) => used.add(p.id)); return four }
+  const by = (compare) => [...products].sort(compare)
+  const fresh = pick(by((a, b) => b.added.localeCompare(a.added)))
+  const best = pick(by((a, b) => b.sold - a.sold))
+  const sale = pick(by((a, b) => offPct(b) - offPct(a)).filter((p) => offPct(p) > 0))
+  const seen = db.recent.map((id) => products.find((p) => p.id === id)).filter(Boolean)
   const liked = new Set(products.filter((p) => db.recent.includes(p.id) || user?.wishlist.includes(p.id)).map((p) => p.category))
-  const recommended = products.filter((p) => liked.has(p.category) && !db.recent.includes(p.id)).slice(0, 4)
-  const recent = db.recent.map((id) => products.find((p) => p.id === id)).filter(Boolean).slice(0, 4)
+  const recommended = pick(products.filter((p) => liked.has(p.category) && !db.recent.includes(p.id)))
+  const hero = [['Hoodies', 1], ['Jackets', 0], ['Scarves', 0]].map(([sub, c]) => { const p = products.find((x) => x.sub === sub && x.gender !== 'Kids'); return p && [p, p.colors[c] || p.colors[0]] }).filter(Boolean)
+  const promises = [
+    [FiTruck, settings.freeFrom > 0 ? `Free delivery over ${money(settings.freeFrom)}` : 'Delivery across Nepal', `From ${money(settings.feeValley)} in Kathmandu Valley`],
+    [FiCreditCard, 'Cash on delivery', 'Or eSewa, Khalti, bank and QR'],
+    [FiRefreshCw, '7-day returns', 'On unused items with tags'],
+    [FiShoppingBag, 'Independent sellers', 'Every shop is checked before it can sell'],
+  ]
 
   return (
     <>
       <section className="grid items-center gap-8 overflow-hidden rounded-3xl bg-beige p-6 sm:p-12 md:grid-cols-2">
         <div>
           <h1 className="text-4xl leading-tight sm:text-6xl">{banner?.title || 'MY CLOTHING'}</h1>
-          <p className="mt-4 max-w-md text-ink/70">{banner?.text}</p>
+          <p className="mt-4 max-w-md text-lg text-ink/75">{banner?.text || 'Clothes, shoes and bags from independent sellers across Nepal.'}</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link className="btn btn-dark" to={banner?.link || '/shop'}>Shop the collection</Link>
-            <Link className="btn btn-light" to="/shop?sale=1">See offers</Link>
+            <Link className="btn btn-light" to="/shop?gender=Women">Women</Link>
+            <Link className="btn btn-light" to="/shop?gender=Men">Men</Link>
           </div>
-          {banners.length > 1 && <div className="mt-6 flex gap-2">{banners.map((b, i) => <button key={b.id} aria-label={`Banner ${i + 1}`} onClick={() => setSlide(i)} className={`h-2 rounded-full ${b === banner ? 'w-8 bg-ink' : 'w-2 bg-ink/30'}`} />)}</div>}
+          {banners.length > 1 && <div className="mt-4 -ml-2 flex">{banners.map((b, i) => <button key={b.id} aria-label={`Show banner ${i + 1}: ${b.title}`} aria-pressed={b === banner} onClick={() => setSlide(i)} className="p-2"><span className={`block h-2 rounded-full ${b === banner ? 'w-8 bg-ink' : 'w-2 bg-ink/30'}`} /></button>)}</div>}
         </div>
         <div className="grid grid-cols-3 gap-3">
-          {['p-23', 'p-6', 'p-4'].map((id, i) => products.find((p) => p.id === id) || products[i]).filter(Boolean).map((p, i) => (
-            <Link key={p.id} to={`/product/${p.id}`} className={`rounded-full bg-white px-2 py-10 transition hover:-translate-y-1 ${i === 1 ? '-mt-4 py-16' : 'mt-4'}`}><ProductImage product={p} /></Link>
+          {hero.map(([p, color], i) => (
+            <Link key={p.id} to={`/product/${p.id}`} aria-label={p.name} className={`rounded-full bg-white px-2 py-10 transition hover:-translate-y-1 ${i === 1 ? '-mt-4 py-16' : 'mt-4'}`}><ProductImage product={p} color={color} /></Link>
           ))}
         </div>
       </section>
 
-      <Section title="Shop by categories">
+      <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 rounded-2xl border border-ink/10 p-5 lg:grid-cols-4">
+        {promises.map(([Icon, title, text]) => <li key={title} className="flex gap-3 text-sm"><Icon className="mt-0.5 size-5 shrink-0" /><div><p className="font-medium">{title}</p><p className="text-ink/70">{text}</p></div></li>)}
+      </ul>
+
+      <Section title="Shop by category" to="/shop">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {db.categories.map((c) => {
-            const sample = products.find((p) => p.category === c.name)
+            const sample = products.find((p) => p.category === c.name && !used.has(`sub-${p.sub}`)) || products.find((p) => p.category === c.name)
+            if (!sample) return null
+            used.add(`sub-${sample.sub}`)
             return (
-              <Link key={c.id} to={`/category/${encodeURIComponent(c.name)}`} className="group rounded-2xl bg-mist p-4 text-center">
-                <div className="mx-auto w-24">{sample && <ProductImage product={sample} className="transition group-hover:scale-110" />}</div>
-                <p className="mt-2 text-sm font-medium">{c.name}</p>
+              <Link key={c.id} to={`/category/${encodeURIComponent(c.name)}`} className="group rounded-2xl bg-mist p-5 text-center transition hover:bg-beige">
+                <div className="mx-auto w-28"><ProductImage product={sample} color={sample.colors[1] || sample.colors[0]} className="transition group-hover:scale-105" /></div>
+                <p className="mt-2 font-medium">{c.name}</p>
               </Link>
             )
           })}
         </div>
       </Section>
 
-      {products.some((p) => p.flash && offPct(p)) && (
-        <Section title={<>Flash sale ends in <Countdown /></>} to="/shop?sale=1"><Grid products={products.filter((p) => p.flash && offPct(p)).slice(0, 4)} /></Section>
-      )}
-      <Section title="New arrivals" to="/shop?sort=newest"><Grid products={top((a, b) => b.added.localeCompare(a.added))} /></Section>
-      <Section title="Trending products" to="/shop?sort=popular"><Grid products={top((a, b) => b.views - a.views)} /></Section>
-      <Section title="Best sellers" to="/shop?sort=best"><Grid products={top((a, b) => b.sold - a.sold)} /></Section>
+      <Section title="New in" to="/shop?sort=newest"><Grid products={fresh} /></Section>
+      <Section title="Best sellers" to="/shop?sort=best"><Grid products={best} /></Section>
+      {sale.length > 0 && <Section title="On sale" to="/shop?sale=1"><Grid products={sale} /></Section>}
 
-      <Section title="Featured brands">
+      <Section title="Shop by brand">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {BRANDS.map((b) => <Link key={b} to={`/shop?brand=${encodeURIComponent(b)}`} className="rounded-2xl border border-ink/10 py-6 text-center font-display hover:bg-beige">{b}</Link>)}
+          {[...new Set(products.map((p) => p.brand))].slice(0, 12).map((b) => <Link key={b} to={`/shop?brand=${encodeURIComponent(b)}`} className="rounded-2xl border border-ink/10 px-2 py-6 text-center font-display transition hover:bg-beige">{b}</Link>)}
         </div>
       </Section>
 
-      <Section title="Special discounts" to="/shop?sale=1"><Grid products={top((a, b) => offPct(b) - offPct(a))} /></Section>
-      <Section title="Recommended for you"><Grid products={recommended.length ? recommended : products.slice(8, 12)} /></Section>
-      {recent.length > 0 && <Section title="Recently viewed"><Grid products={recent} /></Section>}
+      {recommended.length > 0 && <Section title="You may also like"><Grid products={recommended} /></Section>}
+      {seen.length > 0 && <Section title="Recently viewed"><Grid products={seen.slice(0, 4)} /></Section>}
     </>
   )
 }

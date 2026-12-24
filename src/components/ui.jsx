@@ -1,6 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FiInbox, FiLoader, FiStar, FiX } from 'react-icons/fi'
 import { rules } from '../lib/utils.js'
+import { Dialog } from './Dialog.jsx'
+
+export function useTitle(title) {
+  useEffect(() => { document.title = title ? `${title} | MY CLOTHING` : 'MY CLOTHING | Clothes from independent sellers in Nepal' }, [title])
+}
 
 // Small form helper: values, per-field errors, and a short simulated loading state.
 export function useForm(initial, checks = {}) {
@@ -23,7 +28,12 @@ export function useForm(initial, checks = {}) {
   }
   const submit = (action) => (event) => {
     event.preventDefault()
-    if (busy || !validate()) return
+    if (busy) return
+    const el = event.currentTarget
+    if (!validate()) {
+      setTimeout(() => el.querySelector('[aria-invalid="true"]')?.focus()) // take the shopper to the first mistake
+      return
+    }
     setBusy(true)
     setTimeout(() => { setBusy(false); action(values) }, 400)
   }
@@ -57,16 +67,13 @@ export const Submit = ({ form, children, className = '' }) => (
 
 export function Modal({ title, onClose, children, wide }) {
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-black/40 p-4" onClick={onClose}
-      onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-      <div role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()} className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl bg-white p-6 ${wide ? 'max-w-3xl' : 'max-w-lg'}`}>
-        <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 className="text-2xl">{title}</h2>
-          <button onClick={onClose} aria-label="Close" autoFocus className="rounded-full p-2 hover:bg-mist"><FiX /></button>
-        </div>
-        {children}
+    <Dialog label={title} onClose={onClose} className={`m-auto max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl p-6 ${wide ? 'max-w-3xl' : 'max-w-lg'}`}>
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <h2 className="text-2xl">{title}</h2>
+        <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-2 hover:bg-mist"><FiX /></button>
       </div>
-    </div>
+      {children}
+    </Dialog>
   )
 }
 
@@ -90,7 +97,7 @@ export const Badge = ({ children }) => {
 
 export const Stars = ({ value, count }) => (
   <span className="inline-flex items-center gap-1 text-xs text-ink/70">
-    <FiStar className="fill-amber-500 text-amber-500" />
+    <FiStar aria-hidden="true" className={count === 0 ? 'text-ink/60' : 'fill-amber-500 text-amber-500'} />
     {count === 0 ? 'No reviews' : `${value.toFixed(1)}${count ? ` (${count})` : ''}`}
   </span>
 )

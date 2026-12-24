@@ -1,7 +1,7 @@
-import { useEffect } from 'react'
-import { Link, Route, Routes, useLocation } from 'react-router-dom'
+import { lazy, Suspense, useEffect } from 'react'
+import { Link, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import ShopLayout from './components/ShopLayout.jsx'
-import { Empty } from './components/ui.jsx'
+import { Empty, useTitle } from './components/ui.jsx'
 import Home from './pages/Home.jsx'
 import Catalog from './pages/Catalog.jsx'
 import ProductPage from './pages/ProductPage.jsx'
@@ -9,14 +9,21 @@ import Cart from './pages/Cart.jsx'
 import Checkout, { Payment } from './pages/Checkout.jsx'
 import Auth from './pages/Auth.jsx'
 import Account, { Wishlist } from './pages/Account.jsx'
-import { Compare, Contact, Faq, Page } from './pages/Info.jsx'
-import SellerRegister from './pages/seller/Register.jsx'
-import SellerArea from './pages/seller/SellerArea.jsx'
-import AdminArea from './pages/admin/AdminArea.jsx'
+import { Compare, Contact, Delivery, Faq, Page, Sizes, TrackOrder } from './pages/Info.jsx'
+
+// Shoppers never need the dashboards, so they load only when opened.
+const SellerRegister = lazy(() => import('./pages/seller/Register.jsx'))
+const SellerArea = lazy(() => import('./pages/seller/SellerArea.jsx'))
+const AdminArea = lazy(() => import('./pages/admin/AdminArea.jsx'))
+
+const titles = { cart: 'Your bag', checkout: 'Checkout', payment: 'Payment', login: 'Log in', register: 'Register', 'forgot-password': 'Forgot password', account: 'My account', wishlist: 'Wishlist', compare: 'Compare', faq: 'FAQ', contact: 'Contact us', about: 'About us', privacy: 'Privacy policy', terms: 'Terms and conditions', track: 'Track an order', delivery: 'Delivery and returns', 'size-guide': 'Size guide', seller: 'Seller', admin: 'Admin' }
+const Titled = ({ name, children }) => { useTitle(titles[name] || 'Page not found'); return children }
 
 function ScrollTop() {
-  const { pathname } = useLocation()
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  // Only for new pages: the back button keeps your place, and changing a filter does not jump.
+  const { key } = useLocation()
+  const type = useNavigationType()
+  useEffect(() => { if (type === 'PUSH') window.scrollTo(0, 0) }, [key])
   return null
 }
 
@@ -24,33 +31,38 @@ export default function App() {
   return (
     <>
       <ScrollTop />
+      <Suspense fallback={<p className="p-10 text-center">Loading…</p>}>
       <Routes>
         <Route element={<ShopLayout />}>
           <Route index element={<Home />} />
           <Route path="shop" element={<Catalog />} />
           <Route path="category/:name" element={<Catalog />} />
           <Route path="product/:id" element={<ProductPage />} />
-          <Route path="cart" element={<Cart />} />
-          <Route path="checkout" element={<Checkout />} />
-          <Route path="payment/:ids" element={<Payment />} />
-          <Route path="login" element={<Auth mode="login" />} />
-          <Route path="register" element={<Auth mode="register" />} />
-          <Route path="forgot-password" element={<Auth mode="forgot" />} />
-          <Route path="account" element={<Account />} />
-          <Route path="account/:tab" element={<Account />} />
-          <Route path="wishlist" element={<Wishlist />} />
-          <Route path="compare" element={<Compare />} />
-          <Route path="faq" element={<Faq />} />
-          <Route path="contact" element={<Contact />} />
-          <Route path="about" element={<Page id="about" />} />
-          <Route path="privacy" element={<Page id="privacy" />} />
-          <Route path="terms" element={<Page id="terms" />} />
-          <Route path="seller/register" element={<SellerRegister />} />
-          <Route path="*" element={<Empty title="Page not found" text="That address does not exist."><Link className="btn btn-dark" to="/">Go home</Link></Empty>} />
+          <Route path="cart" element={<Titled name="cart"><Cart /></Titled>} />
+          <Route path="checkout" element={<Titled name="checkout"><Checkout /></Titled>} />
+          <Route path="payment/:ids" element={<Titled name="payment"><Payment /></Titled>} />
+          <Route path="login" element={<Titled name="login"><Auth mode="login" /></Titled>} />
+          <Route path="register" element={<Titled name="register"><Auth mode="register" /></Titled>} />
+          <Route path="forgot-password" element={<Titled name="forgot-password"><Auth mode="forgot" /></Titled>} />
+          <Route path="account" element={<Titled name="account"><Account /></Titled>} />
+          <Route path="account/:tab" element={<Titled name="account"><Account /></Titled>} />
+          <Route path="wishlist" element={<Titled name="wishlist"><Wishlist /></Titled>} />
+          <Route path="compare" element={<Titled name="compare"><Compare /></Titled>} />
+          <Route path="faq" element={<Titled name="faq"><Faq /></Titled>} />
+          <Route path="contact" element={<Titled name="contact"><Contact /></Titled>} />
+          <Route path="track" element={<Titled name="track"><TrackOrder /></Titled>} />
+          <Route path="delivery" element={<Titled name="delivery"><Delivery /></Titled>} />
+          <Route path="size-guide" element={<Titled name="size-guide"><Sizes /></Titled>} />
+          <Route path="about" element={<Titled name="about"><Page id="about" /></Titled>} />
+          <Route path="privacy" element={<Titled name="privacy"><Page id="privacy" /></Titled>} />
+          <Route path="terms" element={<Titled name="terms"><Page id="terms" /></Titled>} />
+          <Route path="seller/register" element={<Titled name="seller"><SellerRegister /></Titled>} />
+          <Route path="*" element={<Titled name="*"><Empty title="Page not found" text="That address does not exist."><Link className="btn btn-dark" to="/">Go home</Link></Empty></Titled>} />
         </Route>
-        <Route path="seller/*" element={<SellerArea />} />
-        <Route path="admin/*" element={<AdminArea />} />
+        <Route path="seller/*" element={<Titled name="seller"><SellerArea /></Titled>} />
+        <Route path="admin/*" element={<Titled name="admin"><AdminArea /></Titled>} />
       </Routes>
+      </Suspense>
     </>
   )
 }
