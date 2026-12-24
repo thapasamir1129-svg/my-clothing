@@ -6,19 +6,37 @@ See [docs/architecture.md](docs/architecture.md) for the full design.
 ## Status
 - [x] Phase 1: architecture
 - [x] Phase 2: frontend setup
-- [ ] Phase 3: Express server and MongoDB
+- [x] Phase 3: Express server and MongoDB
+- [ ] Phase 4: login and roles
 
 The site still runs on a temporary demo database in the browser (`client/src/store`).
 Each phase moves part of it to the API. Payments are screens only, so do not enter real details.
 
 ## Run it
-Needs Node.js 22.12 or newer.
+Needs Node.js 22.12 or newer. Use two terminals.
+
+**Server**
+
+1. Create a free cluster on [MongoDB Atlas](https://www.mongodb.com/atlas), add a database user, and allow your IP address.
+2. Copy `server/.env.example` to `server/.env` and fill in `MONGODB_URI`.
+3. Run:
+
+        cd server
+        npm install
+        npm run dev
+
+Check it at http://localhost:5000/api/v1/health.
+If the server fails with `querySrv ECONNREFUSED`, set `DNS_SERVERS` in `.env`.
+The database tests use the same cluster, but only in temporary `test-...` databases that they delete.
+
+**Website**
 
     cd client
     npm install
     npm run dev
 
-Then open http://localhost:5173. Run the tests with `npm test`.
+Then open http://localhost:5173. Run `npm test` in either folder.
+A Postman collection is in `docs/postman`.
 
 ## Demo accounts
 | Role | Email | Password |
@@ -37,3 +55,11 @@ Then open http://localhost:5173. Run the tests with `npm test`.
     src/pages/       customer pages, plus seller/ and admin/
     src/lib/         form, money and date helpers
     src/store/       temporary demo database
+
+## Server folders
+    src/config/       settings and database connection
+    src/routes/       which address runs which controller
+    src/controllers/  read the request, send the reply
+    src/middleware/   security, validation and errors
+    src/utils/        shared helpers
+    tests/            automated tests

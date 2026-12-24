@@ -1,0 +1,23 @@
+import { z } from 'zod'
+
+const list = (s) => s.split(',').map((x) => x.trim()).filter(Boolean)
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(5000),
+  MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//, 'must start with mongodb:// or mongodb+srv://'),
+  // Websites allowed to call this API, separated by commas.
+  CLIENT_ORIGINS: z.string().default('http://localhost:5173').transform((s) => list(s).map((o) => o.replace(/\/$/, ''))),
+  // Only needed when Node cannot look up the database address (querySrv ECONNREFUSED).
+  DNS_SERVERS: z.string().default('').transform(list),
+  // How many proxies sit in front of the server. Needed to see a visitor's real IP address.
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+})
+
+// Stops the server at startup with a clear message, instead of failing later. Never prints the values.
+export function loadEnv(source = process.env) {
+  const result = schema.safeParse(source)
+  if (result.success) return result.data
+  const problems = result.error.issues.map((i) => `  ${i.path.join('.')}: ${source[i.path[0]] ? i.message : 'is missing'}`)
+  throw new Error(`Check server/.env:\n${problems.join('\n')}`)
+}

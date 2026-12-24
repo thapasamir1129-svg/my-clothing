@@ -1,0 +1,11 @@
+{
+  "info": { "name": "My Clothing API", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:5000/api/v1" }],
+  "item": [
+    {
+      "name": "Health",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('database is connected', () => {", "  pm.response.to.have.status(200)", "  pm.expect(pm.response.json().data.database).to.eql('connected')", "})"] } }]
+    }
+  ]
+}

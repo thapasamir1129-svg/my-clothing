@@ -86,7 +86,7 @@
 - Suspending an account ends its sessions immediately. Admin actions are recorded in AuditLog.
 
 ## Testing
-- Vitest and Supertest against a temporary MongoDB replica set, which transactions need.
+- Vitest and Supertest against temporary databases on MongoDB Atlas, which supports the transactions we need.
 - **Must be covered:** order splitting, two buyers for the last item, coupon shares, commission, duplicate payments, cross-seller access.
 - A Postman collection grows with each phase.
 
