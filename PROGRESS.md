@@ -1,12 +1,14 @@
 # Progress: updated on 25 December 2026
 
-Phase 9 (checkout and multi-seller orders) is **finished** on the branch `phase-9-checkout`. Phase 10 is in progress.
+Phase 9 (checkout and multi-seller orders) is **finished** on the branch `phase-9-checkout`. Phase 10 (eSewa and Khalti) is **written and pushed, but not finished**: no payment has gone through the real test sites yet.
+**Start here next time:** "Still to do" under Phase 10.
 On 24 December, browser tabs crashed during automated checks. Low memory on this PC is the main suspect, but that is **not proven**.
 On 25 December the full server suite passed, and so did all 30 browser flows, four at a time, with no tab crash.
 
 ## Phase 10: eSewa and Khalti (branch `phase-10-payments`)
 
-### Written
+### Done
+- The code is in commit `747cd94`. No pull request is open yet.
 - Paying at the checkout, paying again from My orders or Track an order, and the `/payment/:key` result page.
 - A job that rechecks payments and cancels orders not paid within 30 minutes.
 - Late, double and wrong payments appear on the admin's refunds page.
@@ -18,9 +20,17 @@ On 25 December the full server suite passed, and so did all 30 browser flows, fo
 - eSewa's signature matches the example eSewa publishes. Its live status service answers in the expected format.
 
 ### Still to do
-1. Put a Khalti test key and the eSewa test account in `server/.env`, and pay once with each on the real test sites.
-2. eSewa's documentation and test sites did not answer from this network. Sources disagree on the test status address; if checks fail, set `ESEWA_STATUS_URL`.
-3. The website must be reachable at `CLIENT_ORIGINS`, because the providers send the browser back to its first address.
+1. **Khalti test key.** Sign up as a merchant on https://develop-admin.khalti.com and copy the `live_secret_key` (on that site it is a test key). Put it in `server/.env` as `KHALTI_SECRET_KEY`, keep `PAYMENTS_LIVE=false`, and restart the server.
+2. **A real Khalti test payment.** Pay for a demo product with Khalti ID `9800000000`, MPIN `1111`, OTP `987654`. Check that the order becomes paid and the shop is told. Also cancel one payment and try again.
+   The order is saved in the real `my-clothing` database and lowers that product's stock.
+3. **eSewa test.** eSewa's documentation and test sites did not answer from this network, so try https://developer.esewa.com.np on another one, such as mobile data. Atlas may need that network's IP address too.
+   Put the test product code and secret in `server/.env` as `ESEWA_PRODUCT_CODE` and `ESEWA_SECRET`, then pay once and cancel once.
+   Sources disagree on the test status address. If payments are never confirmed, set `ESEWA_STATUS_URL`.
+4. When both work, tick Phase 10 in `README.md` and open a pull request.
+
+The providers send the browser back to the first address in `CLIENT_ORIGINS`, so the website must be running there.
+
+The browser flow scripts, the stand-in payment site and the local MongoDB are in a temporary folder, not in this repository. If Windows clears it, they must be written again. The server and website tests are in the repository.
 
 ## Browser tab crash
 
