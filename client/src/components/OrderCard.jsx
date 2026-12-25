@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { STEPS } from '../features/orders/orders.js'
 import { money, niceDate } from '../lib/utils.js'
 import { sizeName } from './ProductCard.jsx'
+import PayNow from './PayNow.jsx'
 import { Badge } from './ui.jsx'
 
 export function Track({ order }) {
@@ -17,11 +18,12 @@ export function Track({ order }) {
 }
 
 // One order as the buyer sees it: a section for each shop, because each shop sends its own parcel.
-// actions: optional buttons for a shop's part.
-export default function OrderCard({ order, actions }) {
+// actions: optional buttons for a shop's part. phone: the mobile number a guest gave, needed to pay.
+export default function OrderCard({ order, actions, phone, hidePay }) {
   return (
     <article className="card" aria-label={`Order ${order.id}`}>
       <div className="flex flex-wrap justify-between gap-2"><h2 className="text-lg">{order.id}</h2><span className="text-sm">{niceDate(order.date)} · {money(order.total)} · <Badge>{order.payment.status}</Badge></span></div>
+      {order.payment.canPay && !hidePay && <PayNow order={order} phone={phone} />}
       {order.parts.map((p) => (
         <section key={p.id} className="mt-4 border-t border-ink/10 pt-4">
           <h3 className="mb-2 text-sm font-medium">{p.shopSlug ? <>Sold by <Link className="link" to={`/shop?shop=${p.shopSlug}`}>{p.shop}</Link></> : p.shop}</h3>

@@ -2,11 +2,11 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-My Clothing is a multi-vendor clothing marketplace for Nepal (MERN). `client/` and `server/` are separate npm packages, both ES modules; there is no root `package.json`. Work proceeds in numbered phases, one branch each (`phase-9-checkout`).
+My Clothing is a multi-vendor clothing marketplace for Nepal (MERN). `client/` and `server/` are separate npm packages, both ES modules; there is no root `package.json`. Work proceeds in numbered phases, one branch each (`phase-10-payments`).
 
 - `PROGRESS.md`: current state, open problems and next steps. Read it first when continuing phase work.
-- `docs/architecture.md`: the approved design and business rules. It includes plans that are not built yet (online payments, Socket.IO, `jobs/`, `sockets/`).
-- `README.md`, `docs/architecture.md` and the Postman collection in `docs/postman` describe the code as of Phase 9. Update them at the end of each phase.
+- `docs/architecture.md`: the approved design and business rules. It includes plans that are not built yet (Socket.IO, `sockets/`).
+- `README.md`, `docs/architecture.md` and the Postman collection in `docs/postman` describe the code as of Phase 10. Update them at the end of each phase.
 
 ## Commands
 
@@ -43,7 +43,7 @@ Request path: route → `validate()` → auth/role/shop middleware → controlle
 - `placeOrder` does stock, coupon, order and bag changes in one transaction. `checkoutKey` makes repeated requests safe, and `expectedTotal` rejects the order if prices changed. Stock changes also raise the product's `__v`, so a product form being saved at the same time notices.
 - The commission rate and amounts are saved on the sub-order, so later rate changes do not affect old sales. Shop coupons reduce what the seller earns; sitewide coupons are paid by the platform.
 - Notifications and emails go through `quietly`/`tell*` in `notification.service.js`, so their failure never undoes the main action.
-- Only Cash on Delivery is enabled (`ENABLED_METHODS`); eSewa and Khalti are Phase 10. Refunds and payouts only record money an admin has already sent.
+- eSewa and Khalti (`payment-providers.js`) are on only when their keys are in `.env`; they reach services as `config.providers`. Orders are marked paid only by `settle` in `payment.service.js`, after asking the provider. `jobs/payments.js` rechecks payments and cancels unpaid orders. Refunds and payouts only record money an admin has already sent.
 - Dates in reports use Nepal time (`Asia/Kathmandu`).
 
 ## Client

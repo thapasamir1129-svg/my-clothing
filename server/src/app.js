@@ -11,7 +11,7 @@ import { createRoutes } from './routes/index.js'
 export function createApp({ clientOrigins, trustProxy = 0, requestsPerMinute = 300, log = false, config = {}, routes = createRoutes() }) {
   const app = express()
   app.set('trust proxy', trustProxy)
-  app.set('config', config) // { jwtSecret, secureCookies, clientUrl, sendEmail, cloudinary }
+  app.set('config', config) // { jwtSecret, secureCookies, clientUrl, sendEmail, cloudinary, providers }
   app.use(helmet())
   if (log) app.use(morgan('dev'))
   app.use(cors({ origin: clientOrigins, credentials: true }))

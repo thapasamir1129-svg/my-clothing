@@ -106,11 +106,12 @@ export const tellCustomer = (part, status, shopName, reason, sendEmail) => quiet
 
 // Changes one part's status. Everything that follows from it happens in one transaction, or not at all.
 // The caller has already checked that this person may make this change. adminId and reason are for admins.
-export async function movePart(part, status, { now = new Date(), reason = '', adminId = null } = {}) {
+export async function movePart(part, status, { now = new Date(), reason = '', adminId = null, unpaidOnly = false } = {}) {
   const stops = STOPPED.includes(status)
   await mongoose.connection.transaction(async (session) => {
     const order = await Order.findById(part.order).session(session)
     const { payment } = order
+    if (unpaidOnly && payment.status === 'paid') throw new ApiError(409, 'CHANGED', 'This order was just paid.')
     if (status === 'accepted' && payment.method !== 'cod' && payment.status !== 'paid') throw new ApiError(409, 'NOT_PAID', 'Wait until this order is paid.')
 
     // Matching the old status means that of two clicks at once, only the first one counts.

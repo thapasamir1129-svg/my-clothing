@@ -5,6 +5,7 @@ import { createAdminRoutes } from './admin.routes.js'
 import { createAuthRoutes } from './auth.routes.js'
 import { createCustomerRoutes } from './customer.routes.js'
 import { createCheckoutRoutes } from './checkout.routes.js'
+import { createPaymentRoutes } from './payment.routes.js'
 import { createSiteRoutes } from './site.routes.js'
 import { createSellerRoutes } from './seller.routes.js'
 import { validate } from '../middleware/validate.js'
@@ -16,6 +17,7 @@ export function createRoutes() {
   routes.use('/auth', createAuthRoutes())
   routes.use('/seller', createSellerRoutes())
   routes.use('/admin', createAdminRoutes())
+  routes.use('/payments', createPaymentRoutes())
   routes.use(createSiteRoutes())
   routes.use(createCheckoutRoutes())
   routes.use(createCustomerRoutes())

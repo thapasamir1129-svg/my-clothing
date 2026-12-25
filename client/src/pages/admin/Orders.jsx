@@ -4,7 +4,7 @@ import AskModal from '../../components/AskModal.jsx'
 import Waiting from '../../components/Waiting.jsx'
 import { Badge, Modal, Table } from '../../components/ui.jsx'
 import { day, label, METHODS, toAdminOrder } from '../../features/orders/orders.js'
-import { useSettled } from '../../lib/useApi.js'
+import { useApi, useSettled } from '../../lib/useApi.js'
 import { usePaged } from '../../lib/usePaged.jsx'
 import { money, niceDate } from '../../lib/utils.js'
 import { useStore } from '../../store/store.jsx'
@@ -104,10 +104,12 @@ export function Payments() {
 export function Refunds() {
   const { attempt } = useStore()
   const refunds = usePaged('/admin/refunds')
+  const extra = useApi('/admin/payments/attention')
   const [asking, setAsking] = useState(null)
   const record = async (reference) => {
-    const done = await attempt(() => api.put(`/admin/refunds/${asking.id}/refunded`, { reference }), 'Refund recorded.')
+    const done = await attempt(() => api.put(`/admin/${asking.extra ? 'payments' : 'refunds'}/${asking.id}/refunded`, { reference }), 'Refund recorded.')
     refunds.reload()
+    extra.reload()
     return !!done
   }
   return (
@@ -118,6 +120,12 @@ export function Refunds() {
           key: r.id, cells: [r.number, <>{r.customer}<br />{r.phone}</>, r.shop, r.reason, rupees(r.amount), <>{METHODS[r.method]}<br />{r.paymentRef}</>, <Badge>{label(r.status)}</Badge>,
             r.status === 'refund_due' ? <button className="btn btn-dark btn-sm" onClick={() => setAsking(r)}>Record refund</button> : r.reference],
         }))} />{refunds.pager}</>}</section>
+      {extra.data?.length > 0 && <section><h2 className="mb-2 text-xl">Payments to send back</h2>
+        <p className="mb-3 text-sm text-ink/70">An order that was paid twice, or a payment of the wrong amount.</p>
+        <Table head={['Order', 'Problem', 'Amount', 'Paid with', 'Status', '']} rows={extra.data.map((r) => ({
+          key: r.id, cells: [r.number, r.reason === 'duplicate' ? 'Paid twice' : 'Wrong amount', rupees(r.amount), <>{METHODS[r.method]}<br />{r.paymentRef}</>, <Badge>{label(r.status)}</Badge>,
+            r.status === 'refund_due' ? <button className="btn btn-dark btn-sm" onClick={() => setAsking({ ...r, customer: `the payer of ${r.number}`, extra: true })}>Record refund</button> : r.reference],
+        }))} /></section>}
       <Returns />
       {asking && <AskModal title={`Refund ${rupees(asking.amount)}`} text={`This records that you returned the money to ${asking.customer}. It does not send anything.`} label="Refund reference" button="Record refund" onSend={record} onClose={() => setAsking(null)} />}
     </div>

@@ -1,8 +1,26 @@
 # Progress: updated on 25 December 2026
 
-Phase 9 (checkout and multi-seller orders) is **finished** on the branch `phase-9-checkout`. Phase 10 is next.
+Phase 9 (checkout and multi-seller orders) is **finished** on the branch `phase-9-checkout`. Phase 10 is in progress.
 On 24 December, browser tabs crashed during automated checks. Low memory on this PC is the main suspect, but that is **not proven**.
 On 25 December the full server suite passed, and so did all 30 browser flows, four at a time, with no tab crash.
+
+## Phase 10: eSewa and Khalti (branch `phase-10-payments`)
+
+### Written
+- Paying at the checkout, paying again from My orders or Track an order, and the `/payment/:key` result page.
+- A job that rechecks payments and cancels orders not paid within 30 minutes.
+- Late, double and wrong payments appear on the admin's refunds page.
+- A method is offered only when its keys are in `server/.env`. No keys are set yet, so the shop still shows only Cash on Delivery.
+
+### Tested on 25 December
+- 109 of 109 server tests and 16 of 16 website tests, on a temporary local MongoDB instead of Atlas.
+- 34 of 34 browser flows, 4 of them new, with a stand-in payment site that follows the providers' documented formats.
+- eSewa's signature matches the example eSewa publishes. Its live status service answers in the expected format.
+
+### Still to do
+1. Put a Khalti test key and the eSewa test account in `server/.env`, and pay once with each on the real test sites.
+2. eSewa's documentation and test sites did not answer from this network. Sources disagree on the test status address; if checks fail, set `ESEWA_STATUS_URL`.
+3. The website must be reachable at `CLIENT_ORIGINS`, because the providers send the browser back to its first address.
 
 ## Browser tab crash
 
@@ -87,7 +105,7 @@ Let the scripts finish. If they are cut off, they leave their temporary database
 `README.md`, `docs/architecture.md` and the Postman collection describe Phase 9.
 
 ### Still to do
-1. Start Phase 10 (eSewa and Khalti).
+Nothing. Phase 10 is above.
 
 `npm run seed` was run on the real database on 25 December. It added 2 coupons, 3 reviews, 1 question and 3 notifications, and updated the ratings of 3 products.
 

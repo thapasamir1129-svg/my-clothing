@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ENABLED_METHODS } from '../config/orders.js'
+import { PAYMENT_METHODS } from '../config/orders.js'
 import { DISTRICTS } from '../config/districts.js'
 import { itemBody } from './customer.validators.js'
 import { numberParams } from './order.validators.js'
@@ -17,7 +17,7 @@ export const quoteBody = z.object({ items, code, district: district.default('Kat
 export const orderBody = z.object({
   key: z.uuid(), items, code, email: z.string('Enter a valid email address.').trim().toLowerCase().max(200).pipe(z.email('Enter a valid email address.')),
   address: z.object({ name: text(80), phone, line: text(200), city: text(80), district }),
-  method: z.enum(ENABLED_METHODS, 'This payment method is not available yet.'),
+  method: z.enum(PAYMENT_METHODS, 'This payment method is not available yet.'),
   expectedTotal: paisa, // only compared with the real total, so nobody pays a price they did not see
 })
 export const trackBody = z.object({ number: z.string().trim().toUpperCase().transform((s) => s.replace(/^(?!MC-)/, 'MC-')).pipe(numberParams.shape.number), phone })

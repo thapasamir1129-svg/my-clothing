@@ -1,7 +1,7 @@
 import * as complaints from '../services/complaint.service.js'
 import * as site from '../services/site.service.js'
 
-export const getSite = async (req, res) => res.json({ data: await site.getSite() })
+export const getSite = async (req, res) => res.json({ data: await site.getSite(req.app.get('config')) })
 export async function postSubscriber(req, res) {
   await site.subscribe(req.valid.body.email)
   res.status(201).json({ data: null })

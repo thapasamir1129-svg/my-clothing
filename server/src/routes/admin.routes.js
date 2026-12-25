@@ -32,6 +32,8 @@ export function createAdminRoutes() {
   routes.put('/orders/:number/parts/:id/cancelled', validate({ params: a.partParams, body: a.cancelBody }), admin.putCancelled)
   routes.get('/refunds', validate({ query: c.pageQuery }), admin.getRefunds)
   routes.put('/refunds/:id/refunded', validate({ params: c.idParams, body: a.referenceBody }), admin.putRefunded)
+  routes.get('/payments/attention', admin.getAttention)
+  routes.put('/payments/:id/refunded', validate({ params: c.idParams, body: a.referenceBody }), admin.putPaymentRefunded)
   routes.get('/payouts', validate({ query: a.payoutsQuery }), admin.getPayouts)
   routes.put('/payouts/:id/status', validate({ params: c.idParams, body: a.settleBody }), admin.putPayoutStatus)
 

@@ -6,7 +6,7 @@ import Waiting from '../components/Waiting.jsx'
 import { useStore } from '../store/store.jsx'
 import { api } from '../api/client.js'
 import OrderCard from '../components/OrderCard.jsx'
-import { toBuyerOrder } from '../features/orders/orders.js'
+import { METHODS, toBuyerOrder } from '../features/orders/orders.js'
 import { compare, useBrowserList } from '../lib/browserList.js'
 import { Empty, Field, Submit, useForm } from '../components/ui.jsx'
 import Messages from '../components/Messages.jsx'
@@ -17,7 +17,7 @@ import { money } from '../lib/utils.js'
 
 const faq = [
   ['How long does delivery take?', 'Sellers usually ship within 2 working days. Delivery time depends on your district.'],
-  ['Which payment methods are there?', 'Cash on Delivery for now. eSewa and Khalti are coming.'],
+  ['Which payment methods are there?', ''], // written from the methods that are switched on
   ['Can I return an item?', 'Yes, within 7 days if it is unused and still has its tags. Open My orders and choose Return or exchange. If you ordered as a guest, contact us with your order number.'],
   ['Do I need an account to order?', 'No. You can check out as a guest and track the order with its number and your mobile number.'],
   ['How do I find my size?', 'Every product has a size guide next to the sizes. If you are unsure, ask the seller under Questions.'],
@@ -35,9 +35,11 @@ export function Page({ id }) {
 }
 
 export function Faq() {
+  const names = useStore().catalog.paymentMethods.map((m) => METHODS[m])
+  const methods = `${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}.${names.length > 1 ? ' Pay an online order within 30 minutes, or it is cancelled.' : ''}`
   return (
     <div className="mx-auto max-w-2xl"><h1 className="mb-4 text-4xl">FAQ</h1>
-      {faq.map(([q, a]) => <details key={q} className="border-b border-ink/10 py-3"><summary className="font-medium">{q}</summary><p className="mt-2 text-sm">{a}</p></details>)}
+      {faq.map(([q, a]) => <details key={q} className="border-b border-ink/10 py-3"><summary className="font-medium">{q}</summary><p className="mt-2 text-sm">{a || methods}</p></details>)}
     </div>
   )
 }
@@ -93,7 +95,8 @@ export function TrackOrder() {
   const { attempt } = useStore()
   const [order, setOrder] = useState(null)
   const form = useForm({ number: '', phone: '' }, { number: 'required', phone: 'phone' })
-  const find = async (v) => { setOrder(null); setOrder((await attempt(() => api.post('/orders/track', v), null, form)).data || null) }
+  const [phone, setPhone] = useState('')
+  const find = async (v) => { setOrder(null); setPhone(v.phone); setOrder((await attempt(() => api.post('/orders/track', v), null, form)).data || null) }
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <h1 className="text-3xl">Track an order</h1>
@@ -102,7 +105,7 @@ export function TrackOrder() {
         <Field form={form} name="phone" label="Mobile number on the order" type="tel" autoComplete="tel-national" />
         <Submit form={form}>Track order</Submit>
       </form>
-      <div aria-live="polite">{order && <OrderCard order={toBuyerOrder(order)} />}</div>
+      <div aria-live="polite">{order && <OrderCard order={toBuyerOrder(order)} phone={phone} />}</div>
     </div>
   )
 }

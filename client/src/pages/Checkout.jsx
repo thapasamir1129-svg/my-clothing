@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import { api } from '../api/client.js'
 import { METHODS, toBuyerOrder } from '../features/orders/orders.js'
+import { goAndPay } from '../features/orders/pay.js'
 import { toItems, useQuote } from '../features/orders/useQuote.js'
 import { clearBag, saveAddress } from '../features/shopping/shoppingSlice.js'
 import OrderCard from '../components/OrderCard.jsx'
@@ -54,8 +55,10 @@ function CheckoutForm() {
     const { data } = placed
     const known = user?.addresses.some((a) => Object.keys(address).every((k) => a[k] === address[k]))
     go(`/order-placed/${data.number}`, { replace: true, state: { order: data } })
-    attempt(() => dispatch(clearBag()))
-    if (user && v.save && !known) attempt(() => dispatch(saveAddress(null, address)))
+    await attempt(() => dispatch(clearBag()))
+    if (user && v.save && !known) await attempt(() => dispatch(saveAddress(null, address)))
+    // If this fails, the page that is already open has buttons to pay.
+    if (data.payment.canPay) await attempt(() => goAndPay({ number: data.number, method: v.method, phone: user ? undefined : v.phone }))
   }
 
   return (
@@ -94,7 +97,7 @@ function CheckoutForm() {
       </div>
       <Summary quote={quote} code={code} setCode={setCode}>
         <ul className="my-3 border-t border-ink/20 pt-3 text-sm">{bag.lines.map((l) => <li key={l.variant}>{l.qty} × {l.product.name} <span className="text-ink/65">({l.color}, {sizeName(l.size)})</span></li>)}</ul>
-        <Submit form={form} className="w-full" disabled={!q || quote.loading || !!quote.error || q.problems.length > 0}>Place order</Submit>
+        <Submit form={form} className="w-full" disabled={!q || quote.loading || !!quote.error || q.problems.length > 0}>{form.values.method === 'cod' ? 'Place order' : `Pay with ${METHODS[form.values.method]}`}</Submit>
         <p className="mt-3 text-xs text-ink/70">By ordering you agree to our <Link className="link" to="/terms">terms</Link> and <Link className="link" to="/delivery">returns policy</Link>.</p>
       </Summary>
     </form>
@@ -106,19 +109,20 @@ export function Placed() {
   const { number } = useParams()
   const { user } = useStore()
   const passed = useLocation().state?.order
-  const found = useApi(!passed && user?.role === 'customer' ? `/orders/${encodeURIComponent(number)}` : null)
-  const data = passed || found.data
+  const online = passed && passed.payment.method !== 'cod' // it may have been paid since, so ask again
+  const found = useApi((!passed || online) && user?.role === 'customer' ? `/orders/${encodeURIComponent(number)}` : null)
+  const data = found.data || passed
   if (!data) return found.loading || found.error ? <Waiting on={found} title="This order could not be loaded" /> : <Empty title="Order not found" text="Track it with its number and your mobile number."><Link className="btn btn-dark" to="/track">Track an order</Link></Empty>
   const order = toBuyerOrder(data)
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="text-center">
-        <h1 className="text-3xl">Thank you. Your order is placed.</h1>
+        <h1 className="text-3xl">{order.payment.canPay ? 'Your order is saved. Pay to confirm it.' : 'Thank you. Your order is placed.'}</h1>
         <p className="mt-2 text-sm">Order <b>{order.id}</b>. We sent the details to {order.email}.</p>
         {order.payment.status === 'Pay on delivery' && <p className="mt-1 text-sm">Please keep {money(order.total)} ready{order.parts.length > 1 ? '. Each shop sends its own parcel, and you pay for each one when it arrives' : ' for the delivery person'}.</p>}
         {!user && <p className="mt-1 text-sm">Keep your order number. You need it and your mobile number to track the order.</p>}
       </div>
-      <OrderCard order={order} />
+      <OrderCard order={order} phone={user ? undefined : order.address?.phone} />
       <div className="flex flex-wrap justify-center gap-2">
         <Link className="btn btn-dark" to={user ? '/account/orders' : '/track'}>Track my order</Link>
         <Link className="btn btn-light" to="/shop">Continue shopping</Link>

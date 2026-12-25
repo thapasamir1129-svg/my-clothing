@@ -16,8 +16,11 @@ const orderSchema = new mongoose.Schema({
     method: { type: String, enum: PAYMENT_METHODS, required: true },
     status: { type: String, enum: ['pending', 'paid', 'failed'], default: 'pending' },
     ref: { type: String, default: '' },
+    expiresAt: { type: Date, default: null }, // online orders: pay before this, or the order is cancelled
   },
   status: { type: String, enum: [...ORDER_FLOW, 'partly_shipped', 'partly_delivered', 'cancelled', 'returned'], default: 'pending' }, // worked out from the parts
 }, { timestamps: true })
+
+orderSchema.index({ 'payment.status': 1, 'payment.expiresAt': 1 })
 
 export const Order = mongoose.model('Order', orderSchema)

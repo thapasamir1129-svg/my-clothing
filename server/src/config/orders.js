@@ -4,7 +4,8 @@ export const PAYOUT_DELAY_DAYS = RETURN_DAYS // earnings unlock when the return 
 export const TIME_ZONE = 'Asia/Kathmandu' // months in reports follow Nepal time
 
 export const PAYMENT_METHODS = ['cod', 'esewa', 'khalti']
-export const ENABLED_METHODS = ['cod'] // what the checkout accepts. Online payment arrives in Phase 10
+export const PAY_MINUTES = 30 // how long the stock is kept for an online order that is not paid yet
+export const MIN_ONLINE = 1000 // paisa. Khalti accepts Rs. 10 or more
 export const ORDER_FLOW = ['pending', 'accepted', 'processing', 'shipped', 'delivered']
 export const STOPPED = ['rejected', 'cancelled']
 export const ACTIVE = ['pending', 'accepted', 'processing', 'shipped']

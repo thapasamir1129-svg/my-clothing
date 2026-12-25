@@ -13,11 +13,11 @@ See [docs/architecture.md](docs/architecture.md) for the full design.
 - [x] Phase 7: seller dashboard
 - [x] Phase 8: admin dashboard
 - [x] Phase 9: checkout and multi-vendor orders
-- [ ] Phase 10: online payments (eSewa and Khalti)
+- [ ] Phase 10: online payments (eSewa and Khalti). Built, not yet tried on the providers' own test sites
 
 All shop data now comes from the server, including checkout, guest orders, tracking, returns, coupons, reviews, questions and
 notifications. Placing an order lowers the real stock. The browser keeps only a guest's bag, until they log in, and the IDs of viewed and compared products.
-Cash on Delivery is the only payment method so far. Refunds and payouts record money an admin has already sent; the website never moves money.
+Cash on Delivery always works. eSewa and Khalti appear at the checkout once their keys are in `server/.env`. Refunds and payouts record money an admin has already sent; the website never moves money.
 
 ## Run it
 Needs Node.js 22.12 or newer. Use two terminals.
@@ -36,6 +36,9 @@ Needs Node.js 22.12 or newer. Use two terminals.
 Check it at http://localhost:5000/api/v1/health.
 If the server fails with `querySrv ECONNREFUSED`, set `DNS_SERVERS` in `.env`.
 Product photos need a free [Cloudinary](https://cloudinary.com) account: fill in `CLOUDINARY_URL`. Without it, products show a drawing.
+**Online payment (optional).** Fill in `ESEWA_PRODUCT_CODE` and `ESEWA_SECRET`, or `KHALTI_SECRET_KEY`, in `server/.env` and restart the server.
+Khalti test keys come from a merchant account on https://develop-admin.khalti.com. Keep `PAYMENTS_LIVE=false` until you have real merchant keys.
+
 The database tests use the same cluster, but only in temporary `test-...` databases that they delete.
 
 **Website**

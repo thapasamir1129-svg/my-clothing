@@ -21,11 +21,19 @@ const schema = z.object({
     if (!cloudName) ctx.addIssue({ code: 'custom', message: 'must look like cloudinary://KEY:SECRET@CLOUD_NAME' })
     return { apiKey, apiSecret, cloudName }
   }),
+  // Online payment. A method without its key is not offered at the checkout.
+  ESEWA_PRODUCT_CODE: z.string().default(''),
+  ESEWA_SECRET: z.string().default(''),
+  ESEWA_STATUS_URL: z.union([z.literal(''), z.url()]).default(''), // only if eSewa moves its status address
+  KHALTI_SECRET_KEY: z.string().default(''),
+  PAYMENTS_LIVE: z.enum(['true', 'false']).default('false').transform((s) => s === 'true'), // false: the providers' test sites
   // Only needed when Node cannot look up the database address (querySrv ECONNREFUSED).
   DNS_SERVERS: z.string().default('').transform(list),
   // How many proxies sit in front of the server. Needed to see a visitor's real IP address.
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 }).refine((env) => env.NODE_ENV !== 'production' || env.SMTP_URL, { path: ['SMTP_URL'], message: 'is needed in production' })
+  .refine((env) => !env.ESEWA_SECRET || env.ESEWA_PRODUCT_CODE, { path: ['ESEWA_PRODUCT_CODE'], message: 'is needed with ESEWA_SECRET' })
+  .refine((env) => !env.PAYMENTS_LIVE || env.ESEWA_PRODUCT_CODE !== 'EPAYTEST', { path: ['ESEWA_PRODUCT_CODE'], message: 'is the public test code, so it cannot be used with PAYMENTS_LIVE=true' })
 
 // Stops the server at startup with a clear message, instead of failing later. Never prints the values.
 export function loadEnv(source = process.env) {

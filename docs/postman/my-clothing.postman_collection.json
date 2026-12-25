@@ -514,6 +514,30 @@
             "method": "DELETE",
             "url": "{{baseUrl}}/admin/reviews/REVIEW_ID"
           }
+        },
+        {
+          "name": "Payments to send back",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/payments/attention"
+          }
+        },
+        {
+          "name": "Record a payment sent back",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/admin/payments/PAYMENT_ID/refunded",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reference\": \"BANK-REF-2\"\n}"
+            }
+          }
         }
       ]
     },
@@ -956,6 +980,52 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/returns"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Online payment",
+      "item": [
+        {
+          "name": "Start paying (customer)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/payments/start",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"number\": \"MC-2015\",\n  \"method\": \"khalti\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Start paying (guest)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/payments/start/guest",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"number\": \"MC-2015\",\n  \"phone\": \"9812345678\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Check a payment (the key is in the return address)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/payments/{{$guid}}/check"
           }
         }
       ]

@@ -1,3 +1,4 @@
+import * as payments from '../services/payment.service.js'
 import * as orders from '../services/admin-order.service.js'
 import * as complaints from '../services/complaint.service.js'
 import * as coupons from '../services/coupon.service.js'
@@ -61,6 +62,8 @@ export const getStats = async (req, res) => res.json({ data: await getMarketplac
 export const getOrders = async (req, res) => res.json(await orders.listOrders(req.valid.query))
 export const getOrder = async (req, res) => res.json({ data: await orders.getOrder(req.valid.params.number) })
 export const putCancelled = async (req, res) => res.json({ data: await orders.cancelPart(req.user._id, req.valid.params.number, req.valid.params.id, req.valid.body.reason, req.app.get('config').sendEmail) })
+export const getAttention = async (req, res) => res.json({ data: await payments.listAttention() })
+export const putPaymentRefunded = async (req, res) => res.json({ data: await payments.recordPaymentRefund(req.user._id, req.valid.params.id, req.valid.body.reference) })
 export const getRefunds = async (req, res) => res.json(await orders.listRefunds(req.valid.query))
 export const putRefunded = async (req, res) => res.json({ data: await orders.recordRefund(req.user._id, req.valid.params.id, req.valid.body.reference) })
 export const getPayouts = async (req, res) => res.json(await earnings.listPayouts(req.valid.query))

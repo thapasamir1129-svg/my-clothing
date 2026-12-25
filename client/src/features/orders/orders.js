@@ -2,6 +2,7 @@
 const rupees = (paisa) => paisa / 100
 export const label = (s) => { const t = s.replaceAll('_', ' '); return t[0].toUpperCase() + t.slice(1) }
 export const day = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' }) // 2026-12-24
+const clock = (iso) => new Date(iso).toLocaleTimeString('en-US', { timeZone: 'Asia/Kathmandu', hour: 'numeric', minute: '2-digit' })
 export const METHODS = { cod: 'Cash on Delivery', esewa: 'eSewa', khalti: 'Khalti' }
 
 export const STEPS = ['Pending', 'Accepted', 'Processing', 'Shipped', 'Delivered']
@@ -44,7 +45,7 @@ export function lastMonths(months, count = 6, key = 'sales', now = new Date()) {
 export const toBuyerOrder = (o) => ({
   id: o.number, date: day(o.createdAt), status: label(o.status), email: o.email, address: o.address,
   subtotal: rupees(o.subtotal), discount: rupees(o.discount), delivery: rupees(o.deliveryFee), total: rupees(o.total),
-  payment: { method: METHODS[o.payment.method], status: label(o.payment.status), ref: o.payment.ref },
+  payment: { method: METHODS[o.payment.method], status: o.payment.canPay ? 'Not paid yet' : label(o.payment.status), ref: o.payment.ref, canPay: !!o.payment.canPay, payBefore: o.payment.expiresAt ? clock(o.payment.expiresAt) : '' },
   parts: o.parts.map((p) => ({
     id: p.id, shop: p.shop, shopSlug: p.shopSlug, status: label(p.status), canCancel: p.canCancel, canReturn: p.canReturn, cancelReason: p.cancelReason,
     request: p.request && { type: label(p.request.type), status: label(p.request.status), note: p.request.note },

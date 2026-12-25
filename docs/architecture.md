@@ -44,7 +44,7 @@
 - **Cart** and **Wishlist:** one per user. Guest carts stay in the browser as IDs and quantities, then merge at login.
 - **Order (parent):** unique order number, customer, address copy, totals, coupon, delivery fee, payment status.
 - **SubOrder:** order, seller, item copies with prices paid, fulfillment status, history. Unique on order + seller.
-- **Payment:** order, provider, amount, status, unique provider reference, unique idempotency key.
+- **Payment:** order, the parts it pays for, provider, amount, status, unique key, unique receipt number per provider.
 - **Commission:** one per sub-order, storing the rate used, commission and net earnings.
 - **Payout:** seller, amount, commissions covered, transfer reference, status.
 - **Review:** unique on user + product, linked to a delivered sub-order. **Coupon:** unique code, limits, dates.
@@ -100,7 +100,7 @@
 - Commission is taken after the shop's own discount. Sitewide coupons do not lower what a seller earns.
 - Delivery writes one Commission record. Its unique sub-order means a sale cannot be paid twice.
 - Earnings unlock 7 days after delivery. A payout request takes everything unlocked, in one transaction.
-- Rejecting an order returns its stock. If it was paid online, it is marked "Refund due" for Phase 10.
+- Rejecting an order returns its stock. If it was paid online, it is marked "Refund due".
 - Online orders cannot be accepted until they are paid.
 - Months in reports follow Nepal time.
 
@@ -115,14 +115,17 @@
 - Banner links can only open pages of this website.
 
 ## Payments
-Only Cash on Delivery works today. The rest of this section is the plan for Phase 10.
-
 - **Cash on Delivery:** marked paid when the sub-order is delivered.
-- **eSewa and Khalti:** the server starts the payment, then checks the result with the provider before marking it paid.
-- The browser's return from the payment page is never treated as proof.
-- Unpaid orders hold stock for 30 minutes. A job rechecks the provider, then releases the stock.
-- If a payment arrives after release, it is flagged for an admin refund.
-- Repeated callbacks are safe because of the unique keys on Payment.
+- **eSewa and Khalti:** offered only when their keys are set. The server starts the payment, then asks the provider for the result before marking the order paid.
+- Both send the browser back to the website's `/payment/:key` page. What the browser brings back is never treated as proof.
+- Each try is a Payment record with its own random key. The provider's receipt number is unique, so one receipt cannot pay for two orders.
+- A new try first checks the earlier ones. It is refused while an earlier one is still unclear.
+- Unpaid orders hold stock for 30 minutes. Shops hear about an online order only once it is paid.
+- A job runs at startup and every minute. It rechecks open payments, then cancels unpaid orders and gives back their stock and coupon use.
+- If the provider is unclear or not answering, the stock is kept for up to a day.
+- If a payment arrives after the order was cancelled, or for a part that was cancelled meanwhile, it becomes a refund due.
+- An order paid twice, or a payment of the wrong amount, is listed for an admin to send back.
+- An admin sends refunds by hand and records the reference. The providers' refund services are not used.
 
 ## API plan (`/api/v1`)
 - **Auth:** `POST /auth/register, /login, /refresh, /logout, /forgot-password, /reset-password`; `GET /auth/me`
@@ -131,7 +134,7 @@ Only Cash on Delivery works today. The rest of this section is the plan for Phas
 - **Reviews and questions:** `GET /products/:id/opinions, /products/:id/mine`; `POST /products/:id/reviews, /products/:id/questions`; `PUT /products/:id/waiting`
 - **Checkout:** `POST /checkout/quote, /orders, /orders/guest, /orders/track`; `GET /orders, /orders/:number`
 - **One shop's part of an order:** `PUT /orders/:number/parts/:id/cancelled`, `POST /orders/:number/parts/:id/return`
-- **Payments (Phase 10):** `POST /payments/:orderId/start`, `GET /payments/esewa/return`, `GET /payments/khalti/return`
+- **Payments:** `POST /payments/start, /payments/start/guest, /payments/:key/check`; `GET /admin/payments/attention`, `PUT /admin/payments/:id/refunded`
 - **Seller:** `POST /seller/apply`; `/seller/shop, /products, /uploads, /orders, /stats, /earnings, /payouts, /coupons, /reviews, /questions`
 - **Admin:** `/admin/stats, /users, /sellers, /products, /categories, /orders, /refunds, /payouts, /returns, /coupons, /reviews, /complaints, /settings, /banners`
 - **Site:** `GET /site`, `POST /newsletter`, `POST /contact`
