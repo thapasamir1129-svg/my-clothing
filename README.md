@@ -12,12 +12,12 @@ See [docs/architecture.md](docs/architecture.md) for the full design.
 - [x] Phase 6: customer shopping
 - [x] Phase 7: seller dashboard
 - [x] Phase 8: admin dashboard
-- [ ] Phase 9: checkout and multi-vendor orders
+- [x] Phase 9: checkout and multi-vendor orders
+- [ ] Phase 10: online payments (eSewa and Khalti)
 
-Accounts, shops, products, bags, wishlists, addresses, messages, settings, banners, and the seller and admin dashboards are on the server.
-The dashboards show sample orders until Phase 9. Checkout, customer orders, returns, reviews, coupons and notifications still use a
-temporary demo database in the browser (`client/src/store`), so demo orders do not change the real stock.
-Each phase moves part of it to the API. Payments are screens only, so do not enter real details.
+All shop data now comes from the server, including checkout, guest orders, tracking, returns, coupons, reviews, questions and
+notifications. Placing an order lowers the real stock. The browser keeps only a guest's bag, until they log in, and the IDs of viewed and compared products.
+Cash on Delivery is the only payment method so far. Refunds and payouts record money an admin has already sent; the website never moves money.
 
 ## Run it
 Needs Node.js 22.12 or newer. Use two terminals.
@@ -30,7 +30,7 @@ Needs Node.js 22.12 or newer. Use two terminals.
 
         cd server
         npm install
-        npm run seed    # once, creates the demo accounts and catalogue
+        npm run seed    # creates the demo accounts, catalogue, orders, coupons and reviews; keeps what is already there
         npm run dev
 
 Check it at http://localhost:5000/api/v1/health.
@@ -65,7 +65,7 @@ For development only. `npm run seed` refuses to create them in production, becau
     src/components/  shared interface parts
     src/pages/       customer pages, plus seller/ and admin/
     src/lib/         form, money and date helpers
-    src/store/       temporary demo database
+    src/store/       useStore(), which most pages use to read data and make changes
 
 ## Server folders
     src/config/       settings and database connection

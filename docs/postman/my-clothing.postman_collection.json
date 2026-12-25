@@ -394,6 +394,126 @@
               "raw": "{\n  \"title\": \"Sale\",\n  \"text\": \"Up to 30% off\",\n  \"link\": \"/shop?sale=1\"\n}"
             }
           }
+        },
+        {
+          "name": "Return requests",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/returns"
+          }
+        },
+        {
+          "name": "Approve a return",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/admin/returns/RETURN_ID/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"approved\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Complete a return",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/admin/returns/RETURN_ID/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\",\n  \"reference\": \"BANK-REF-1\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Sitewide coupons",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/coupons"
+          }
+        },
+        {
+          "name": "Add a sitewide coupon",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/coupons",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"DASHAIN10\",\n  \"type\": \"percent\",\n  \"value\": 10,\n  \"min\": 100000,\n  \"maxUses\": 500,\n  \"endsAt\": \"2027-10-31T23:59:00+05:45\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Switch a coupon off",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/admin/coupons/COUPON_ID",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete a coupon",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/admin/coupons/COUPON_ID"
+          }
+        },
+        {
+          "name": "All reviews",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/reviews"
+          }
+        },
+        {
+          "name": "Hide a review",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/admin/reviews/REVIEW_ID/hidden",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hidden\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete a review",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/admin/reviews/REVIEW_ID"
+          }
         }
       ]
     },
@@ -546,6 +666,95 @@
             "method": "POST",
             "url": "{{baseUrl}}/seller/payouts"
           }
+        },
+        {
+          "name": "My coupons",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/seller/coupons"
+          }
+        },
+        {
+          "name": "Add a coupon (flat values in paisa)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/seller/coupons",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"SHOP200\",\n  \"type\": \"flat\",\n  \"value\": 20000,\n  \"min\": 200000\n}"
+            }
+          }
+        },
+        {
+          "name": "Switch a coupon off",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/seller/coupons/COUPON_ID",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete a coupon",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/seller/coupons/COUPON_ID"
+          }
+        },
+        {
+          "name": "My reviews and questions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/seller/reviews"
+          }
+        },
+        {
+          "name": "Reply to a review",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/seller/reviews/REVIEW_ID/reply",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Thank you\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Answer a question",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/seller/questions/QUESTION_ID/answer",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Yes, it is\"\n}"
+            }
+          }
         }
       ]
     },
@@ -629,6 +838,205 @@
               "mode": "raw",
               "raw": "{\n  \"name\": \"Sita Sharma\",\n  \"phone\": \"9800000000\",\n  \"line\": \"Ward 10\",\n  \"city\": \"Kathmandu\",\n  \"district\": \"Kathmandu\"\n}"
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Checkout and orders (log in as customer, except quote, guest and track)",
+      "item": [
+        {
+          "name": "Price quote (paisa)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/checkout/quote",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"product\": \"PRODUCT_ID\",\n      \"variant\": \"VARIANT_ID\",\n      \"qty\": 1\n    }\n  ],\n  \"code\": \"WELCOME10\",\n  \"district\": \"Kaski\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Place an order (expectedTotal comes from the quote)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/orders",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"key\": \"{{$guid}}\",\n  \"items\": [\n    {\n      \"product\": \"PRODUCT_ID\",\n      \"variant\": \"VARIANT_ID\",\n      \"qty\": 1\n    }\n  ],\n  \"code\": \"\",\n  \"email\": \"me@example.com\",\n  \"address\": {\n    \"name\": \"Sita Sharma\",\n    \"phone\": \"9812345678\",\n    \"line\": \"Ward 9\",\n    \"city\": \"Pokhara\",\n    \"district\": \"Kaski\"\n  },\n  \"method\": \"cod\",\n  \"expectedTotal\": 270000\n}"
+            }
+          }
+        },
+        {
+          "name": "Place a guest order",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/orders/guest",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"key\": \"{{$guid}}\",\n  \"items\": [\n    {\n      \"product\": \"PRODUCT_ID\",\n      \"variant\": \"VARIANT_ID\",\n      \"qty\": 1\n    }\n  ],\n  \"code\": \"\",\n  \"email\": \"me@example.com\",\n  \"address\": {\n    \"name\": \"Sita Sharma\",\n    \"phone\": \"9812345678\",\n    \"line\": \"Ward 9\",\n    \"city\": \"Pokhara\",\n    \"district\": \"Kaski\"\n  },\n  \"method\": \"cod\",\n  \"expectedTotal\": 270000\n}"
+            }
+          }
+        },
+        {
+          "name": "Track an order",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/orders/track",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"number\": \"MC-2014\",\n  \"phone\": \"9812345678\"\n}"
+            }
+          }
+        },
+        {
+          "name": "My orders",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/orders"
+          }
+        },
+        {
+          "name": "One of my orders",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/orders/MC-2014"
+          }
+        },
+        {
+          "name": "Cancel one shop's part",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/orders/MC-2014/parts/PART_ID/cancelled"
+          }
+        },
+        {
+          "name": "Ask for a return",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/orders/MC-2014/parts/PART_ID/return",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"return\",\n  \"reason\": \"Too small\"\n}"
+            }
+          }
+        },
+        {
+          "name": "My returns",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/returns"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reviews, questions and notifications",
+      "item": [
+        {
+          "name": "Reviews and answers",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products/PRODUCT_ID/opinions"
+          }
+        },
+        {
+          "name": "What I can do here",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products/PRODUCT_ID/mine"
+          }
+        },
+        {
+          "name": "Write a review",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/products/PRODUCT_ID/reviews",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5,\n  \"text\": \"Fits well\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Ask a question",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/products/PRODUCT_ID/questions",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Is it lined?\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Tell me when it is back",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/products/PRODUCT_ID/waiting"
+          }
+        },
+        {
+          "name": "My notifications",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/notifications"
+          }
+        },
+        {
+          "name": "Unread count",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/notifications/unread"
+          }
+        },
+        {
+          "name": "Mark all as read",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/notifications/read"
           }
         }
       ]

@@ -1,8 +1,8 @@
 # Progress: updated on 25 December 2026
 
-Phase 9 (checkout and multi-seller orders) is written but **not finished**. This branch, `phase-9-checkout`, is work in progress.
+Phase 9 (checkout and multi-seller orders) is **finished** on the branch `phase-9-checkout`. Sample data for the real database is still waiting for a decision (see below). Phase 10 is next.
 On 24 December, browser tabs crashed during automated checks. Low memory on this PC is the main suspect, but that is **not proven**.
-On 25 December the full server suite passed, and four browsers ran on seller and plain pages without a crash.
+On 25 December the full server suite passed, and so did all 30 browser flows, four at a time, with no tab crash.
 
 ## Browser tab crash
 
@@ -37,10 +37,11 @@ Plain pages and site pages ran at the same moment, each in its own headless Chro
 | The same, Chrome capped at 30 MB above its use | One site tab timed out, the other three were fine |
 | The same, Chrome capped at 150 MB below its use | All four timed out, plain and site alike. No "Target crashed" was reported |
 | **2 seller and 2 plain, real server and sample data, Firefox and VS Code closed** | **No crash in 45 seconds.** Seller reports pages 34 loads, seller overview 35, plain 112 and 114. Lowest memory left: 2,957 MB |
+| **All 30 browser flows, 4 at a time in one Chrome, real server and sample data** | **All passed, no tab crash,** in 97 seconds. Lowest memory left: 370 MB |
 
-Low memory fits these results: it stops plain pages too, and the earlier runs used up to nine browsers. It is not proven, because the exact crash was never reproduced and no crash code was recorded. The last run had both fewer browsers and more free memory, so it does not show which of the two helped.
+Low memory fits these results: it stops plain pages too, and the earlier runs used up to nine browsers. It is not proven, because the exact crash was never reproduced and no crash code was recorded. The run with 2 seller browsers had both fewer browsers and more free memory, so it does not show which of the two helped. The 30 flows passed with only 370 MB left, so low memory does not always cause a crash.
 
-Until this is settled, run at most 4 browsers at once and close heavy programs first.
+Running at most 4 flows at once works. Close heavy programs first.
 
 ### What the 24 December checks suggested
 - The Phase 9 website code did not introduce it: the Phase 8 website crashes too.
@@ -63,12 +64,10 @@ If the folder is gone: open the built site in several separate Playwright browse
 
 Let the scripts finish. If they are cut off, they leave their temporary database behind.
 
-### Next steps for the crash
-1. Run all browser flows, at most 4 browsers at a time, with heavy programs closed.
-2. If a tab still crashes, record its exit code, the clock time and the memory left. This separates a crash from another program ending it.
-3. Note which programs start or run at that moment, and whether the times follow a pattern.
-4. Repeat on another PC, or after a restart.
-5. Use the site by hand for a few minutes in a normal browser window.
+### If it happens again
+1. Record the exit code, the clock time and the memory left. This separates a crash from another program ending the tab.
+2. Note which programs start or run at that moment.
+3. Repeat on another PC, or after a restart.
 
 ## Phase 9 status
 
@@ -80,13 +79,15 @@ Let the scripts finish. If they are cut off, they leave their temporary database
 ### Tested
 - **Server:** the full suite passed on 25 December: 95 of 95 tests in 26 files, in 93 seconds with `--maxWorkers=5`. The slowest test took 11.8 seconds; the limit is 15.
 - **Website:** 16 of 16 unit tests pass, and it builds. The main file is now over 500 kB, which gives a build warning.
-- **Browser:** every flow has passed at least once in Phase 9 except `seller reports`, which crashed every time it ran. On 25 December its pages loaded without a crash, but the full flow (CSV download, payout request, phone layout) has not been run again.
+- **Browser:** all 30 flows pass in one complete run (25 December), including `seller reports` with its CSV download, payout request and phone layout.
+- **Lint:** 0 errors. 6 warnings about unused names remain: 4 leave a field out on purpose, and 2 are leftovers in `tests/auth-helpers.js` and `tests/product-access.test.js`. The lint settings are not in the repo.
+- **Postman:** all 90 requests match a real route and pass its validation. They were checked against the code, not sent to a running server.
+
+### Documents
+`README.md`, `docs/architecture.md` and the Postman collection describe Phase 9.
 
 ### Still to do
-1. Get one complete browser run with every flow passing, at most 4 browsers at once.
-2. ~~Run the full server suite again.~~ Done on 25 December.
-3. Run lint again. Its 3 errors were browser names missing from the lint settings (`setInterval`, `clearInterval`, `crypto`).
-4. Update `README.md`, `docs/architecture.md` and the Postman collection. They still describe Phase 8.
-5. Run `npm run seed` in `server` to add the sample coupons, reviews and question to the real database. This has not been done.
-6. Delete `test-browser-1798193384612` on Atlas, left by the 25 December browser check (sample data only). The nine older leftovers were deleted on 25 December. Do not touch `my-clothing`.
-7. Replace this work-in-progress commit with a finished one, then start Phase 10.
+1. Decide whether to run `npm run seed` in `server`. It adds the sample coupons, reviews and question to the real database. This has not been done.
+2. Start Phase 10 (eSewa and Khalti).
+
+No temporary test databases are left on Atlas. Do not touch `my-clothing`.
