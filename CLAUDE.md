@@ -1,0 +1,59 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+My Clothing is a multi-vendor clothing marketplace for Nepal (MERN). `client/` and `server/` are separate npm packages, both ES modules; there is no root `package.json`. Work proceeds in numbered phases, one branch each (`phase-9-checkout`).
+
+- `PROGRESS.md`: current state, open problems and next steps. Read it first when continuing phase work.
+- `docs/architecture.md`: the approved design and business rules. It includes plans that are not built yet (online payments, Socket.IO, `jobs/`, `sockets/`).
+- `README.md`, `docs/architecture.md` and the Postman collection in `docs/postman` describe the code as of Phase 9. Update them at the end of each phase.
+
+## Commands
+
+Needs Node 22.12 or newer. Run these inside `server/` or `client/`.
+
+| | server | client |
+| --- | --- | --- |
+| Develop | `npm run dev` (port 5000) | `npm run dev` (port 5173, proxies `/api` to 5000) |
+| All tests | `npm test` | `npm test` |
+| One file | `npx vitest run tests/pricing.test.js` | `npx vitest run src/lib/useForm.test.js` |
+| One test | add `-t "part of the name"` | same |
+| Other | `npm run seed` | `npm run build` |
+
+- There is no lint script or lint config in the repo.
+- `server/.env` is required (copy `.env.example`): at least `MONGODB_URI` and `JWT_SECRET`. If startup fails with `querySrv ECONNREFUSED`, set `DNS_SERVERS`.
+- `npm run seed` writes demo accounts and catalogue to the real database in `.env`, leaves existing records alone, and refuses to run in production. Demo logins are in the README.
+- Most server tests connect to the Atlas cluster in `.env`. Each file creates its own `test-...` database and drops it afterwards; interrupting a run leaves it behind. Only `app`, `env`, `health-offline`, `order-rules` and `pricing` run without a database.
+
+## Server
+
+Request path: route → `validate()` → auth/role/shop middleware → controller → service → Mongoose model. Business rules belong in services; controllers are mostly one-liners.
+
+- **App setup:** `createApp()` in `app.js` takes its config as arguments and never reads the environment, so tests can build it directly. Services receive `sendEmail`, `jwtSecret`, `cloudinary` and so on from `req.app.get('config')`, passed in by the controller.
+- **Validation:** controllers read `req.valid.body/query/params` (Zod output), not `req.body`.
+- **Errors:** throw `ApiError(status, CODE, message, fields)`. Its message is shown to users. Express 5 forwards async errors, so controllers need no try/catch. The client depends on some codes, notably `NOT_SIGNED_IN`, which triggers a token refresh.
+- **Responses:** `{ data }`; lists `{ data, page, totalPages, total }`; errors `{ error: { code, message, fields } }`.
+- **Query operators:** `sanitizeFilter` is on globally, so operators in Mongoose filters must be wrapped: `{ stock: mongoose.trusted({ $gt: 0 }) }`.
+- **Seller isolation:** every seller query is limited to `req.shop._id`. Routes after `requireShop('approved')` in `seller.routes.js` need an approved shop.
+
+### Orders and money
+
+- All money is whole **paisa** on the server and in the API. `priceOrder` in `pricing.service.js` is the only place order totals are calculated.
+- One checkout makes an `Order` (totals, address copy, delivery fee) and one `SubOrder` per seller (items, status, commission). Sellers move only their own sub-order, and the parent status is derived from the parts by `overallStatus`. Allowed status changes are in `config/orders.js`.
+- `placeOrder` does stock, coupon, order and bag changes in one transaction. `checkoutKey` makes repeated requests safe, and `expectedTotal` rejects the order if prices changed. Stock changes also raise the product's `__v`, so a product form being saved at the same time notices.
+- The commission rate and amounts are saved on the sub-order, so later rate changes do not affect old sales. Shop coupons reduce what the seller earns; sitewide coupons are paid by the platform.
+- Notifications and emails go through `quietly`/`tell*` in `notification.service.js`, so their failure never undoes the main action.
+- Only Cash on Delivery is enabled (`ENABLED_METHODS`); eSewa and Khalti are Phase 10. Refunds and payouts only record money an admin has already sent.
+- Dates in reports use Nepal time (`Asia/Kathmandu`).
+
+## Client
+
+React 19, Tailwind 4, Redux Toolkit, React Router 7. The seller and admin areas are lazy-loaded.
+
+- **API calls:** use `api` from `api/client.js`. It returns the response body directly (not the Axios response), turns failures into errors with `status`, `code` and `fields`, and renews expired logins once, sharing one refresh between requests.
+- **`useStore()`** (`store/store.jsx`) is a context on top of Redux that most pages use: signed-in user, catalogue, bag, `toast`, `confirm`, and `attempt(request, successMessage, form)`, which runs a change and puts server field errors into the form.
+- **Reading data:** `useApi(path, params)` for one-off reads and `usePaged` for lists. Redux holds only auth, catalogue, shopping and UI state.
+- **Unit conversion:** server data is converted to rupees and readable labels at the edge by `toProduct`/`toSite` (`catalogSlice.js`) and `toOrder`/`toAdminOrder`/`toBuyerOrder` (`orders.js`). Components work in rupees. Checkout totals always come from the server through `useQuote`; its `exactTotal` keeps the original paisa.
+- **Forms:** `lib/useForm.js` wraps React Hook Form with named rules from `lib/utils.js`.
+- **Bags:** guests keep product, variant and quantity in the browser (`browserBag.js`); `shoppingSlice` merges them into the account at login. Customers' bags are on the server.
+- Login cookies are httpOnly and rely on the API sharing the site's address. `client/vercel.json` does not yet forward `/api` to a hosted server.

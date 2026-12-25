@@ -1,6 +1,6 @@
 # Progress: updated on 25 December 2026
 
-Phase 9 (checkout and multi-seller orders) is **finished** on the branch `phase-9-checkout`. Sample data for the real database is still waiting for a decision (see below). Phase 10 is next.
+Phase 9 (checkout and multi-seller orders) is **finished** on the branch `phase-9-checkout`. Phase 10 is next.
 On 24 December, browser tabs crashed during automated checks. Low memory on this PC is the main suspect, but that is **not proven**.
 On 25 December the full server suite passed, and so did all 30 browser flows, four at a time, with no tab crash.
 
@@ -87,7 +87,8 @@ Let the scripts finish. If they are cut off, they leave their temporary database
 `README.md`, `docs/architecture.md` and the Postman collection describe Phase 9.
 
 ### Still to do
-1. Decide whether to run `npm run seed` in `server`. It adds the sample coupons, reviews and question to the real database. This has not been done.
-2. Start Phase 10 (eSewa and Khalti).
+1. Start Phase 10 (eSewa and Khalti).
+
+`npm run seed` was run on the real database on 25 December. It added 2 coupons, 3 reviews, 1 question and 3 notifications, and updated the ratings of 3 products.
 
 No temporary test databases are left on Atlas. Do not touch `my-clothing`.
