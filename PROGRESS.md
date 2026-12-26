@@ -1,7 +1,7 @@
 # Progress: updated on 26 December 2026
 
 Phases 1 to 9 are **finished**. **Online payments (Phase 10) are postponed**: the shop takes only Cash on Delivery.
-**Start here next time:** the list below, first open item.
+**Start here next time:** "Demo deployment" below, step 2a.
 
 ## Remaining work, in order
 - [x] 1. Postpone online payments and check a full Cash on Delivery order
@@ -9,16 +9,44 @@ Phases 1 to 9 are **finished**. **Online payments (Phase 10) are postponed**: th
 - [x] 3. Security (Phase 11): package check, secrets in the Git history, access rules and limits
 - [x] 4. Speed (Phase 11): split the large website file, slow pages and database queries
 - [x] 5. Documentation and deployment preparation (Phase 12). Going live needs the owner's approval
-- [ ] 6. Needs the owner: email service, Cloudinary, real product photos, hosting accounts
+- [ ] 6. Put the portfolio demo online: see "Demo deployment" below. For a real shop later: Cloudinary, real product photos, privacy and terms texts
 - [ ] 7. Optional: live notifications, PAN document upload, the Chrome crash if it returns
 - [x] Contact page: built from the general guide `contacts.md`, which the owner chose because `CONTACT_LAYOUT.md` was not found. Results: 144 of 144 server tests, 18 of 18 website tests, 42 of 42 browser checks
+
+## Demo deployment: at step 2a (stopped on 26 December)
+Nothing is online yet. The guide is `docs/deployment.md`. Go one step at a time and wait for the owner after each step.
+
+**Accounts ready (the owner's word, not tested yet)**
+- Render (server), Brevo (email, sender confirmed), Vercel (website) and MongoDB Atlas (database).
+- Vercel: use the account signed in with GitHub `thapasamir1129-svg`, through its own dashboard. The Vercel account connected to Claude is a different one, so do not deploy there.
+- Cloudinary is skipped for now, so `CLOUDINARY_URL` stays empty.
+
+**Done**
+- [x] Pull requests #1 and #2 are merged. `main` has the limits for the demo accounts.
+- [x] 1. Services chosen.
+
+**Left, in order**
+- [ ] 2a. **Next step, by the owner in Atlas:** create the database user `my-clothing-demo-app` with only `readWrite` on `my-clothing-demo`. Not confirmed yet.
+- [ ] 2b. Get the connection address for `my-clothing-demo` (never `my-clothing`) and test it without showing the password.
+- [ ] 2c. Ask the owner, then add the sample data with `DEMO_SITE=true` and `npm run seed`.
+- [ ] 3. List the names of the environment variables. The owner enters the values in the hosting dashboards.
+- [ ] 4. Keep `PAYMENTS_LIVE=false`, `QR_ENABLED=false` and `KHALTI_ENABLED=false`: Cash on Delivery only. Do not set `VITE_SHOP_LIVE`.
+- [ ] 5. Atlas Network Access for Render: explain the risk first. Render's outgoing addresses are shared with other customers in the region.
+- [ ] 6. Ask the owner before deploying. Render first, then put its address in `client/vercel.json`, then Vercel.
+- [ ] 7. Create the owner's own admin with `npm run create-admin`.
+- [ ] 8. Test on the live link: login, search, checkout, the seller page, email, and `TRUST_PROXY`.
+
+**Good to know**
+- Render's free plan blocks email ports 25, 465 and 587. Use Brevo's port 2525 in `SMTP_URL`, and test it after deploying.
+- Render's free server sleeps after 15 minutes without visitors, and takes about a minute to wake.
+- The full server tests were stopped partway on the merged `main`. Its code is the same as commit `749f923`, where all 150 server tests, 18 website tests and 43 browser checks passed.
 
 ## Portfolio demo first: demo accounts limited (26 December)
 The owner chose to put a portfolio demo online before a real shop. Nothing is online yet.
 - In production the demo admin can only look, and visitors' personal details are hidden from it and from the demo seller. Demo accounts cannot change their name or password. `server/src/middleware/demo.js` has the rules.
 - `DEMO_SITE=true` allows `npm run seed` in production. A real shop never sets it.
 - **Still open:** the demo seller can change its own products and coupons.
-- **Next:** the owner's Render and email accounts, then `docs/deployment.md`.
+- **Next:** "Demo deployment" above.
 
 ## Phase 12: documentation and deployment preparation (26 December)
 Nothing is online. The steps are in `docs/deployment.md`, and `render.yaml` holds the server's settings without any secrets.
