@@ -28,7 +28,7 @@ function Login({ done, type }) {
       <Field form={form} name="password" label="Password" type="password" autoComplete="current-password" />
       <Submit form={form} className="w-full">Log in</Submit>
       {DEMO && <div className="rounded-xl bg-mist p-3 text-xs">
-        <p className="mb-2">Demo accounts (click to fill):</p>
+        <p className="mb-2">Demo accounts (click to fill). Everybody shares them, so do not enter real details:</p>
         <div className="flex flex-wrap gap-2">{demos[type].map(([l, email, password]) => <button type="button" key={l} className="btn btn-light btn-sm" onClick={() => form.setValues({ email, password })}>{l}</button>)}</div>
       </div>}
     </form>

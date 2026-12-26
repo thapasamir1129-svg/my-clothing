@@ -1,5 +1,6 @@
 // Creates the demo accounts, shops, categories and products. Anything that already exists is left alone.
 import { readFileSync } from 'node:fs'
+import { DEMO_ACCOUNTS } from '../src/config/demo.js'
 import { connectDb, disconnectDb } from '../src/config/db.js'
 import { loadEnv } from '../src/config/env.js'
 import { Address } from '../src/models/Address.js'
@@ -23,20 +24,11 @@ const demo = JSON.parse(readFileSync(new URL('./data/demo-catalog.json', import.
 // Fixed IDs, because the website's sample orders and reviews refer to them (client/src/data/seed.js).
 const fixedId = (start, n) => start + String(n).padStart(24 - start.length, '0')
 
-const ACCOUNTS = [
-  ['admin', 'Marketplace Admin', 'admin@myclothing.test', 'admin123'],
-  ['customer', 'Sita Sharma', 'customer@myclothing.test', 'customer123'],
-  ['customer', 'Ramesh Thapa', 'ramesh@myclothing.test', 'customer123'],
-  ['seller', 'Anil Shrestha', 'seller@myclothing.test', 'seller123'],
-  ['seller', 'Mina Gurung', 'seller2@myclothing.test', 'seller123'],
-  ['seller', 'Bikash Rai', 'pending@myclothing.test', 'seller123'],
-]
-
 try {
   const env = loadEnv()
-  if (env.NODE_ENV === 'production') throw new Error('These passwords are public. Never create demo accounts on the live site.')
+  if (env.NODE_ENV === 'production' && process.env.DEMO_SITE !== 'true') throw new Error('These passwords are public. Never create demo accounts on a real shop. For a portfolio demo, set DEMO_SITE=true.')
   await connectDb(env.MONGODB_URI, { dnsServers: env.DNS_SERVERS })
-  for (const [role, name, email, password] of ACCOUNTS) {
+  for (const [role, name, email, password] of DEMO_ACCOUNTS) {
     if (await User.exists({ email })) { console.log(`exists   ${email}`); continue }
     await User.create({ role, name, email, phone: '9800000000', passwordHash: await hashPassword(password) })
     console.log(`created  ${email}`)

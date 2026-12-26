@@ -1,4 +1,5 @@
 import { ACCESS_COOKIE } from '../middleware/auth.js'
+import { isLimited } from '../middleware/demo.js'
 import * as auth from '../services/auth.service.js'
 import * as sessions from '../services/session.service.js'
 import { ApiError } from '../utils/ApiError.js'
@@ -10,10 +11,13 @@ const cookie = (req, path) => ({ httpOnly: true, sameSite: 'lax', secure: config
 const accessCookie = (req) => cookie(req, '/api/v1')
 const refreshCookie = (req) => cookie(req, '/api/v1/auth')
 
+// demo tells the website to explain the limits. The server applies them either way.
+const view = (req, user) => ({ ...user.toPublic(), ...(isLimited(req, user) && { demo: true }) })
+
 function sendSession(req, res, { session, user, refreshToken }, status = 200) {
   res.cookie(ACCESS_COOKIE, sessions.signAccess(session, config(req).jwtSecret), { ...accessCookie(req), maxAge: sessions.ACCESS_MS })
   if (refreshToken) res.cookie(REFRESH_COOKIE, refreshToken, { ...refreshCookie(req), maxAge: sessions.SESSION_MS })
-  res.status(status).json({ data: user.toPublic() })
+  res.status(status).json({ data: view(req, user) })
 }
 
 function clearCookies(req, res) {
@@ -35,7 +39,7 @@ export async function login(req, res) {
 export async function me(req, res) {
   const found = await sessions.findSignedIn(req.cookies[ACCESS_COOKIE], config(req).jwtSecret)
   if (!found && req.cookies[REFRESH_COOKIE]) throw new ApiError(401, 'NOT_SIGNED_IN', 'Log in to continue.')
-  res.json({ data: found ? found.user.toPublic() : null })
+  res.json({ data: found ? view(req, found.user) : null })
 }
 
 export async function refresh(req, res) {

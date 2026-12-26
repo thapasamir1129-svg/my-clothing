@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import * as admin from '../controllers/admin.controller.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
+import { limitDemoAdmin } from '../middleware/demo.js'
 import { validate } from '../middleware/validate.js'
 import * as c from '../validators/catalog.validators.js'
 import * as k from '../validators/checkout.validators.js'
@@ -10,7 +11,7 @@ import * as v from '../validators/user.validators.js'
 
 export function createAdminRoutes() {
   const routes = Router()
-  routes.use(requireAuth, requireRole('admin')) // covers every address below
+  routes.use(requireAuth, requireRole('admin'), limitDemoAdmin) // covers every address below
   routes.get('/users', validate({ query: v.listUsersQuery }), admin.getUsers)
   routes.put('/users/:id/status', validate({ params: v.userParams, body: v.statusBody }), admin.putUserStatus)
 

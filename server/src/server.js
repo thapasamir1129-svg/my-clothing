@@ -13,6 +13,7 @@ async function start() {
   const config = {
     jwtSecret: env.JWT_SECRET,
     secureCookies: env.NODE_ENV === 'production',
+    demoLimits: env.NODE_ENV === 'production', // see middleware/demo.js
     cloudinary: env.CLOUDINARY_URL,
     clientUrl: env.CLIENT_ORIGINS[0],
     sendEmail: createMailer({ smtpUrl: env.SMTP_URL, from: env.EMAIL_FROM }),

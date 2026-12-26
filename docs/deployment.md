@@ -9,8 +9,17 @@ Visitors only see the Vercel address: it passes `/api` on to Render, so login co
 - A Cloudinary account for product photos.
 - For a real shop: real texts for the privacy policy and terms, a real support email, and any registration the business needs.
 
+## Portfolio demo or real shop
+**The demo goes first** (decided 26 December). In production the shared demo accounts are always limited, without any setting:
+- The demo admin can look at everything and change nothing. Visitors' names, emails, phones, addresses and bank details are hidden from it.
+- The demo seller does not see visitors' details in orders either.
+- Nobody can change a demo account's name or password.
+- An admin made with `npm run create-admin` is not limited. Use that one to look after the site.
+
+**Still open to everybody:** the demo seller can change its own products and coupons, and the demo customer's orders and addresses are shared. The checkout and login pages tell visitors not to enter real details.
+
 ## 1. Database
-1. Make a **new, empty database** for the live site, for example `my-clothing-live`. Do not use `my-clothing`: it holds demo accounts whose passwords are public.
+1. Make a **new, empty database**: `my-clothing-demo` for the demo or `my-clothing-live` for a real shop. Do not use `my-clothing`, which is for development.
 2. Give it its own database user, with access to that database only.
 3. Under Network Access, allow Render's outgoing addresses (Render shows them under Connect).
 
@@ -42,7 +51,14 @@ Run this once on your own computer, in `server`, in PowerShell. Every value goes
     $env:ADMIN_PASSWORD = Read-Host "Password, at least 12 characters"
     npm run create-admin
 
-Close the window afterwards. Then log in on the website and add the categories, delivery fees and support email. `npm run seed` refuses to run in production.
+Close the window afterwards. Then log in on the website and add the categories, delivery fees and support email.
+
+**Portfolio demo only:** add the sample shops, products and orders in the same window, before closing it.
+
+    $env:DEMO_SITE = "true"
+    npm run seed
+
+Without `DEMO_SITE`, `npm run seed` refuses to run in production, so a real shop never gets accounts with public passwords.
 
 ## 5. Check before telling anyone
 - **Request limits:** `TRUST_PROXY` must be the number of proxies in front of the server. Send `curl -sD - -o NUL https://YOUR-SITE/api/v1/site` and look at the `RateLimit` header.

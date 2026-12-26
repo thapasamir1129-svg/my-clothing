@@ -67,7 +67,7 @@ The website shows demo logins and demo notices until it is built with `VITE_SHOP
 `npm run create-admin` in `server` makes the first admin of a real shop. [docs/deployment.md](docs/deployment.md) explains both.
 
 ## Demo accounts
-For development only. `npm run seed` refuses to create them in production, because the passwords are public.
+For development and a portfolio demo. The passwords are public, so in production these accounts are limited: see [docs/deployment.md](docs/deployment.md).
 
 | Role | Email | Password |
 | --- | --- | --- |

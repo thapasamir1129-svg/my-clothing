@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import * as auth from '../controllers/auth.controller.js'
 import { requireAuth } from '../middleware/auth.js'
+import { lockDemo } from '../middleware/demo.js'
 import { limitFailedLogins, limitRequests } from '../middleware/security.js'
 import { validate } from '../middleware/validate.js'
 import * as v from '../validators/auth.validators.js'
@@ -17,7 +18,7 @@ export function createAuthRoutes() {
   routes.post('/forgot-password', limitRequests({ windowMs: 15 * MINUTE, limit: 5 }), validate({ body: v.forgotBody }), auth.forgotPassword)
   routes.post('/reset-password', limitRequests({ windowMs: 15 * MINUTE, limit: 10 }), validate({ body: v.resetBody }), auth.resetPassword)
   routes.get('/me', auth.me)
-  routes.patch('/me', requireAuth, validate({ body: v.profileBody }), auth.updateProfile)
-  routes.put('/password', limitRequests({ windowMs: 15 * MINUTE, limit: 10 }), requireAuth, validate({ body: v.changePasswordBody }), auth.changePassword)
+  routes.patch('/me', requireAuth, lockDemo, validate({ body: v.profileBody }), auth.updateProfile)
+  routes.put('/password', limitRequests({ windowMs: 15 * MINUTE, limit: 10 }), requireAuth, lockDemo, validate({ body: v.changePasswordBody }), auth.changePassword)
   return routes
 }

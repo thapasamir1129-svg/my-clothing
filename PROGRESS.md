@@ -13,6 +13,13 @@ Phases 1 to 9 are **finished**. **Online payments (Phase 10) are postponed**: th
 - [ ] 7. Optional: live notifications, PAN document upload, the Chrome crash if it returns
 - [x] Contact page: built from the general guide `contacts.md`, which the owner chose because `CONTACT_LAYOUT.md` was not found. Results: 144 of 144 server tests, 18 of 18 website tests, 42 of 42 browser checks
 
+## Portfolio demo first: demo accounts limited (26 December)
+The owner chose to put a portfolio demo online before a real shop. Nothing is online yet.
+- In production the demo admin can only look, and visitors' personal details are hidden from it and from the demo seller. Demo accounts cannot change their name or password. `server/src/middleware/demo.js` has the rules.
+- `DEMO_SITE=true` allows `npm run seed` in production. A real shop never sets it.
+- **Still open:** the demo seller can change its own products and coupons.
+- **Next:** the owner's Render and email accounts, then `docs/deployment.md`.
+
 ## Phase 12: documentation and deployment preparation (26 December)
 Nothing is online. The steps are in `docs/deployment.md`, and `render.yaml` holds the server's settings without any secrets.
 - **Demo or real shop:** demo logins and notices stay until the website is built with `VITE_SHOP_LIVE=true`.

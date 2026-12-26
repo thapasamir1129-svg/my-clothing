@@ -7,6 +7,7 @@ import * as reviews from '../services/review.service.js'
 import * as earnings from '../services/earnings.service.js'
 import * as site from '../services/site.service.js'
 import { getMarketplaceStats, setCommissionRate } from '../services/stats.service.js'
+import { isLimited } from '../middleware/demo.js'
 import { ApiError } from '../utils/ApiError.js'
 import * as categories from '../services/category.service.js'
 import * as products from '../services/product.service.js'
@@ -59,7 +60,8 @@ export async function putCommission(req, res) {
 }
 
 export const getStats = async (req, res) => res.json({ data: await getMarketplaceStats() })
-export const getOrders = async (req, res) => res.json(await orders.listOrders(req.valid.query))
+// Searching by phone or name would let the demo admin find out the hidden details piece by piece.
+export const getOrders = async (req, res) => res.json(await orders.listOrders({ ...req.valid.query, numberOnly: isLimited(req) }))
 export const getOrder = async (req, res) => res.json({ data: await orders.getOrder(req.valid.params.number) })
 export const putCancelled = async (req, res) => res.json({ data: await orders.cancelPart(req.user._id, req.valid.params.number, req.valid.params.id, req.valid.body.reason, req.app.get('config').sendEmail) })
 export const getAttention = async (req, res) => res.json({ data: await payments.listAttention() })
