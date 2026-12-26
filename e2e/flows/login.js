@@ -1,0 +1,73 @@
+import { SITE, btn, demo, fill, fits, must, press } from '../helpers.js'
+
+const at = (p, path) => p.waitForURL((url) => url.pathname + url.search === path)
+const heading = (p, name) => p.getByRole('heading', { name, exact: true }).waitFor()
+const choose = (p, group, name) => p.getByRole('navigation', { name: group }).getByRole('link', { name }).click()
+const type = (p, name) => choose(p, 'Account type', name)
+const tab = (p, name) => choose(p, 'Log in or create an account', name)
+
+export default ({ browser }) => ({
+  'login page: customer and seller, log in and create account': async (p) => {
+    await p.goto(`${SITE}/login`)
+    await heading(p, 'Customer login')
+    await type(p, 'Seller')
+    await heading(p, 'Seller login')
+    await tab(p, 'Create account')
+    await heading(p, 'Register as Seller')
+    await type(p, 'Customer')
+    await heading(p, 'Create your account')
+  },
+  'login page: the choice must match the account': async (p) => {
+    await p.goto(`${SITE}/login`)
+    await fill(p, { email: 'seller@myclothing.test', password: 'wrong-one' })
+    await btn(p, 'Log in').click()
+    await p.locator('#password-error').getByText('not correct').waitFor()
+    await p.fill('#password', 'seller123')
+    await btn(p, 'Log in').click()
+    await p.locator('#email-error').getByText('This is a seller account').waitFor()
+    must((await (await p.request.get(`${SITE}/api/v1/auth/me`)).json()).data === null, 'nobody is logged in')
+    await type(p, 'Seller')
+    await btn(p, 'Log in').click()
+    await at(p, '/seller')
+    await p.goto(`${SITE}/account`)
+    await p.getByText('Log in as a customer').waitFor()
+  },
+  'login page: back to the page that asked, and out of the seller area': async (p) => {
+    await p.goto(`${SITE}/seller/orders`)
+    await p.getByRole('link', { name: 'Log in', exact: true }).last().click()
+    await heading(p, 'Seller login')
+    await btn(p, 'Seller').click()
+    await btn(p, 'Log in').click()
+    await at(p, '/seller/orders')
+    const other = await (await browser.newContext()).newPage()
+    await demo(other, 'Customer')
+    await other.goto(`${SITE}/seller/orders`)
+    await other.getByText('Log in with a seller account').waitFor()
+    await other.context().close()
+  },
+  'login page: register as seller on a phone': async (p) => {
+    await p.setViewportSize({ width: 390, height: 844 })
+    await p.goto(`${SITE}/seller/register`)
+    await at(p, '/register?type=seller')
+    await press(p, 'Next')
+    must((await p.locator('[role=alert]').count()) >= 4, 'empty fields are refused')
+    await fits(p, 'seller form')
+    await fill(p, { name: 'New Seller', email: 'customer@myclothing.test', phone: '9811111111', password: 'secret123', confirm: 'secret123' })
+    await press(p, 'Next')
+    await fill(p, { shopName: 'Unified Shop', address: 'Patan', pan: '12', description: 'Clothes' })
+    await press(p, 'Next')
+    await p.getByText('PAN is 9 digits.').waitFor()
+    await p.fill('#pan', '123456789')
+    await press(p, 'Next')
+    await fill(p, { bankName: 'Bank', holder: 'N S', account: '12345678' })
+    await press(p, 'Next')
+    await p.getByRole('checkbox').check()
+    await press(p, 'Submit application')
+    await p.locator('#email-error').getByText('already exists').waitFor()
+    await p.waitForFunction(() => document.activeElement.id === 'email') // the mistake is on the screen
+    await p.fill('#email', 'unified@x.test')
+    for (let i = 0; i < 3; i++) await press(p, 'Next')
+    await press(p, 'Submit application')
+    await heading(p, 'Application submitted')
+  },
+})

@@ -1,0 +1,26 @@
+# Settings for the server on Render. Nothing goes online by itself: see docs/deployment.md.
+services:
+  - type: web
+    name: my-clothing-api
+    runtime: node
+    region: singapore
+    plan: free
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: "off"
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: JWT_SECRET, generateValue: true }
+      # sync: false means Render asks for the value, so it is never in Git.
+      - { key: MONGODB_URI, sync: false }
+      - { key: CLIENT_ORIGINS, sync: false }
+      - { key: SMTP_URL, sync: false }
+      - { key: EMAIL_FROM, sync: false }
+      - { key: CLOUDINARY_URL, sync: false }
+      - { key: TRUST_PROXY, sync: false }
+      # Online payments are postponed.
+      - { key: PAYMENTS_LIVE, value: "false" }
+      - { key: QR_ENABLED, value: "false" }
+      - { key: KHALTI_ENABLED, value: "false" }
