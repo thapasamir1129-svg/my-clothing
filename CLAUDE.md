@@ -58,4 +58,5 @@ React 19, Tailwind 4, Redux Toolkit, React Router 7. The seller and admin areas 
 - **Unit conversion:** server data is converted to rupees and readable labels at the edge by `toProduct`/`toSite` (`catalogSlice.js`) and `toOrder`/`toAdminOrder`/`toBuyerOrder` (`orders.js`). Components work in rupees. Checkout totals always come from the server through `useQuote`; its `exactTotal` keeps the original paisa.
 - **Forms:** `lib/useForm.js` wraps React Hook Form with named rules from `lib/utils.js`.
 - **Bags:** guests keep product, variant and quantity in the browser (`browserBag.js`); `shoppingSlice` merges them into the account at login. Customers' bags are on the server.
+- Customer and seller login and registration are one page, `Auth.jsx` (`?type=seller`). `landingPath` decides where each account goes. The chosen type never gives rights: `requireRole` on the server does.
 - Login cookies are httpOnly and rely on the API sharing the site's address. `client/vercel.json` does not yet forward `/api` to a hosted server.

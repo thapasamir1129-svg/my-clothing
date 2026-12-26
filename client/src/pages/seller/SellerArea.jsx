@@ -1,5 +1,5 @@
 import { useSelector } from 'react-redux'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { FiBell, FiBox, FiDollarSign, FiGrid, FiHelpCircle, FiHome, FiLayers, FiPercent, FiPlusSquare, FiSettings, FiShoppingCart, FiStar, FiTag, FiTrendingUp, FiUser, FiCreditCard, FiMaximize } from 'react-icons/fi'
 import { api } from '../../api/client.js'
 import { useCatalogActions } from '../../features/catalog/useCatalogActions.js'
@@ -56,15 +56,16 @@ export default function SellerArea() {
   const catalog = useSelector((s) => s.catalog)
   const parts = (useParams()['*'] || '').split('/').filter(Boolean)
   const [section = 'overview', id] = parts
+  const { pathname } = useLocation()
 
   if (user?.role !== 'seller') return (
     <div className="mx-auto max-w-md p-6"><Empty title="Seller area" text="Log in with a seller account, or apply to become a seller.">
-      <div className="flex justify-center gap-2"><Link className="btn btn-dark" to="/login" state={{ from: '/seller' }}>Log in</Link><Link className="btn btn-light" to="/seller/register">Become a seller</Link></div></Empty></div>
+      <div className="flex justify-center gap-2"><Link className="btn btn-dark" to="/login?type=seller" state={{ from: pathname }}>Log in</Link><Link className="btn btn-light" to="/register?type=seller">Register as Seller</Link></div></Empty></div>
   )
   if (!shop) return (
     <div className="mx-auto max-w-md p-6">{catalog.status === 'loading' ? <p className="p-10 text-center">Loading…</p>
       : catalog.status === 'failed' ? <Empty title="Your shop could not be loaded" text="Check your connection, then reload the page." />
-        : <Empty title="No seller application found" text="This account has no shop yet."><Link className="btn btn-dark" to="/seller/register">Apply for a shop</Link></Empty>}</div>
+        : <Empty title="No seller application found" text="This account has no shop yet."><Link className="btn btn-dark" to="/register?type=seller">Apply for a shop</Link></Empty>}</div>
   )
   if (shop.status !== 'Approved') return <Status shop={shop} />
 

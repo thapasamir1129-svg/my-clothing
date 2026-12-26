@@ -53,3 +53,34 @@ test('guests get null, and logging out ends the session on the server', async ()
   expect(await Session.countDocuments()).toBe(0)
   expect((await request(ctx.app).get(`${A}/me`).set('Cookie', access)).body.data).toBeNull() // a copied cookie is useless too
 })
+
+test('the login page choice must match the saved account, and never changes it', async () => {
+  await ctx.signUp()
+  await ctx.signUp({ email: 'shop@shop.test', role: 'seller' })
+  await User.create({ ...sita, email: 'boss@shop.test', role: 'admin', passwordHash: (await User.findOne({ email: sita.email }).select('+passwordHash')).passwordHash })
+  await Session.deleteMany()
+  const login = (email, role, password = sita.password) => request(ctx.app).post(`${A}/login`).send({ email, password, role })
+
+  const wrong = await login(sita.email, 'seller').expect(403)
+  expect(wrong.body.error).toMatchObject({ code: 'WRONG_ACCOUNT_TYPE', fields: { email: expect.stringContaining('customer account') } })
+  expect(wrong.headers['set-cookie']).toBeUndefined()
+  expect((await login('shop@shop.test', 'customer').expect(403)).body.error.message).toContain('seller account')
+  expect(await Session.countDocuments()).toBe(0)
+  // Without the password, the kind of account stays secret.
+  expect((await login(sita.email, 'seller', 'nope').expect(401)).body).toEqual((await login('who@shop.test', 'seller', 'nope').expect(401)).body)
+
+  expect((await login(sita.email, 'customer').expect(200)).body.data.role).toBe('customer')
+  expect((await login('shop@shop.test', 'seller').expect(200)).body.data.role).toBe('seller')
+  for (const role of ['customer', 'seller']) expect((await login('boss@shop.test', role).expect(200)).body.data.role).toBe('admin')
+  await login(sita.email, 'admin').expect(422)
+})
+
+test('each kind of account is kept out of the other areas by the server', async () => {
+  const customer = (await ctx.signUp()).agent
+  const seller = (await ctx.signUp({ email: 'shop@shop.test', role: 'seller' })).agent
+  await customer.get('/api/v1/seller/shop').expect(403)
+  await seller.get('/api/v1/seller/shop').expect(200)
+  await seller.get('/api/v1/cart').expect(403)
+  await customer.get('/api/v1/cart').expect(200)
+  for (const agent of [customer, seller]) await agent.get('/api/v1/admin/sellers').expect(403)
+})

@@ -142,6 +142,7 @@
 - If a paid part is stopped or returned, the shop sends the money back and an admin records the reference.
 
 ## API plan (`/api/v1`)
+- **Login page:** customers and sellers share `/login` and `/register` (`?type=seller`). `role` in `POST /auth/login` is only the choice made there: after a correct password, a mismatch gives 403 `WRONG_ACCOUNT_TYPE` and no session. Rights always come from the saved account. Admins may use either choice.
 - **Auth:** `POST /auth/register, /login, /refresh, /logout, /forgot-password, /reset-password`; `GET /auth/me`
 - **Catalog:** `GET /products, /products/:slug, /products/:slug/related, /products/filters, /categories, /shops, /home`
 - **Customer:** `/cart`, `/wishlist`, `/addresses`, `/returns`, `/complaints`; `GET /notifications, /notifications/unread`, `PUT /notifications/read`

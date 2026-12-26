@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import { register } from '../../features/auth/authSlice.js'
 import { useStore } from '../../store/store.jsx'
@@ -17,8 +17,9 @@ const STEPS = [
 ]
 const optionalPhone = (v) => (!v || /^9[678]\d{8}$/.test(v) ? '' : 'Enter a valid 10-digit mobile number.')
 
+// The seller's side of the Create account page.
 export default function SellerRegister() {
-  const { user, shop, confirm, attempt, logOut } = useStore()
+  const { user, shop, attempt } = useStore()
   const { send } = useCatalogActions()
   const dispatch = useDispatch()
   const go = useNavigate()
@@ -37,26 +38,20 @@ export default function SellerRegister() {
   })
   const v = form.values
 
-  if (user && !hasAccount && !sending) return (
-    <div className="card mx-auto max-w-md text-center">
-      <h1 className="text-2xl">You are logged in</h1>
-      <p className="mt-2 text-sm">Seller accounts are separate from customer accounts. Log out to register a new seller account.</p>
-      <button className="btn btn-dark mt-4" onClick={() => confirm('Log out and register as a seller?', logOut)}>Log out</button>
-      <Link className="btn btn-light mt-4 ml-2" to={user.role === 'seller' ? '/seller' : '/'}>{user.role === 'seller' ? 'Open my seller area' : 'Back to store'}</Link>
-    </div>
-  )
-
   const submit = async (e) => {
     e.preventDefault()
+    const el = e.currentTarget
+    const showMistake = () => setTimeout(() => el.querySelector('[aria-invalid="true"]')?.focus()) // also scrolls to it on a phone
     if (sending) return
-    if (step < 3) { if (await form.validate(STEPS[step][1])) setStep(step + 1); return }
-    for (let i = start; i < 3; i++) if (!(await form.validate(STEPS[i][1]))) return setStep(i)
+    if (step < 3) { if (await form.validate(STEPS[step][1])) setStep(step + 1); else showMistake(); return }
+    for (let i = start; i < 3; i++) if (!(await form.validate(STEPS[i][1]))) { setStep(i); return showMistake() }
     if (!(await form.validate(['agree']))) return
     setSending(true)
     const { name, email, phone, password } = v
     if (!hasAccount && !(await attempt(() => dispatch(register({ name, email, phone, password, role: 'seller' })), '', form))) {
       setSending(false)
-      return setStep(0) // the details the server checks are on the first step
+      setStep(0) // the details the server checks are on the first step
+      return showMistake()
     }
     const { shopName, address, type, pan, description, bankName, holder, account, esewa, khalti, mobile } = v
     const sent = await send(() => api.post('/seller/apply', { shopName, address, type, pan, description, bank: { bankName, holder, account, esewa, khalti, mobile } }), 'Application submitted.')
@@ -65,17 +60,16 @@ export default function SellerRegister() {
   }
 
   const review = [
-    ['Name', v.name], ['Email', v.email], ['Mobile', v.phone], ['Shop', v.shopName], ['Address', v.address], ['Business type', v.type], ['PAN', v.pan],
+    ['Name', v.name], ['Email', v.email], ['Mobile', v.phone], ['Store', v.shopName], ['Address', v.address], ['Business type', v.type], ['PAN', v.pan],
     ['Bank', `${v.bankName}, ${v.holder}`], ['Account', `ending ${v.account.slice(-4)}`], ['eSewa', v.esewa || '—'], ['Khalti', v.khalti || '—'], ['Mobile banking', v.mobile || '—'],
   ]
   return (
-    <form noValidate onSubmit={submit} className="mx-auto max-w-2xl">
-      <h1 className="text-3xl sm:text-4xl">Become a seller</h1>
-      <ol className="my-5 grid grid-cols-4 gap-2 text-xs">
+    <form noValidate onSubmit={submit} >
+      <ol className="mb-5 grid grid-cols-4 gap-2 text-xs">
         {STEPS.map(([t], i) => <li key={t} aria-current={i === step ? 'step' : undefined} className={`border-t-4 pt-1 ${i <= step ? 'border-ink' : 'border-ink/15'} ${i === step ? 'font-medium' : ''}`}>Step {i + 1}<br />{t}</li>)}
       </ol>
       <p className="mb-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-900">Demo only. Do not enter a real PAN number, bank account or documents. This is a portfolio project.</p>
-      <div className="card grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         {step === 0 && <>
           <Field form={form} name="name" label="Full name" className="sm:col-span-2" />
           <Field form={form} name="email" label="Email address" type="email" />
@@ -84,7 +78,7 @@ export default function SellerRegister() {
           <Field form={form} name="confirm" label="Confirm password" type="password" />
         </>}
         {step === 1 && <>
-          <Field form={form} name="shopName" label="Business / shop name" />
+          <Field form={form} name="shopName" label="Store name" />
           <Field form={form} name="type" label="Business type" options={TYPES} />
           <Field form={form} name="address" label="Shop address" className="sm:col-span-2" />
           <Field form={form} name="pan" label="PAN number" inputMode="numeric" />

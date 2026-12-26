@@ -14,10 +14,11 @@ import Bag from '../components/Bag.jsx'
 import { toProduct } from '../features/catalog/catalogSlice.js'
 import { useApi, useSettled } from '../lib/useApi.js'
 import ProductImage from '../components/ProductImage.jsx'
+import { dashboardPath } from '../features/auth/landing.js'
 
 const nav = [['New in', '/shop?sort=newest'], ['Women', '/shop?gender=Women'], ['Men', '/shop?gender=Men'], ['Kids', '/shop?gender=Kids'], ['Shoes', '/category/Shoes'], ['Bags', '/category/Bags'], ['Accessories', '/category/Accessories'], ['Sale', '/shop?sale=1']]
 const help = [['Track an order', '/track'], ['Delivery and returns', '/delivery'], ['Size guide', '/size-guide'], ['FAQ', '/faq'], ['Contact us', '/contact']]
-const company = [['About us', '/about'], ['Become a seller', '/seller/register'], ['Privacy policy', '/privacy'], ['Terms and conditions', '/terms']]
+const company = [['About us', '/about'], ['Become a seller', '/register?type=seller'], ['Privacy policy', '/privacy'], ['Terms and conditions', '/terms']]
 
 function Search({ onDone }) {
   const [params] = useSearchParams()
@@ -51,8 +52,6 @@ function Search({ onDone }) {
   )
 }
 
-export const dashboardPath = (user) => (user?.role === 'admin' ? '/admin' : user?.role === 'seller' ? '/seller' : user ? '/account' : '/login')
-
 export default function ShopLayout() {
   const { catalog, bag, user, attempt, toast, bagOpen, setBagOpen, catalogStatus } = useStore()
   const dispatch = useDispatch()
@@ -82,7 +81,7 @@ export default function ShopLayout() {
           <button className={`${icon} lg:hidden`} onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>{open ? <FiX /> : <FiMenu />}</button>
           <Link to="/" className="mr-auto whitespace-nowrap font-display text-lg tracking-wide sm:text-2xl">MY CLOTHING</Link>
           <div className="hidden w-80 md:block"><Search /></div>
-          <Link to="/seller/register" className="link mx-2 hidden text-sm whitespace-nowrap sm:inline">Sell with us</Link>
+          <Link to="/register?type=seller" className="link mx-2 hidden text-sm whitespace-nowrap sm:inline">Sell with us</Link>
           {user?.role === 'customer' && <Link to="/account/notifications" className={icon} aria-label="Notifications"><FiBell />{badge(unread)}</Link>}
           <Link to={dashboardPath(user)} className={`${icon} !flex items-center justify-center gap-1 text-sm`} aria-label={user ? 'My account' : 'Login or register'}>
             <FiUser /><span className="hidden xl:inline">{user ? user.name.split(' ')[0] : 'Login / Register'}</span>
@@ -93,7 +92,7 @@ export default function ShopLayout() {
         <nav aria-label="Main" className={`${open ? 'flex' : 'hidden'} mx-auto max-w-7xl flex-col gap-1 px-4 pb-3 lg:flex lg:flex-row lg:gap-8`}>
           <div className="mb-2 md:hidden"><Search onDone={() => setOpen(false)} /></div>
           {nav.map(([label, to]) => <Link key={label} to={to} onClick={() => setOpen(false)} aria-current={isHere(to) ? 'page' : undefined} className={`border-b-2 border-transparent py-2 transition hover:text-amber-800 lg:py-1 lg:text-[15px] lg:aria-[current=page]:border-ink ${label === 'Sale' ? 'text-red-700' : ''}`}>{label}</Link>)}
-          <Link to="/seller/register" onClick={() => setOpen(false)} className="py-2 sm:hidden">Sell with us</Link>
+          <Link to="/register?type=seller" onClick={() => setOpen(false)} className="py-2 sm:hidden">Sell with us</Link>
         </nav>
       </header>
 

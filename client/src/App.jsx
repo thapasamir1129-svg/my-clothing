@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { Link, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { useStore } from './store/store.jsx'
 import ShopLayout from './layouts/ShopLayout.jsx'
 import { Empty, useTitle } from './components/ui.jsx'
@@ -14,11 +14,10 @@ import Account, { Wishlist } from './pages/Account.jsx'
 import { Compare, Contact, Delivery, Faq, Page, Sizes, TrackOrder } from './pages/Info.jsx'
 
 // Shoppers never need the dashboards, so they load only when opened.
-const SellerRegister = lazy(() => import('./pages/seller/Register.jsx'))
 const SellerArea = lazy(() => import('./pages/seller/SellerArea.jsx'))
 const AdminArea = lazy(() => import('./pages/admin/AdminArea.jsx'))
 
-const titles = { cart: 'Your bag', checkout: 'Checkout', 'order-placed': 'Order placed', payment: 'Payment', login: 'Log in', register: 'Register', 'forgot-password': 'Forgot password', 'reset-password': 'Choose a new password', account: 'My account', wishlist: 'Wishlist', compare: 'Compare', faq: 'FAQ', contact: 'Contact us', about: 'About us', privacy: 'Privacy policy', terms: 'Terms and conditions', track: 'Track an order', delivery: 'Delivery and returns', 'size-guide': 'Size guide', seller: 'Seller', admin: 'Admin' }
+const titles = { cart: 'Your bag', checkout: 'Checkout', 'order-placed': 'Order placed', payment: 'Payment', login: 'Log in', register: 'Create account', 'forgot-password': 'Forgot password', 'reset-password': 'Choose a new password', account: 'My account', wishlist: 'Wishlist', compare: 'Compare', faq: 'FAQ', contact: 'Contact us', about: 'About us', privacy: 'Privacy policy', terms: 'Terms and conditions', track: 'Track an order', delivery: 'Delivery and returns', 'size-guide': 'Size guide', seller: 'Seller', admin: 'Admin' }
 // These pages depend on who is signed in, so they wait for the server's answer. The rest of the shop does not.
 const needsAccount = new Set(['checkout', 'order-placed', 'payment', 'login', 'register', 'account', 'wishlist', 'seller', 'admin'])
 function Titled({ name, children }) {
@@ -66,7 +65,7 @@ export default function App() {
           <Route path="about" element={<Titled name="about"><Page id="about" /></Titled>} />
           <Route path="privacy" element={<Titled name="privacy"><Page id="privacy" /></Titled>} />
           <Route path="terms" element={<Titled name="terms"><Page id="terms" /></Titled>} />
-          <Route path="seller/register" element={<Titled name="seller"><SellerRegister /></Titled>} />
+          <Route path="seller/register" element={<Navigate to="/register?type=seller" replace />} />
           <Route path="*" element={<Titled name="*"><Empty title="Page not found" text="That address does not exist."><Link className="btn btn-dark" to="/">Go home</Link></Empty></Titled>} />
         </Route>
         <Route path="seller/*" element={<Titled name="seller"><SellerArea /></Titled>} />

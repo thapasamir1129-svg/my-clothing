@@ -21,7 +21,7 @@ const faq = [
   ['Can I return an item?', 'Yes, within 7 days if it is unused and still has its tags. Open My orders and choose Return or exchange. If you ordered as a guest, contact us with your order number.'],
   ['Do I need an account to order?', 'No. You can check out as a guest and track the order with its number and your mobile number.'],
   ['How do I find my size?', 'Every product has a size guide next to the sizes. If you are unsure, ask the seller under Questions.'],
-  ['How do I sell here?', 'Choose Become a Seller, fill in the four steps and wait for admin approval.'],
+  ['How do I sell here?', 'Choose Sell with us, fill in the four steps of Register as Seller and wait for admin approval.'],
 ]
 const pages = {
   about: ['About us', ['MY CLOTHING is a marketplace that brings independent clothing sellers together in one place.', 'This is a demo project with sample shops, brands and products.']],

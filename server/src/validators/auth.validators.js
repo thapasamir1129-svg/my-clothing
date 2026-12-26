@@ -8,8 +8,10 @@ const password = z.string('Enter a password.').min(8, 'Use at least 8 characters
 const typed = z.string('This field is required.').min(1, 'This field is required.').max(200, 'This is too long.')
 
 // Admin is deliberately not a choice here.
-export const registerBody = z.object({ name, email, phone, password, role: z.enum(['customer', 'seller']).default('customer') })
-export const loginBody = z.object({ email, password: typed })
+const accountType = z.enum(['customer', 'seller'])
+export const registerBody = z.object({ name, email, phone, password, role: accountType.default('customer') })
+// role is only the choice made on the login page. It is compared with the saved account and never gives any rights.
+export const loginBody = z.object({ email, password: typed, role: accountType.optional() })
 export const profileBody = z.object({ name, phone })
 export const changePasswordBody = z.object({ current: typed, password })
 export const forgotBody = z.object({ email })

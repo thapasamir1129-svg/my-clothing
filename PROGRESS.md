@@ -7,6 +7,13 @@ On 24 December, browser tabs crashed during automated checks. It happened again 
 On 25 December the full server suite passed, and so did all 30 browser flows, four at a time, with no tab crash.
 On 26 December the exact browser set that crashed ran beside plain pages without a crash, and all 109 server tests passed. This item stays **pending**.
 
+## Shared login and registration page (added on 26 December)
+
+- Customer and Seller are two choices on one page, each with Log in and Create account. The seller form is headed "Register as Seller" and still ends in admin approval.
+- The server refuses a login when the choice does not match the account, and says so only after the right password. Admins may use either choice.
+- Tested on the temporary local database: 133 of 133 server tests (2 new), 18 of 18 website tests (1 new), 8 new browser checks, and the 34 older browser flows. In the full run 2 of the 34 failed, and both passed when rerun: one script step expected a message only once, and one page timed out while the PC was overloaded.
+- Committed on the branch `phase-10-payments`.
+
 ## Phase 10: Pay to seller's QR (added on 26 December)
 
 ### Done

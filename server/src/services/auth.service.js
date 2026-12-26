@@ -21,12 +21,17 @@ export async function registerUser({ password, ...details }) {
 }
 const emailTaken = () => new ApiError(409, 'EMAIL_TAKEN', 'An account with that email already exists.', { email: 'An account with that email already exists.' })
 
-export async function checkLogin({ email, password }) {
+export async function checkLogin({ email, password, role }) {
   const user = await User.findOne({ email }).select('+passwordHash')
   // Always compare a password, so response time does not reveal which emails have accounts.
   const matches = await bcrypt.compare(password, user?.passwordHash || unusedHash)
-  if (!user || !matches) throw new ApiError(401, 'BAD_LOGIN', 'Email or password is not correct.')
-  if (user.status !== 'active') throw new ApiError(403, 'SUSPENDED', 'This account is suspended. Contact support.')
+  if (!user || !matches) throw new ApiError(401, 'BAD_LOGIN', 'Email or password is not correct.', { password: 'Email or password is not correct.' })
+  if (user.status !== 'active') throw new ApiError(403, 'SUSPENDED', 'This account is suspended. Contact support.', { email: 'This account is suspended. Contact support.' })
+  // Said only after the right password, so nobody can find out what kind of account an email has. Admins may use either choice.
+  if (role && user.role !== 'admin' && user.role !== role) {
+    const message = user.role === 'seller' ? 'This is a seller account. Choose Seller above to log in.' : 'This is a customer account. Choose Customer above to log in.'
+    throw new ApiError(403, 'WRONG_ACCOUNT_TYPE', message, { email: message })
+  }
   return user
 }
 
