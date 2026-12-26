@@ -1,9 +1,10 @@
-# Progress: updated on 25 December 2026
+# Progress: updated on 26 December 2026
 
 Phase 9 (checkout and multi-seller orders) is **finished** on the branch `phase-9-checkout`. Phase 10 (eSewa and Khalti) is **written and pushed, but not finished**: no payment has gone through the real test sites yet.
 **Start here next time:** "Still to do" under Phase 10.
 On 24 December, browser tabs crashed during automated checks. Low memory on this PC is the main suspect, but that is **not proven**.
 On 25 December the full server suite passed, and so did all 30 browser flows, four at a time, with no tab crash.
+On 26 December the exact browser set that crashed ran beside plain pages without a crash, and all 109 server tests passed. The cause of the old crash is still not known.
 
 ## Phase 10: eSewa and Khalti (branch `phase-10-payments`)
 
@@ -18,6 +19,10 @@ On 25 December the full server suite passed, and so did all 30 browser flows, fo
 - 109 of 109 server tests and 16 of 16 website tests, on a temporary local MongoDB instead of Atlas.
 - 34 of 34 browser flows, 4 of them new, with a stand-in payment site that follows the providers' documented formats.
 - eSewa's signature matches the example eSewa publishes. Its live status service answers in the expected format.
+
+### Tested on 26 December
+- 109 of 109 server tests, on the temporary local MongoDB, in 3 parallel parts of about 33 seconds each.
+- Atlas refused connections from this PC that day. The likely reason is that its current IP address is not in Atlas under Network Access.
 
 ### Still to do
 1. **Khalti test key.** Sign up as a merchant on https://develop-admin.khalti.com and copy the `live_secret_key` (on that site it is a test key). Put it in `server/.env` as `KHALTI_SECRET_KEY`, keep `PAYMENTS_LIVE=false`, and restart the server.
@@ -70,6 +75,18 @@ Plain pages and site pages ran at the same moment, each in its own headless Chro
 Low memory fits these results: it stops plain pages too, and the earlier runs used up to nine browsers. It is not proven, because the exact crash was never reproduced and no crash code was recorded. The run with 2 seller browsers had both fewer browsers and more free memory, so it does not show which of the two helped. The 30 flows passed with only 370 MB left, so low memory does not always cause a crash.
 
 Running at most 4 flows at once works. Close heavy programs first.
+
+### Checks on 26 December
+The same 8 site browsers that all crashed on 24 December, the same website build, and 2 plain-page browsers ran at the same moment for 50 seconds. The server was the Phase 10 code, with a local MongoDB instead of Atlas.
+
+| Check | Result |
+| --- | --- |
+| First run, while ASUS software was installing updates | Not a fair test: even plain pages loaded only 4 or 5 times. No crash |
+| **Second run, on a quieter PC** | **No crash.** 744 site loads and 229 plain loads. Lowest memory left: 998 MB |
+
+- The crash could not be reproduced, so there is still no crash code and no proven cause.
+- These site pages do not crash Chrome every time. Something on the PC on 24 December is more likely, but which thing is unknown.
+- The PC's sleep at 23:46 came after the crashes (about 23:27 to 23:35), so it was not the cause. The event log for 22:50 to 23:50 shows no program installs.
 
 ### What the 24 December checks suggested
 - The Phase 9 website code did not introduce it: the Phase 8 website crashes too.
