@@ -1,7 +1,7 @@
 export function downloadCsv(name, rows) {
   const cell = (v) => {
     let t = String(v ?? '')
-    if (/^[=+\-@]/.test(t)) t = `'${t}` // stop spreadsheet formulas from running
+    if (/^[=+\-@\t\r]/.test(t)) t = `'${t}` // stop spreadsheet formulas from running
     return `"${t.replace(/"/g, '""')}"`
   }
   const blob = new Blob([rows.map((r) => r.map(cell).join(',')).join('\n')], { type: 'text/csv' })

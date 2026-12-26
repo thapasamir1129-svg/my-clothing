@@ -159,6 +159,7 @@
 
 ## Security
 - bcrypt (the `bcryptjs` package), a 15-minute access token and a rotating refresh token, both in httpOnly secure cookies.
+- The website's headers are in `client/vercel.json`. Its content policy allows only our own scripts, Google Fonts, Cloudinary pictures and uploads, and eSewa's form. A new outside service must be added there.
 - Origin checks on every change request, rate limits on login and tracking, Helmet, strict CORS.
 - Every seller query filters by the logged-in seller's ID, so guessing another ID returns nothing.
 - Suspending an account ends its sessions immediately. Admin actions are recorded in AuditLog.

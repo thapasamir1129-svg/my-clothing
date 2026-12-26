@@ -6,12 +6,20 @@ Phases 1 to 9 are **finished**. **Online payments (Phase 10) are postponed**: th
 ## Remaining work, in order
 - [x] 1. Postpone online payments and check a full Cash on Delivery order
 - [x] 2. Testing (Phase 11): browser checks in the repository, tests on a local database, lint settings
-- [ ] 3. Security (Phase 11): package check, secrets in the Git history, access rules and limits
+- [x] 3. Security (Phase 11): package check, secrets in the Git history, access rules and limits
 - [ ] 4. Speed (Phase 11): split the large website file, slow pages and database queries
 - [ ] 5. Documentation and deployment preparation (Phase 12). Going live needs the owner's approval
 - [ ] 6. Needs the owner: email service, Cloudinary, real product photos, hosting accounts
 - [ ] 7. Optional: live notifications, PAN document upload, the Chrome crash if it returns
 - [ ] Contact page: waiting for `CONTACT_LAYOUT.md`, which was not found on this PC on 26 December
+
+## Phase 11: security (26 December)
+- **Access:** `server/tests/access.test.js` reads every server address (over 100) from the routers and checks it as a guest, customer, seller, unapproved seller and admin. All were guarded correctly. A new address without a login check fails this test.
+- **Secrets:** none in any commit of any branch. The real values in `server/.env` were compared too.
+- **Packages:** no known problems in `client`, `server` or `e2e`. nodemailer, react-redux and react-router-dom got small updates.
+- **Website headers:** `client/vercel.json` now limits what a page may load, and stops other sites from showing the shop in a frame. The browser checks run with the same headers and fail if something is blocked.
+- **Left for hosting:** set `TRUST_PROXY` to the host's real number of proxies, or the request limits count everyone as one visitor.
+- Results: 141 of 141 server tests (6 new), 18 of 18 website tests, 40 of 40 browser checks.
 
 ## Phase 11: testing (26 December)
 - The server tests start their own MongoDB on this computer and never touch Atlas or `.env`.

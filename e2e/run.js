@@ -9,13 +9,14 @@ import { freemem } from 'node:os'
 import path from 'node:path'
 import { chromium } from 'playwright-core'
 import { startLocalDb } from '../server/tests/local-db.js'
+import { PAY_URL } from './fakepay.js'
 import { SITE, wait } from './helpers.js'
 
 const here = import.meta.dirname, root = path.dirname(here), out = path.join(here, 'results'), site = path.join(here, 'site')
 const API = 'http://localhost:5100', AT_ONCE = 4 // more pages at once make a small computer too slow
 const only = process.argv[2] && new RegExp(process.argv[2], 'i')
 const vite = path.join(root, 'client/node_modules/vite/bin/vite.js')
-const env = { ...process.env, NODE_ENV: 'development', PORT: '5100', SITE, API_URL: API, JWT_SECRET: randomBytes(32).toString('hex') }
+const env = { ...process.env, NODE_ENV: 'development', PORT: '5100', SITE, API_URL: API, PAY_SITE: PAY_URL, JWT_SECRET: randomBytes(32).toString('hex') }
 const started = new Set()
 let passed = 0, failed = 0, crashed = 0, browser, db
 
@@ -35,8 +36,15 @@ async function check(name, flow) {
   const context = await browser.newContext(), page = await context.newPage(), problems = new Set()
   page.setDefaultTimeout(20_000)
   page.on('pageerror', (e) => problems.add(e.message))
+  // Something the website's own security rules (client/vercel.json) refused to load or send.
+  let blocked = ''
+  page.on('console', (m) => { if (/Content Security Policy/.test(m.text())) blocked ||= m.text() })
   let result = 'PASS'
-  try { await flow(page, context); passed++ } catch (e) {
+  try {
+    await flow(page, context)
+    if (blocked) throw new Error(`Blocked by the security headers: ${blocked}`)
+    passed++
+  } catch (e) {
     failed++
     result = `FAIL ${e.message}`
     await page.screenshot({ path: path.join(out, `${name.replace(/[^a-z0-9]+/gi, '-')}.png`) }).catch(() => {})
