@@ -1,5 +1,5 @@
 import request from 'supertest'
-import { beforeEach, expect, vi } from 'vitest'
+import { beforeEach, vi } from 'vitest'
 import { createApp } from '../src/app.js'
 import { AuditLog } from '../src/models/AuditLog.js'
 import { Session } from '../src/models/Session.js'

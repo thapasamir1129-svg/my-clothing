@@ -7,7 +7,7 @@ const ctx = useCatalogApp()
 
 test('shoppers do not see products that are hidden or from a suspended shop', async () => {
   const admin = await ctx.admin()
-  const { agent, user, add } = await ctx.shop()
+  const { agent, add } = await ctx.shop()
   const p = await add()
   const total = async () => (await request(ctx.app).get('/api/v1/products').expect(200)).body.total
   const hide = (hidden) => admin.put(`${ADMIN}/products/${p.id}/hidden`).send({ hidden }).expect(200)

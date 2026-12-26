@@ -5,13 +5,20 @@ Phases 1 to 9 are **finished**. **Online payments (Phase 10) are postponed**: th
 
 ## Remaining work, in order
 - [x] 1. Postpone online payments and check a full Cash on Delivery order
-- [ ] 2. Testing (Phase 11): browser checks in the repository, tests on a local database, lint settings
+- [x] 2. Testing (Phase 11): browser checks in the repository, tests on a local database, lint settings
 - [ ] 3. Security (Phase 11): package check, secrets in the Git history, access rules and limits
 - [ ] 4. Speed (Phase 11): split the large website file, slow pages and database queries
 - [ ] 5. Documentation and deployment preparation (Phase 12). Going live needs the owner's approval
 - [ ] 6. Needs the owner: email service, Cloudinary, real product photos, hosting accounts
 - [ ] 7. Optional: live notifications, PAN document upload, the Chrome crash if it returns
 - [ ] Contact page: waiting for `CONTACT_LAYOUT.md`, which was not found on this PC on 26 December
+
+## Phase 11: testing (26 December)
+- The server tests start their own MongoDB on this computer and never touch Atlas or `.env`.
+- The browser checks moved from a temporary folder into `e2e/`: 40 checks, run with `npm test` there. They also record Chrome's code if a tab crashes.
+- `npm run lint` works in `client`, `server` and `e2e`: 0 errors, and 3 deliberate warnings in the client.
+- The new checks found a mistake: with `QR_ENABLED=true`, the seller's "Payment QR" page stayed hidden. Fixed.
+- Results: 135 of 135 server tests, 18 of 18 website tests. Browser: 39 of 40 in the full run; the last one had lost an import, and passed on its own after the fix. No tab crash.
 
 ## Online payments: postponed on 26 December
 All the code stays. Each method has its own switch in `server/.env`, and all are off: `QR_ENABLED`, `KHALTI_ENABLED`, and eSewa (off without its keys). `PAYMENTS_LIVE` stays `false`.
@@ -87,7 +94,7 @@ On 26 December the exact browser set that crashed ran beside plain pages without
 
 The providers send the browser back to the first address in `CLIENT_ORIGINS`, so the website must be running there.
 
-The browser flow scripts, the stand-in payment site and the local MongoDB are in a temporary folder, not in this repository. If Windows clears it, they must be written again. The server and website tests are in the repository.
+The browser checks and the stand-in payment site are in `e2e/`.
 
 ## Browser tab crash
 

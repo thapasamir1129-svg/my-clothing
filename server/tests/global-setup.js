@@ -1,9 +1,9 @@
-import { existsSync } from 'node:fs'
+import { startLocalDb } from './local-db.js'
 
-// Tests use the database server in .env. Each file makes its own "test-..." database there and removes it
-// afterwards, so your real data is never touched.
-export default function setup({ provide }) {
-  if (existsSync('.env')) process.loadEnvFile('.env')
-  provide('mongoUri', process.env.MONGODB_URI || '')
-  provide('dnsServers', (process.env.DNS_SERVERS || '').split(',').filter(Boolean))
+// Tests never use the database in .env. They start their own on this computer, or use TEST_MONGODB_URI if it is set.
+export default async function setup({ provide }) {
+  if (process.env.TEST_MONGODB_URI) return provide('mongoUri', process.env.TEST_MONGODB_URI)
+  const db = await startLocalDb()
+  provide('mongoUri', db.uri())
+  return () => db.stop()
 }

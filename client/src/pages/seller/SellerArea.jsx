@@ -52,8 +52,8 @@ function Status({ shop }) {
 }
 
 export default function SellerArea() {
-  const { user, shop } = useStore()
-  const catalog = useSelector((s) => s.catalog)
+  const { user, shop, catalog } = useStore()
+  const { status } = useSelector((s) => s.catalog)
   const parts = (useParams()['*'] || '').split('/').filter(Boolean)
   const [section = 'overview', id] = parts
   const { pathname } = useLocation()
@@ -63,8 +63,8 @@ export default function SellerArea() {
       <div className="flex justify-center gap-2"><Link className="btn btn-dark" to="/login?type=seller" state={{ from: pathname }}>Log in</Link><Link className="btn btn-light" to="/register?type=seller">Register as Seller</Link></div></Empty></div>
   )
   if (!shop) return (
-    <div className="mx-auto max-w-md p-6">{catalog.status === 'loading' ? <p className="p-10 text-center">Loading…</p>
-      : catalog.status === 'failed' ? <Empty title="Your shop could not be loaded" text="Check your connection, then reload the page." />
+    <div className="mx-auto max-w-md p-6">{status === 'loading' ? <p className="p-10 text-center">Loading…</p>
+      : status === 'failed' ? <Empty title="Your shop could not be loaded" text="Check your connection, then reload the page." />
         : <Empty title="No seller application found" text="This account has no shop yet."><Link className="btn btn-dark" to="/register?type=seller">Apply for a shop</Link></Empty>}</div>
   )
   if (shop.status !== 'Approved') return <Status shop={shop} />

@@ -1,6 +1,5 @@
 import request from 'supertest'
 import { expect, test } from 'vitest'
-import { Product } from '../src/models/Product.js'
 import { S } from './catalog-helpers.js'
 import { API, useCheckoutApp } from './checkout-helpers.js'
 

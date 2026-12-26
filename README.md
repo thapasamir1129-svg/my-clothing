@@ -40,7 +40,7 @@ Product photos need a free [Cloudinary](https://cloudinary.com) account: fill in
 **Online payment (optional).** Fill in `ESEWA_PRODUCT_CODE` and `ESEWA_SECRET`, or `KHALTI_ENABLED=true` and `KHALTI_SECRET_KEY`, in `server/.env` and restart the server.
 Khalti test keys come from a merchant account on https://develop-admin.khalti.com. Keep `PAYMENTS_LIVE=false` until you have real merchant keys.
 
-The database tests use the same cluster, but only in temporary `test-...` databases that they delete.
+The server tests never use your `.env` or Atlas. They start a temporary MongoDB on your computer; the first run downloads it (about 75 MB).
 
 **Website**
 
@@ -50,6 +50,15 @@ The database tests use the same cluster, but only in temporary `test-...` databa
 
 Then open http://localhost:5173. Run `npm test` in either folder.
 A Postman collection is in `docs/postman`.
+
+**Browser checks:** they open the built website in Chrome on a temporary local database, so they are safe to run beside your own site.
+
+    cd e2e
+    npm install        # client and server must be installed too
+    npm test                      # everything, about 3 minutes
+    npm test -- "cash on delivery"  # only checks with these words in their name
+
+Run `npm run lint` in `client`, `server` or `e2e` to look for mistakes in the code.
 
 ## Demo accounts
 For development only. `npm run seed` refuses to create them in production, because the passwords are public.

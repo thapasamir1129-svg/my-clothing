@@ -167,7 +167,8 @@
 - Reset links last 30 minutes, work once, and log out every browser.
 
 ## Testing
-- Vitest and Supertest against temporary databases on MongoDB Atlas, which supports the transactions we need.
+- Vitest and Supertest against a temporary MongoDB on this computer. It is a replica set, because orders use transactions.
+- `e2e/` checks whole journeys in Chrome: login, Cash on Delivery orders, seller and admin work, and the postponed payment methods with a stand-in payment site.
 - **Must be covered:** order splitting, two buyers for the last item, coupon shares, commission, duplicate payments, cross-seller access.
 - A Postman collection grows with each phase.
 

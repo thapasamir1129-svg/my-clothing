@@ -10,8 +10,7 @@ export function useTestDb() {
   const dbName = `test-${randomUUID().slice(0, 18)}`
   beforeAll(() => {
     const uri = inject('mongoUri')
-    if (!uri) throw new Error('These tests need a database. Fill in MONGODB_URI in server/.env.')
-    return connectDb(uri, { dbName, dnsServers: inject('dnsServers') })
+    return connectDb(uri, { dbName })
   })
   afterAll(async () => {
     if (mongoose.connection.name === dbName) await mongoose.connection.dropDatabase() // never anything but the test database

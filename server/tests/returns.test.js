@@ -4,7 +4,6 @@ import { ADMIN, S } from './catalog-helpers.js'
 import { API, useCheckoutApp } from './checkout-helpers.js'
 
 const ctx = useCheckoutApp()
-const DAY = 24 * 60 * 60 * 1000
 
 async function delivered(at = new Date()) {
   const [admin, shop, buyer] = await Promise.all([ctx.admin(), ctx.shop(), ctx.signUp({ email: 'gita@shop.test' })])

@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-My Clothing is a multi-vendor clothing marketplace for Nepal (MERN). `client/` and `server/` are separate npm packages, both ES modules; there is no root `package.json`. Work proceeds in numbered phases, one branch each (`phase-10-payments`).
+My Clothing is a multi-vendor clothing marketplace for Nepal (MERN). `client/`, `server/` and `e2e/` are separate npm packages, both ES modules; there is no root `package.json`. Work proceeds in numbered phases, one branch each (`phase-10-payments`).
 
 - `PROGRESS.md`: current state, open problems and next steps. Read it first when continuing phase work.
 - `docs/architecture.md`: the approved design and business rules. It includes plans that are not built yet (Socket.IO, `sockets/`).
@@ -20,10 +20,11 @@ Needs Node 22.12 or newer. Run these inside `server/` or `client/`.
 | One test | add `-t "part of the name"` | same |
 | Other | `npm run seed` | `npm run build` |
 
-- There is no lint script or lint config in the repo.
+- `npm run lint` works in `client/`, `server/` and `e2e/`. Three warnings about effect dependencies in the client are deliberate.
+- `e2e/`: browser checks with the installed Chrome (`npm test`, or `npm test -- "name"`). It builds the site and starts its own database and servers on ports 5100, 4319 and 4400. Flows are in `e2e/flows`; they run 4 at a time, so each flow must use its own data. Do not run them at the same time as the server tests: the computer gets too slow and tests time out.
 - `server/.env` is required (copy `.env.example`): at least `MONGODB_URI` and `JWT_SECRET`. If startup fails with `querySrv ECONNREFUSED`, set `DNS_SERVERS`.
 - `npm run seed` writes demo accounts and catalogue to the real database in `.env`, leaves existing records alone, and refuses to run in production. Demo logins are in the README.
-- Most server tests connect to the Atlas cluster in `.env`. Each file creates its own `test-...` database and drops it afterwards; interrupting a run leaves it behind. Only `app`, `env`, `health-offline`, `order-rules` and `pricing` run without a database.
+- Server tests start a temporary MongoDB on this computer (`tests/local-db.js`) and never read `.env`. Each file uses its own `test-...` database in it. `TEST_MONGODB_URI` points them at another server.
 
 ## Server
 
