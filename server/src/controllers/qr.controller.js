@@ -1,8 +1,13 @@
 import * as qr from '../services/qr.service.js'
+import { ApiError } from '../utils/ApiError.js'
 
 const send = (res, image, cache) => res.set('Cache-Control', cache).type(image.type).send(image.data)
 
-export const putQr = async (req, res) => res.json({ data: (await qr.saveQr(req.shop, req.valid.body)).toPrivate() })
+// Switched off, shops can still remove a saved QR, and orders already placed with QR can still be finished.
+export const putQr = async (req, res) => {
+  if (!req.app.get('config').qrEnabled) throw new ApiError(403, 'QR_OFF', 'QR payments are switched off for now.')
+  res.json({ data: (await qr.saveQr(req.shop, req.valid.body)).toPrivate() })
+}
 export const deleteQr = async (req, res) => res.json({ data: (await qr.removeQr(req.shop)).toPrivate() })
 export const getQrImage = async (req, res) => send(res, await qr.getQrImage(req.valid.params.id), 'public, max-age=3600')
 export const getProofImage = async (req, res) => send(res, await qr.getProofImage(req.user, req.valid.params.id), 'private, no-store')

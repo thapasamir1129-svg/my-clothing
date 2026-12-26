@@ -25,6 +25,7 @@ const schema = z.object({
   ESEWA_PRODUCT_CODE: z.string().default(''),
   ESEWA_SECRET: z.string().default(''),
   ESEWA_STATUS_URL: z.union([z.literal(''), z.url()]).default(''), // only if eSewa moves its status address
+  QR_ENABLED: z.enum(['true', 'false']).default('false').transform((s) => s === 'true'), // paying a shop's own QR. Off for now
   KHALTI_ENABLED: z.enum(['true', 'false']).default('false').transform((s) => s === 'true'), // off for now: the key alone does not switch it on
   KHALTI_SECRET_KEY: z.string().default(''),
   PAYMENTS_LIVE: z.enum(['true', 'false']).default('false').transform((s) => s === 'true'), // false: the providers' test sites

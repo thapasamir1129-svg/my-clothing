@@ -33,6 +33,12 @@ test('reads the Cloudinary address, or refuses a wrong one without showing it', 
   expect(() => loadEnv({ ...env, CLOUDINARY_URL: 'shh-secret' })).toThrow(/^(?![^]*shh-secret)[^]*CLOUDINARY_URL/)
 })
 
+test('paying by QR is off until it is switched on', () => {
+  const env = { JWT_SECRET, MONGODB_URI: 'mongodb://localhost/x' }
+  expect(loadEnv(env).QR_ENABLED).toBe(false)
+  expect(loadEnv({ ...env, QR_ENABLED: 'true' }).QR_ENABLED).toBe(true)
+})
+
 test('a Khalti key alone does not switch Khalti on', () => {
   const env = { JWT_SECRET, MONGODB_URI: 'mongodb://localhost/x', KHALTI_SECRET_KEY: 'key' }
   expect(Object.keys(createProviders(loadEnv(env)))).toEqual([])

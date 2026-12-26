@@ -17,6 +17,7 @@ async function start() {
     clientUrl: env.CLIENT_ORIGINS[0],
     sendEmail: createMailer({ smtpUrl: env.SMTP_URL, from: env.EMAIL_FROM }),
     providers: createProviders(env),
+    qrEnabled: env.QR_ENABLED,
   }
   const app = createApp({
     requestsPerMinute: env.REQUESTS_PER_MINUTE,

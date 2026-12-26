@@ -65,3 +65,21 @@ test('QR is offered on the site only while an open shop has one', async () => {
   await Seller.updateOne({ _id: a.id }, { suspended: true })
   expect(await methods()).toEqual(['cod'])
 })
+
+test('switched off, QR is not offered or accepted, but orders already placed with it can be finished', async () => {
+  const [a, buyer] = [await ctx.qrShop(), await ctx.signUp({ email: 'gita@shop.test' })]
+  const p = await a.add()
+  const old = await ctx.qrOrder(buyer.agent, [p], [a])
+  ctx.app.get('config').qrEnabled = false
+
+  expect((await request(ctx.app).get(`${API}/site`)).body.data).toMatchObject({ qrEnabled: false, paymentMethods: ['cod'] })
+  const { items } = ctx.body([[p, 1]])
+  expect((await request(ctx.app).post(`${API}/checkout/quote`).send({ items, district: 'Lalitpur' }).expect(200)).body.data.shops[0].qr).toBe(false)
+  await buyer.agent.post(`${API}/orders`).send(ctx.body([[p, 1]], { method: 'qr', qrShops: [a.id] })).expect(422)
+  await a.agent.put(`${S}/qr`).send({ accountName: 'Sita', image: PNG }).expect(403)
+  await ctx.place(buyer.agent, [[p, 1]]).expect(201)
+
+  await ctx.prove(buyer.agent, old, 'TXN123456').expect(201)
+  expect((await ctx.decide(a, old.number, 'confirmed')).status).toBe(200)
+  await a.agent.delete(`${S}/qr`).expect(200)
+})

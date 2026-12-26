@@ -34,28 +34,28 @@ async function prepare({ items, code = '', district }, session = null) {
 }
 
 // What each shop is paid when the buyer uses the shops' own QR codes. Together this is always the order's total.
-function shopParts({ lines, discounts, settings, deliveryFee }) {
+function shopParts({ lines, discounts, settings, deliveryFee }, qrEnabled) {
   const parts = splitBySeller(lines, discounts, settings.commissionRate)
   const shares = splitFee(deliveryFee, parts.length)
   return parts.map((part, i) => {
     const shop = lines.find((l) => l.product.seller._id.equals(part.seller)).product.seller
     const amount = part.total + shares[i]
-    return { part, shop, amount, share: shares[i], takesQr: !!shop.qr?.image && amount > 0 }
+    return { part, shop, amount, share: shares[i], takesQr: !!qrEnabled && !!shop.qr?.image && amount > 0 }
   })
 }
 
-export async function getQuote(request) {
+export async function getQuote(request, { qrEnabled } = {}) {
   const found = await prepare(request)
   const { subtotal, discount, deliveryFee, total, couponError, problems } = found
-  const shops = shopParts(found).map(({ shop, amount, takesQr }) => ({ id: shop.id, name: shop.shopName, amount, qr: takesQr }))
+  const shops = shopParts(found, qrEnabled).map(({ shop, amount, takesQr }) => ({ id: shop.id, name: shop.shopName, amount, qr: takesQr }))
   return { subtotal, discount, deliveryFee, total, coupon: request.code && !couponError ? request.code : '', couponError, problems, shops }
 }
 
 // Places an order. Taking the stock, using the coupon and saving the order happen together, or not at all.
 // key: made once by the checkout page, so a double click or a repeated request cannot order twice.
-export async function placeOrder(customer, { key, items, code, address, email, method, expectedTotal, qrShops }, { sendEmail, clientUrl, providers = {} }) {
+export async function placeOrder(customer, { key, items, code, address, email, method, expectedTotal, qrShops }, { sendEmail, clientUrl, providers = {}, qrEnabled }) {
   const byQr = method === 'qr', online = !byQr && method !== 'cod'
-  if (online && !providers[method]) throw new ApiError(422, 'VALIDATION', 'This payment method is not available yet.', { method: 'This payment method is not available yet.' })
+  if (byQr ? !qrEnabled : online && !providers[method]) throw new ApiError(422, 'VALIDATION', 'This payment method is not available yet.', { method: 'This payment method is not available yet.' })
   const number = await nextOrderNumber()
   const _id = new mongoose.Types.ObjectId()
   const save = () => mongoose.connection.transaction(async (session) => {
@@ -67,7 +67,7 @@ export async function placeOrder(customer, { key, items, code, address, email, m
 
     if (online && found.total < MIN_ONLINE) throw new ApiError(422, 'VALIDATION', 'This total is too small to pay online. Choose Cash on Delivery.', { method: 'Choose Cash on Delivery.' })
 
-    const parts = shopParts(found)
+    const parts = shopParts(found, qrEnabled)
     if (byQr) {
       const now = parts.filter((p) => p.takesQr).map((p) => p.shop.id)
       if (!now.length) throw new ApiError(422, 'VALIDATION', 'The shops in your bag do not take QR payments. Choose another method.', { method: 'Choose another method.' })

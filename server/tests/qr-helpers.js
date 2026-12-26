@@ -11,6 +11,7 @@ export const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAA
 export function useQrApp() {
   const ctx = useCheckoutApp()
   beforeEach(async () => {
+    ctx.app.get('config').qrEnabled = true
     await Promise.all([PaymentProof, StoredImage].map((m) => m.init()))
     await Promise.all([PaymentProof, StoredImage].map((m) => m.deleteMany()))
   })

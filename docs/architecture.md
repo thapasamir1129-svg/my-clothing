@@ -129,6 +129,7 @@
 - An admin sends refunds by hand and records the reference. The providers' refund services are not used.
 
 ### Pay to seller's QR
+- Offered only with `QR_ENABLED=true`. Switched off, saved QR codes are kept and orders already placed with one can still be finished.
 - Each approved shop can add, change or remove one QR picture and account name. The shop comes from the login, so nobody can change another shop's QR.
 - The money goes straight to the shop. The marketplace never holds it and cannot check it.
 - Each shop is paid separately: its items after discounts, plus an equal share of the delivery fee. The amounts always add up to the order's total.

@@ -69,7 +69,8 @@ export default function SellerArea() {
   )
   if (shop.status !== 'Approved') return <Status shop={shop} />
 
-  const current = sections[section] ? section : 'overview'
+  const open = Object.keys(sections).filter((k) => k !== 'qr' || catalog.qrEnabled)
+  const current = open.includes(section) ? section : 'overview'
   const title = section === 'orders' && id ? `Order ${id}` : section === 'add-product' && id ? 'Edit product' : sections[current][0]
   const views = {
     overview: <S.Overview />, 'add-product': <S.AddProduct id={id} />, products: <S.Products />, inventory: <S.Inventory />, orders: id ? <S.OrderDetail id={id} /> : <S.Orders />,
@@ -78,7 +79,7 @@ export default function SellerArea() {
   }
   return (
     <DashboardLayout role="Seller" base="/seller" current={current} title={title} badge={<Badge>Approved</Badge>}
-      items={Object.entries(sections).map(([k, [label, Icon]]) => [k, label, Icon])}>
+      items={open.map((k) => [k, ...sections[k]])}>
       <p className="mb-4 text-sm text-ink/60">{shop.shopName}</p>
       {views[current]}
     </DashboardLayout>

@@ -32,8 +32,8 @@ export const toProduct = (p) => ({
   fabric: p.fabric, care: p.care, fit: p.fit, returns: p.returns, shipping: p.shipping,
   flash: p.flash, active: !p.hidden, listed: p.listed, sold: p.sold, views: p.views, rating: p.rating, ratingCount: p.ratingCount, added: day(p.createdAt),
 })
-export const toSite = ({ settings, banners, paymentMethods = ['cod'] }) => ({
-  banners, paymentMethods,
+export const toSite = ({ settings, banners, paymentMethods = ['cod'], qrEnabled = false }) => ({
+  banners, paymentMethods, qrEnabled,
   settings: { ...settings, feeValley: rupees(settings.feeValley), feeOutside: rupees(settings.feeOutside), freeFrom: rupees(settings.freeFrom) },
 })
 export const toShop = ({ status, createdAt, ...s }) => ({ ...s, ...(status && { status: title(status), date: day(createdAt) }) })

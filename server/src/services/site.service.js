@@ -12,12 +12,12 @@ const toPublic = ({ announcement, supportEmail, feeValley, feeOutside, freeFrom 
 const toBanner = ({ id, title, text, link, active }) => ({ id, title, text, link, active })
 
 // What every visitor needs. The commission rate is not public.
-export async function getSite({ providers = {} } = {}) {
+export async function getSite({ providers = {}, qrEnabled = false } = {}) {
   const [settings, banners, qr] = await Promise.all([
     getSettings(), Banner.find({ active: true }).sort({ createdAt: 1 }),
-    Seller.exists({ status: 'approved', suspended: false, 'qr.image': mongoose.trusted({ $ne: null }) }),
+    qrEnabled && Seller.exists({ status: 'approved', suspended: false, 'qr.image': mongoose.trusted({ $ne: null }) }),
   ])
-  return { settings: toPublic(settings), banners: banners.map(toBanner), paymentMethods: ['cod', ...(qr ? ['qr'] : []), ...Object.keys(providers)] }
+  return { settings: toPublic(settings), banners: banners.map(toBanner), qrEnabled, paymentMethods: ['cod', ...(qr ? ['qr'] : []), ...Object.keys(providers)] }
 }
 
 export async function getAdminSettings() {

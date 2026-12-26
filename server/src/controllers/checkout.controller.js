@@ -5,7 +5,7 @@ import * as returns from '../services/return.service.js'
 import * as reviews from '../services/review.service.js'
 
 const config = (req) => req.app.get('config')
-export const postQuote = async (req, res) => res.json({ data: await checkout.getQuote(req.valid.body) })
+export const postQuote = async (req, res) => res.json({ data: await checkout.getQuote(req.valid.body, config(req)) })
 export const postOrder = async (req, res) => res.status(201).json({ data: await checkout.placeOrder(req.user._id, req.valid.body, config(req)) })
 export const postGuestOrder = async (req, res) => res.status(201).json({ data: await checkout.placeOrder(null, req.valid.body, config(req)) })
 export const postTrack = async (req, res) => res.json({ data: await orders.trackOrder(req.valid.body) })

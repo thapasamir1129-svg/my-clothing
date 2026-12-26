@@ -1,7 +1,31 @@
 # Progress: updated on 26 December 2026
 
-Phase 9 (checkout and multi-seller orders) is **finished** on the branch `phase-9-checkout`. Phase 10 (eSewa and Khalti) is **written and pushed, but not finished**: no payment has gone through the real test sites yet.
-**Start here next time:** "Still to do" under Phase 10. **Khalti is switched off** for now (`KHALTI_ENABLED`), and its test payment is **pending**.
+Phases 1 to 9 are **finished**. **Online payments (Phase 10) are postponed**: the shop takes only Cash on Delivery.
+**Start here next time:** the list below, first open item.
+
+## Remaining work, in order
+- [x] 1. Postpone online payments and check a full Cash on Delivery order
+- [ ] 2. Testing (Phase 11): browser checks in the repository, tests on a local database, lint settings
+- [ ] 3. Security (Phase 11): package check, secrets in the Git history, access rules and limits
+- [ ] 4. Speed (Phase 11): split the large website file, slow pages and database queries
+- [ ] 5. Documentation and deployment preparation (Phase 12). Going live needs the owner's approval
+- [ ] 6. Needs the owner: email service, Cloudinary, real product photos, hosting accounts
+- [ ] 7. Optional: live notifications, PAN document upload, the Chrome crash if it returns
+- [ ] Contact page: waiting for `CONTACT_LAYOUT.md`, which was not found on this PC on 26 December
+
+## Online payments: postponed on 26 December
+All the code stays. Each method has its own switch in `server/.env`, and all are off: `QR_ENABLED`, `KHALTI_ENABLED`, and eSewa (off without its keys). `PAYMENTS_LIVE` stays `false`.
+While off, customers see no trace of them and the server refuses them. Orders already placed with a QR can still be finished, and a saved QR stays saved.
+
+**Left to do before switching any of them on**
+- **Seller QR:** set `QR_ENABLED=true`, then make one small real payment.
+- **Khalti:** a real test key, a network that reaches Khalti's test sites, one paid and one cancelled test payment.
+- **eSewa:** the public test code and secret, a network that reaches its test sites, one paid and one cancelled test payment.
+- The steps are under "Phase 10: eSewa and Khalti".
+
+**Cash on Delivery, checked on 26 December** in Chrome on a temporary local database, with 135 of 135 server tests and 18 of 18 website tests:
+a customer and a guest on a phone each added to the bag, saw only Cash on Delivery at the checkout and placed the order. The seller saw both orders and delivered one, which became paid. Stock went down, and the admin saw both.
+
 On 26 December "Pay to seller's QR" was added. It is built and tested on a local database, and committed on this branch.
 On 24 December, browser tabs crashed during automated checks. It happened again on 26 December, with a code that does not point to low memory. The cause is **not known**.
 On 25 December the full server suite passed, and so did all 30 browser flows, four at a time, with no tab crash.
