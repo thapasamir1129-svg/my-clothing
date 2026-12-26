@@ -29,6 +29,7 @@ export default function AdminArea() {
   const [title, , View] = sections[current]
   return (
     <DashboardLayout role="Admin" base="/admin" current={current} title={title} items={Object.entries(sections).map(([k, [label, Icon]]) => [k, label, Icon])}>
+      {user.demo && <p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">You are using the shared demo admin. You can look at everything, but changes are refused and visitors' personal details are hidden.</p>}
       {View ? <View /> : <Notifications />}
     </DashboardLayout>
   )

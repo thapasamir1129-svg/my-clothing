@@ -2,6 +2,7 @@ import { Router } from 'express'
 import * as qr from '../controllers/qr.controller.js'
 import * as seller from '../controllers/seller.controller.js'
 import { requireAuth, requireRole, requireShop } from '../middleware/auth.js'
+import { hideBuyers } from '../middleware/demo.js'
 import { validate } from '../middleware/validate.js'
 import * as v from '../validators/catalog.validators.js'
 import * as k from '../validators/checkout.validators.js'
@@ -27,6 +28,7 @@ export function createSellerRoutes() {
   routes.post('/uploads', seller.postUpload)
 
   routes.get('/stats', seller.getStats)
+  routes.use('/orders', hideBuyers)
   routes.get('/orders', validate({ query: o.ordersQuery }), seller.getOrders)
   routes.get('/orders/:number', validate({ params: o.numberParams }), seller.getOrder)
   routes.put('/orders/:number/status', validate({ params: o.numberParams, body: o.sellerStepBody }), seller.putOrderStatus)

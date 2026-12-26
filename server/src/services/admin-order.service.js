@@ -23,9 +23,9 @@ const toAdminOrder = (order, parts) => ({
   })),
 })
 
-export async function listOrders({ status, q, page, limit }) {
+export async function listOrders({ status, q, page, limit, numberOnly = false }) {
   const words = q && new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
-  const filter = { ...(status && { status }), ...(words && { $or: [{ number: words }, { 'address.name': words }, { 'address.phone': words }, { email: words }] }) }
+  const filter = { ...(status && { status }), ...(words && { $or: numberOnly ? [{ number: words }] : [{ number: words }, { 'address.name': words }, { 'address.phone': words }, { email: words }] }) }
   const [orders, total] = await Promise.all([Order.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(), Order.countDocuments(filter)])
   const parts = await SubOrder.find({ order: trusted({ $in: orders.map((o) => o._id) }) }).sort({ _id: 1 }).populate(SHOP).lean()
   return { data: orders.map((o) => toAdminOrder(o, parts.filter((p) => p.order.equals(o._id)))), page, totalPages: Math.max(1, Math.ceil(total / limit)), total }

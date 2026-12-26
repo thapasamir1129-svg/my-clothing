@@ -103,6 +103,7 @@ try {
 
   await group('shop', ['cash', 'login', 'account', 'orders', 'seller', 'admin', 'shopping'], { last: 'offline' })
   await group('payments', ['payments', 'qr'], { extra: { ONLINE_PAYMENTS: '1' }, last: 'provider-down' })
+  await group('demo', ['demo'], { extra: { DEMO_LIMITS: '1' } })
 } catch (e) { failed++; console.error(e.message) } finally { await stopAll() }
 console.log(`\n${passed} passed, ${failed} failed, ${crashed} tab crashes, ${Math.round((Date.now() - begun) / 1000)} seconds${failed ? `. Pictures are in ${out}` : ''}`)
 process.exit(failed || !passed ? 1 : 0)

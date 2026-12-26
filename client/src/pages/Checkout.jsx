@@ -12,6 +12,7 @@ import { useApi } from '../lib/useApi.js'
 import { useStore } from '../store/store.jsx'
 import { Empty, Field, Submit, useForm } from '../components/ui.jsx'
 import { exactMoney, money } from '../lib/utils.js'
+import { DEMO } from '../lib/live.js'
 import { DISTRICTS } from '../data/districts.js'
 import { sizeName } from '../components/ProductCard.jsx'
 import { Summary } from './Cart.jsx'
@@ -69,6 +70,7 @@ function CheckoutForm() {
     <form onSubmit={form.submit(place)} noValidate className="grid gap-8 lg:grid-cols-[1fr_22rem]">
       <div className="space-y-6">
         <h1 className="text-3xl">Checkout</h1>
+        {DEMO && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">This is a demo shop. Nothing is delivered and nothing has to be paid, so do not enter your real name, phone or address.</p>}
         {!user && <p className="rounded-2xl bg-mist p-4 text-sm">You can order as a guest. Have an account? <Link className="link" to="/login" state={{ from: '/checkout', code }}>Log in</Link> to use a saved address.</p>}
         {user?.addresses.length > 1 && (
           <label className="block text-sm font-medium">Use a saved address

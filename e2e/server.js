@@ -7,7 +7,7 @@ import { createMailer } from '../server/src/services/email.service.js'
 import { createEsewa, createKhalti } from '../server/src/services/payment-providers.js'
 import { PAY_URL, SECRET, startFakePay } from './fakepay.js'
 
-const { MONGODB_URI, JWT_SECRET, PORT, SITE, ONLINE_PAYMENTS } = process.env
+const { MONGODB_URI, JWT_SECRET, PORT, SITE, ONLINE_PAYMENTS, DEMO_LIMITS } = process.env
 if (!/^mongodb:\/\/127\.0\.0\.1[:/]/.test(MONGODB_URI)) throw new Error('The browser checks only run on a database on this computer.')
 await connectDb(MONGODB_URI)
 
@@ -17,7 +17,7 @@ const providers = ONLINE_PAYMENTS ? {
 } : {}
 if (ONLINE_PAYMENTS) startFakePay()
 const config = {
-  jwtSecret: JWT_SECRET, secureCookies: false, clientUrl: SITE, providers, qrEnabled: !!ONLINE_PAYMENTS,
+  jwtSecret: JWT_SECRET, secureCookies: false, demoLimits: !!DEMO_LIMITS, clientUrl: SITE, providers, qrEnabled: !!ONLINE_PAYMENTS,
   cloudinary: { cloudName: 'demo', apiKey: 'key', apiSecret: 'secret' }, // uploads are answered by the flow itself
   sendEmail: createMailer({ smtpUrl: '', from: 'test@myclothing.test' }), // printed, so a flow can read reset links
 }
