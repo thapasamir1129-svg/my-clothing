@@ -14,6 +14,7 @@ import { Price } from '../components/ProductCard.jsx'
 import ProductImage from '../components/ProductImage.jsx'
 import SizeGuide from '../components/SizeGuide.jsx'
 import { money } from '../lib/utils.js'
+import { DEMO } from '../lib/live.js'
 
 const faq = [
   ['How long does delivery take?', 'Sellers usually ship within 2 working days. Delivery time depends on your district.'],
@@ -24,7 +25,7 @@ const faq = [
   ['How do I sell here?', 'Choose Sell with us, fill in the four steps of Register as Seller and wait for admin approval.'],
 ]
 const pages = {
-  about: ['About us', ['MY CLOTHING is a marketplace that brings independent clothing sellers together in one place.', 'This is a demo project with sample shops, brands and products.']],
+  about: ['About us', ['MY CLOTHING is a marketplace that brings independent clothing sellers together in one place.', ...(DEMO ? ['This is a demo project with sample shops, brands and products.'] : [])]],
   privacy: ['Privacy policy', ['Your account, bag, wishlist, addresses, orders, reviews and messages are kept on our server. The products you looked at or compare stay in your own browser.', 'Do not enter real passwords, PAN numbers, bank details or documents.', 'This is sample text. Get it reviewed before a real launch.']],
   terms: ['Terms and conditions', ['Sellers must give accurate product details and ship accepted orders.', 'Buyers can cancel before an order is processed and can request a return after delivery.', 'This is sample text and not a legal agreement.']],
 }

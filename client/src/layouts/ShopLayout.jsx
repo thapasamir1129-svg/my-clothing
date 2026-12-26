@@ -16,6 +16,7 @@ import { toProduct } from '../features/catalog/catalogSlice.js'
 import { useApi, useSettled } from '../lib/useApi.js'
 import ProductImage from '../components/ProductImage.jsx'
 import { dashboardPath } from '../features/auth/landing.js'
+import { DEMO } from '../lib/live.js'
 
 const nav = [['New in', '/shop?sort=newest'], ['Women', '/shop?gender=Women'], ['Men', '/shop?gender=Men'], ['Kids', '/shop?gender=Kids'], ['Shoes', '/category/Shoes'], ['Bags', '/category/Bags'], ['Accessories', '/category/Accessories'], ['Sale', '/shop?sale=1']]
 const help = [['Track an order', '/track'], ['Delivery and returns', '/delivery'], ['Size guide', '/size-guide'], ['FAQ', '/faq'], ['Contact us', '/contact']]
@@ -107,7 +108,7 @@ export default function ShopLayout() {
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1.4fr]">
           <div>
             <p className="font-display text-xl">MY CLOTHING</p>
-            <p className="mt-2 text-sm text-ink/70">A clothing marketplace for independent sellers. Demo project with sample data.</p>
+            <p className="mt-2 text-sm text-ink/70">A clothing marketplace for independent sellers.{DEMO && ' Demo project with sample data.'}</p>
             <a className="link mt-2 block text-sm" href={`mailto:${catalog.settings.supportEmail}`}>{catalog.settings.supportEmail}</a>
           </div>
           {[['Shop', nav], ['Help', help], ['Company', company]].map(([title, links]) => (

@@ -13,7 +13,9 @@ See [docs/architecture.md](docs/architecture.md) for the full design.
 - [x] Phase 7: seller dashboard
 - [x] Phase 8: admin dashboard
 - [x] Phase 9: checkout and multi-vendor orders
-- [ ] Phase 10: online payments. postponed. The code is built but switched off, and the shop takes only Cash on Delivery
+- [ ] Phase 10: online payments. Postponed: the code is built but switched off, and the shop takes only Cash on Delivery
+- [x] Phase 11: testing, security and speed
+- [ ] Phase 12: documentation is ready; going online waits for the owner. See [docs/deployment.md](docs/deployment.md)
 
 All shop data now comes from the server, including checkout, guest orders, tracking, returns, coupons, reviews, questions and
 notifications. Placing an order lowers the real stock. The browser keeps only a guest's bag, until they log in, and the IDs of viewed and compared products.
@@ -59,6 +61,10 @@ A Postman collection is in `docs/postman`.
     npm test -- "cash on delivery"  # only checks with these words in their name
 
 Run `npm run lint` in `client`, `server` or `e2e` to look for mistakes in the code.
+
+## Demo or real shop
+The website shows demo logins and demo notices until it is built with `VITE_SHOP_LIVE=true`.
+`npm run create-admin` in `server` makes the first admin of a real shop. [docs/deployment.md](docs/deployment.md) explains both.
 
 ## Demo accounts
 For development only. `npm run seed` refuses to create them in production, because the passwords are public.

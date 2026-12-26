@@ -7,6 +7,7 @@ import { useStore } from '../../store/store.jsx'
 import DashboardLayout from '../../layouts/DashboardLayout.jsx'
 import { Badge, Empty, Field, Submit, useForm } from '../../components/ui.jsx'
 import * as S from './Sections.jsx'
+import { DEMO } from '../../lib/live.js'
 
 const sections = {
   overview: ['Overview', FiHome], 'add-product': ['Add new product', FiPlusSquare], products: ['My products', FiBox], inventory: ['Manage inventory', FiLayers],
@@ -33,7 +34,7 @@ function Status({ shop }) {
         <p>Shop: <b>{shop.shopName}</b> · Status: <Badge>{rejected ? 'Rejected' : 'Pending'}</Badge></p>
         {!rejected && <>
           <p>An admin is checking your PAN number and shop details. Once approved you can add products and take orders. You can log in again at any time to see the result.</p>
-          <p className="text-ink/60">Demo tip: log in as the admin (admin@myclothing.test) and open Seller applications to approve it.</p>
+          {DEMO && <p className="text-ink/60">Demo tip: log in as the admin (admin@myclothing.test) and open Seller applications to approve it.</p>}
         </>}
         {rejected && <>
           <p className="rounded-xl bg-red-50 p-3 text-red-800">Reason from the admin: {shop.note || 'No reason was given.'}</p>

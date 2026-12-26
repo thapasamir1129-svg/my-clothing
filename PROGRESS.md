@@ -8,10 +8,19 @@ Phases 1 to 9 are **finished**. **Online payments (Phase 10) are postponed**: th
 - [x] 2. Testing (Phase 11): browser checks in the repository, tests on a local database, lint settings
 - [x] 3. Security (Phase 11): package check, secrets in the Git history, access rules and limits
 - [x] 4. Speed (Phase 11): split the large website file, slow pages and database queries
-- [ ] 5. Documentation and deployment preparation (Phase 12). Going live needs the owner's approval
+- [x] 5. Documentation and deployment preparation (Phase 12). Going live needs the owner's approval
 - [ ] 6. Needs the owner: email service, Cloudinary, real product photos, hosting accounts
 - [ ] 7. Optional: live notifications, PAN document upload, the Chrome crash if it returns
 - [ ] Contact page: waiting for `CONTACT_LAYOUT.md`, which was not found on this PC on 26 December
+
+## Phase 12: documentation and deployment preparation (26 December)
+Nothing is online. The steps are in `docs/deployment.md`, and `render.yaml` holds the server's settings without any secrets.
+- **Demo or real shop:** demo logins and notices stay until the website is built with `VITE_SHOP_LIVE=true`.
+- **First admin:** `npm run create-admin` in `server`. It never changes an account that exists.
+- **Production mode was tried on a local database:** it refuses to start without email and refuses demo accounts. Login cookies are secure.
+- **Not tried:** Render, Vercel, a real email service and Cloudinary.
+- **Known gap for a real shop:** the server's own address can be called directly, which can get around the request limits. The guide says how to close it.
+- Results: 144 of 144 server tests (3 new), 18 of 18 website tests, 41 of 41 browser checks.
 
 ## Phase 11: speed (26 December)
 - **Website:** the first file went from 532 kB to 448 kB (145 kB compressed). Only home, the shop and product pages come with it; the other pages load when opened.

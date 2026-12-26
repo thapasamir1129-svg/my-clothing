@@ -7,6 +7,7 @@ import { api } from '../../api/client.js'
 import { useCatalogActions } from '../../features/catalog/useCatalogActions.js'
 import { Field, useForm } from '../../components/ui.jsx'
 import { FiLoader } from 'react-icons/fi'
+import { DEMO } from '../../lib/live.js'
 
 const TYPES = ['Individual seller', 'Retail shop', 'Boutique', 'Manufacturer', 'Wholesaler']
 const STEPS = [
@@ -68,7 +69,7 @@ export default function SellerRegister() {
       <ol className="mb-5 grid grid-cols-4 gap-2 text-xs">
         {STEPS.map(([t], i) => <li key={t} aria-current={i === step ? 'step' : undefined} className={`border-t-4 pt-1 ${i <= step ? 'border-ink' : 'border-ink/15'} ${i === step ? 'font-medium' : ''}`}>Step {i + 1}<br />{t}</li>)}
       </ol>
-      <p className="mb-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-900">Demo only. Do not enter a real PAN number, bank account or documents. This is a portfolio project.</p>
+      {DEMO && <p className="mb-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-900">Demo only. Do not enter a real PAN number, bank account or documents. This is a portfolio project.</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         {step === 0 && <>
           <Field form={form} name="name" label="Full name" className="sm:col-span-2" />
