@@ -1,5 +1,7 @@
 import { AuditLog } from '../models/AuditLog.js'
+import mongoose from 'mongoose'
 import { Banner } from '../models/Banner.js'
+import { Seller } from '../models/Seller.js'
 import { Setting } from '../models/Setting.js'
 import { Subscriber } from '../models/Subscriber.js'
 import { ApiError } from '../utils/ApiError.js'
@@ -11,8 +13,11 @@ const toBanner = ({ id, title, text, link, active }) => ({ id, title, text, link
 
 // What every visitor needs. The commission rate is not public.
 export async function getSite({ providers = {} } = {}) {
-  const [settings, banners] = await Promise.all([getSettings(), Banner.find({ active: true }).sort({ createdAt: 1 })])
-  return { settings: toPublic(settings), banners: banners.map(toBanner), paymentMethods: ['cod', ...Object.keys(providers)] }
+  const [settings, banners, qr] = await Promise.all([
+    getSettings(), Banner.find({ active: true }).sort({ createdAt: 1 }),
+    Seller.exists({ status: 'approved', suspended: false, 'qr.image': mongoose.trusted({ $ne: null }) }),
+  ])
+  return { settings: toPublic(settings), banners: banners.map(toBanner), paymentMethods: ['cod', ...(qr ? ['qr'] : []), ...Object.keys(providers)] }
 }
 
 export async function getAdminSettings() {

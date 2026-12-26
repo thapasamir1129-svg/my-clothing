@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { loadEnv } from '../src/config/env.js'
+import { createProviders } from '../src/services/payment-providers.js'
 
 const JWT_SECRET = 'x'.repeat(32)
 
@@ -30,4 +31,11 @@ test('reads the Cloudinary address, or refuses a wrong one without showing it', 
   expect(loadEnv(env).CLOUDINARY_URL).toBeNull()
   expect(loadEnv({ ...env, CLOUDINARY_URL: 'cloudinary://12:shh@shop' }).CLOUDINARY_URL).toEqual({ apiKey: '12', apiSecret: 'shh', cloudName: 'shop' })
   expect(() => loadEnv({ ...env, CLOUDINARY_URL: 'shh-secret' })).toThrow(/^(?![^]*shh-secret)[^]*CLOUDINARY_URL/)
+})
+
+test('a Khalti key alone does not switch Khalti on', () => {
+  const env = { JWT_SECRET, MONGODB_URI: 'mongodb://localhost/x', KHALTI_SECRET_KEY: 'key' }
+  expect(Object.keys(createProviders(loadEnv(env)))).toEqual([])
+  expect(Object.keys(createProviders(loadEnv({ ...env, KHALTI_ENABLED: 'true' })))).toEqual(['khalti'])
+  expect(() => loadEnv({ ...env, KHALTI_ENABLED: 'yes' })).toThrow('KHALTI_ENABLED')
 })

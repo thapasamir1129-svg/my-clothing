@@ -22,6 +22,8 @@ export const whenSessionEnds = (action) => { onSessionEnded = action }
 // Logins last 15 minutes and are renewed quietly: when a request is refused, renew once and repeat it.
 // Requests that fail together share one renewal.
 api.interceptors.response.use((response) => response.data, async (error) => {
+  // When a picture was asked for, the error arrives as a file too.
+  if (error.response?.data instanceof Blob) error.response.data = await error.response.data.text().then(JSON.parse).catch(() => null)
   const failure = toApiError(error)
   if (failure.code !== 'NOT_SIGNED_IN' || error.config.retried) throw failure
   refreshing ??= api.post('/auth/refresh').finally(() => { refreshing = null })

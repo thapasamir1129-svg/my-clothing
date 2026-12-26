@@ -12,6 +12,7 @@ import ProductImage from '../../components/ProductImage.jsx'
 import Coupons from '../../components/Coupons.jsx'
 import { Track } from '../../components/OrderCard.jsx'
 import { Notifications, Password } from '../Account.jsx'
+import { CheckPayment, PaymentQr } from './PaymentQr.jsx'
 import ProductForm from './ProductForm.jsx'
 import { downloadCsv } from '../../lib/finance.js'
 import { money, niceDate, offPct } from '../../lib/utils.js'
@@ -53,7 +54,7 @@ function OrderBody({ order }) {
         <div className={box}><b>Payment</b><br />{order.payment.method}<br /><Badge>{order.payment.status}</Badge>{order.payment.ref && <><br />Reference: {order.payment.ref}</>}</div>
       </div>
       <Table head={['Item', 'Options', 'Qty', 'Price']} rows={order.items.map((i) => ({ key: i.productId + i.size + i.color, cells: [i.name, `${i.color}, ${i.size}`, i.qty, money(i.price * i.qty)] }))} />
-      <p className="text-right">Subtotal {money(order.subtotal)} · Discount {money(order.discount)} · <b>Total {money(order.total)}</b></p>
+      <p className="text-right">Subtotal {money(order.subtotal)} · Discount {money(order.discount)} · <b>Total {money(order.total)}</b>{order.delivery > 0 && <> · Delivery {money(order.delivery)}, collected by you for the marketplace</>}</p>
       <p className="text-ink/60">History: {order.history.map((h) => `${h.status} (${niceDate(h.date)})`).join(' → ')}</p>
       {order.cancelReason && <p className="rounded-lg bg-red-50 p-2 text-red-800">Reason: {order.cancelReason}</p>}
     </div>
@@ -167,7 +168,7 @@ export function Orders() {
       <div className="mb-4 flex gap-2">{['active', 'history', 'all'].map((t) => <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} className="btn btn-light btn-sm aria-pressed:bg-ink aria-pressed:text-white">{label(t)}</button>)}</div>
       {!found.orders ? <Waiting on={found} title="Your orders could not be loaded" /> : (
         <div className={found.loading ? 'opacity-60' : ''}>
-          <Table empty="No orders here" head={[...orderHead, '']} rows={found.orders.map((o) => ({ key: o.id, cells: [...orderCells(o), <span className="flex flex-wrap gap-2"><OrderActions order={o} from={found} /></span>] }))} />
+          <Table empty="No orders here" head={[...orderHead, '']} rows={found.orders.map((o) => ({ key: o.id, cells: [...orderCells(o), <span className="flex flex-wrap gap-2">{o.qr?.canReject && <Link className="btn btn-dark btn-sm" to={`/seller/orders/${o.id}`}>Check payment</Link>}<OrderActions order={o} from={found} /></span>] }))} />
           {found.pager}
         </div>
       )}
@@ -183,6 +184,7 @@ export function OrderDetail({ id }) {
   return (
     <div className="card">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="text-2xl">Order {order.id}</h2><div className="flex flex-wrap gap-2"><OrderActions order={order} from={found} /><Link className="btn btn-light btn-sm" to="/seller/orders">Back to orders</Link></div></div>
+      {order.qr && <CheckPayment order={order} from={found} />}
       <OrderBody order={order} />
       <p className="mt-3 rounded-xl bg-mist p-3 text-sm">Marketplace commission {money(order.commission)} · You receive <b>{money(order.net)}</b></p>
     </div>
@@ -325,7 +327,8 @@ export function Payout() {
   return (
     <div className="space-y-6">
       <Stats items={[['Available to withdraw', rupees(available)], ['Waiting (7 days after delivery)', rupees(waiting)], ['Earned after commission', rupees(earned)], ['Paid out so far', rupees(paid)]]} />
-      <button className="btn btn-dark" disabled={!available || busy || earnings.reloading} onClick={request}>Request payout of {rupees(available)}</button>
+      <button className="btn btn-dark" disabled={available <= 0 || busy || earnings.reloading} onClick={request}>Request payout of {rupees(Math.max(0, available))}</button>
+      {(available < 0 || waiting < 0) && <p className="rounded-xl bg-beige p-3 text-sm">An amount below zero is the commission and delivery fee you owe for orders that buyers paid straight to your QR. It is taken off your next payout.</p>}
       <Table empty="No payout requests yet" head={['Date', 'Sales covered', 'Amount', 'Reference or reason', 'Status']} rows={payouts.map((p) => ({ key: p.id, cells: [niceDate(day(p.createdAt)), p.orders, rupees(p.amount), p.reference || p.note || '—', <Badge>{label(p.status)}</Badge>] }))} />
       <form noValidate onSubmit={form.submit(save)} className="card grid gap-3 sm:grid-cols-2">
         <h2 className="text-xl sm:col-span-2">Payout details</h2>
@@ -354,4 +357,4 @@ export function StoreProfile() {
 
 export const Support = () => <Messages title="Contact the marketplace team" />
 
-export { Notifications, Password }
+export { Notifications, Password, PaymentQr }

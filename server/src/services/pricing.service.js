@@ -9,6 +9,9 @@ export function shareOut(discount, amounts) {
   return shares
 }
 
+// Every shop sends its own parcel, so they share the delivery fee equally. Used when each shop is paid separately.
+export const splitFee = (fee, count) => Array.from({ length: count }, (_, i) => Math.floor(fee / count) + (i < fee % count ? 1 : 0))
+
 // Why a coupon cannot be used, or '' if it can. eligible: paisa of the items it covers.
 export function couponProblem(coupon, eligible, now = new Date()) {
   if (!coupon?.active) return 'That coupon code is not valid.'

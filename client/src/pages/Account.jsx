@@ -64,7 +64,7 @@ function Orders() {
   return (
     <div className="space-y-4">
       {list.data.map(toBuyerOrder).map((o) => (
-        <OrderCard key={o.id} order={o} actions={(p) => <>
+        <OrderCard key={o.id} order={o} onChange={list.reload} actions={(p) => <>
           {p.canCancel && <button className="btn btn-danger btn-sm" disabled={wait} onClick={() => cancel(o, p)}>Cancel these items</button>}
           {p.canReturn && <button className="btn btn-light btn-sm" disabled={wait} onClick={() => setAsking({ order: o, part: p })}>Return or exchange</button>}
         </>} />

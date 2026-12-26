@@ -22,7 +22,7 @@ export async function startPayment(who, { number, method }, config) {
   if (!order) throw new ApiError(404, 'NOT_FOUND', 'That order was not found.')
   const name = method || order.payment.method
   const provider = config.providers?.[name]
-  if (order.payment.method === 'cod' || !provider) throw new ApiError(409, 'NOT_ONLINE', 'This order cannot be paid online.')
+  if (['cod', 'qr'].includes(order.payment.method) || !provider) throw new ApiError(409, 'NOT_ONLINE', 'This order cannot be paid online.')
   if (order.payment.status === 'paid') throw new ApiError(409, 'ALREADY_PAID', 'This order is already paid.')
   if (!canPay(order)) throw new ApiError(409, 'TOO_LATE', 'The time to pay for this order has run out. Please order again.')
 
@@ -108,7 +108,7 @@ async function savePaid(payment, { received, transactionId }, config) {
   ])
 }
 
-const tellBuyer = (order, text, { sendEmail }) => Promise.all([
+export const tellBuyer = (order, text, { sendEmail }) => Promise.all([
   tell(order.customer, text, '/account/orders'),
   quietly(() => sendEmail({ to: order.email, subject: `Your order ${order.number}`, text: `Hello ${order.address.name},\n\n${text}\n\nMY CLOTHING` })),
 ])

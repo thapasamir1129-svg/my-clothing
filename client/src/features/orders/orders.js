@@ -3,7 +3,7 @@ const rupees = (paisa) => paisa / 100
 export const label = (s) => { const t = s.replaceAll('_', ' '); return t[0].toUpperCase() + t.slice(1) }
 export const day = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' }) // 2026-12-24
 const clock = (iso) => new Date(iso).toLocaleTimeString('en-US', { timeZone: 'Asia/Kathmandu', hour: 'numeric', minute: '2-digit' })
-export const METHODS = { cod: 'Cash on Delivery', esewa: 'eSewa', khalti: 'Khalti' }
+export const METHODS = { cod: 'Cash on Delivery', qr: "Pay to seller's QR", esewa: 'eSewa', khalti: 'Khalti' }
 
 export const STEPS = ['Pending', 'Accepted', 'Processing', 'Shipped', 'Delivered']
 
@@ -15,6 +15,7 @@ export const toOrder = (o) => ({
   items: o.items.map(toItem), cancelReason: o.cancelReason,
   subtotal: rupees(o.subtotal), discount: rupees(o.discount), total: rupees(o.total), commission: rupees(o.commission), net: rupees(o.net),
   payment: { method: METHODS[o.payment.method], status: label(o.payment.status), ref: o.payment.ref },
+  delivery: rupees(o.delivery || 0), qr: o.qr && { ...o.qr, amount: rupees(o.qr.amount) },
   address: { ...o.address, email: o.email },
   history: o.history.map(toHistory),
 })
@@ -26,7 +27,7 @@ export const toAdminOrder = (o) => ({
   payment: { method: METHODS[o.payment.method], status: label(o.payment.status), ref: o.payment.ref },
   parts: o.parts.map((p) => ({
     id: p.id, shop: p.shop, status: label(p.status), payment: label(p.payment), canCancel: p.canCancel, cancelReason: p.cancelReason, items: p.items.map(toItem), history: p.history.map(toHistory),
-    discount: rupees(p.discount), total: rupees(p.total), commission: rupees(p.commission),
+    discount: rupees(p.discount), total: rupees(p.total), commission: rupees(p.commission), method: METHODS[p.method], delivery: rupees(p.delivery || 0), qr: p.qr && { ...p.qr, amount: rupees(p.qr.amount) },
   })),
 })
 
@@ -49,6 +50,7 @@ export const toBuyerOrder = (o) => ({
   parts: o.parts.map((p) => ({
     id: p.id, shop: p.shop, shopSlug: p.shopSlug, status: label(p.status), canCancel: p.canCancel, canReturn: p.canReturn, cancelReason: p.cancelReason,
     request: p.request && { type: label(p.request.type), status: label(p.request.status), note: p.request.note },
+    payment: label(p.payment), method: METHODS[p.method], due: rupees(p.due), qr: p.qr && { ...p.qr, amount: rupees(p.qr.amount), sendBefore: clock(p.qr.expiresAt) },
     items: p.items.map(toItem), history: p.history.map(toHistory),
   })),
 })

@@ -18,6 +18,7 @@ export const orderBody = z.object({
   key: z.uuid(), items, code, email: z.string('Enter a valid email address.').trim().toLowerCase().max(200).pipe(z.email('Enter a valid email address.')),
   address: z.object({ name: text(80), phone, line: text(200), city: text(80), district }),
   method: z.enum(PAYMENT_METHODS, 'This payment method is not available yet.'),
+  qrShops: z.array(id).max(50).default([]), // only for QR: the shops the buyer was told they can pay this way
   expectedTotal: paisa, // only compared with the real total, so nobody pays a price they did not see
 })
 export const trackBody = z.object({ number: z.string().trim().toUpperCase().transform((s) => s.replace(/^(?!MC-)/, 'MC-')).pipe(numberParams.shape.number), phone })

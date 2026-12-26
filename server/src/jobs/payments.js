@@ -1,4 +1,5 @@
 import { tidyPayments } from '../services/payment.service.js'
+import { tidyQr } from '../services/qr.service.js'
 
 // Checks unfinished payments now and then every minute. Several servers may do this at once without harm.
 export function startPaymentJob(config, every = 60_000) {
@@ -6,7 +7,8 @@ export function startPaymentJob(config, every = 60_000) {
   const run = async () => {
     if (busy) return
     busy = true
-    try { await tidyPayments(config) } catch (error) { console.error('Payment check failed:', error.message) } finally { busy = false }
+    for (const tidy of [tidyPayments, tidyQr]) try { await tidy(config) } catch (error) { console.error('Payment check failed:', error.message) }
+    busy = false
   }
   run()
   const timer = setInterval(run, every)

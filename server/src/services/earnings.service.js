@@ -49,7 +49,7 @@ export async function getEarnings(seller, now = new Date()) {
   const locked = { $or: [{ $gt: ['$availableAt', now] }, { $eq: ['$state', 'held'] }] } // also while a return is being looked at
   const [[sums], payouts] = await Promise.all([
     Commission.aggregate([{ $match: { seller, state: { $ne: 'reversed' } } }, { $group: {
-      _id: null, earned: { $sum: '$net' }, available: when({ $and: [free, { $not: [locked] }] }), waiting: when({ $and: [free, locked] }),
+      _id: null, earned: { $sum: { $add: ['$net', { $ifNull: ['$direct', 0] }] } }, available: when({ $and: [free, { $not: [locked] }] }), waiting: when({ $and: [free, locked] }),
     } }]),
     Payout.find({ seller }).sort({ createdAt: -1 }).limit(100),
   ])

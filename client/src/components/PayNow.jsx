@@ -16,7 +16,7 @@ export default function PayNow({ order, phone }) {
     <div className="mt-4 rounded-xl bg-beige p-4 text-sm">
       <p className="mb-3">Not paid yet. Pay before {order.payment.payBefore}, or the order is cancelled.</p>
       <div className="flex flex-wrap gap-2">
-        {catalog.paymentMethods.filter((m) => m !== 'cod').map((m) => <button key={m} type="button" className="btn btn-dark btn-sm" disabled={busy} onClick={() => pay(m)}>Pay with {METHODS[m]}</button>)}
+        {catalog.paymentMethods.filter((m) => !['cod', 'qr'].includes(m)).map((m) => <button key={m} type="button" className="btn btn-dark btn-sm" disabled={busy} onClick={() => pay(m)}>Pay with {METHODS[m]}</button>)}
       </div>
     </div>
   )

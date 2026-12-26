@@ -60,7 +60,7 @@ test('Khalti: a refusal or a broken answer is a clear error', async () => {
 test('methods without keys are off, and test codes cannot take real money', () => {
   const base = { MONGODB_URI: 'mongodb://x/y', JWT_SECRET: 'x'.repeat(32) }
   expect(createProviders(loadEnv(base))).toEqual({})
-  expect(Object.keys(createProviders(loadEnv({ ...base, ESEWA_PRODUCT_CODE: 'EPAYTEST', ESEWA_SECRET: SECRET, KHALTI_SECRET_KEY: 'k' })))).toEqual(['esewa', 'khalti'])
+  expect(Object.keys(createProviders(loadEnv({ ...base, ESEWA_PRODUCT_CODE: 'EPAYTEST', ESEWA_SECRET: SECRET, KHALTI_ENABLED: 'true', KHALTI_SECRET_KEY: 'k' })))).toEqual(['esewa', 'khalti'])
   expect(() => loadEnv({ ...base, ESEWA_SECRET: SECRET })).toThrow('ESEWA_PRODUCT_CODE')
   expect(() => loadEnv({ ...base, ESEWA_PRODUCT_CODE: 'EPAYTEST', ESEWA_SECRET: SECRET, PAYMENTS_LIVE: 'true' })).toThrow('public test code')
 })

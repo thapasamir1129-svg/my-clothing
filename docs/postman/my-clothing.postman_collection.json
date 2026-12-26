@@ -1031,6 +1031,117 @@
       ]
     },
     {
+      "name": "Pay to seller's QR",
+      "item": [
+        {
+          "name": "Save my QR (seller)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/seller/qr",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountName\": \"Sita Sharma\",\n  \"image\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Remove my QR (seller)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/seller/qr"
+          }
+        },
+        {
+          "name": "A shop's QR picture",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/shops/qr/IMAGE_ID"
+          }
+        },
+        {
+          "name": "Send a transaction ID (customer, screenshot optional)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/orders/MC-2014/parts/PART_ID/proof",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"transactionId\": \"TXN123456\",\n  \"image\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Send a transaction ID (guest)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/orders/guest/proof",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"number\": \"MC-2014\",\n  \"phone\": \"9812345678\",\n  \"part\": \"PART_ID\",\n  \"transactionId\": \"TXN123456\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Payment screenshot (buyer, that seller or admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/proofs/PROOF_ID/image"
+          }
+        },
+        {
+          "name": "Confirm a payment (seller)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/seller/orders/MC-2014/payment",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"proof\": \"PROOF_ID\",\n  \"status\": \"confirmed\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject a payment (seller)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/seller/orders/MC-2014/payment",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"proof\": \"PROOF_ID\",\n  \"status\": \"rejected\",\n  \"note\": \"Not in my account.\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Reviews, questions and notifications",
       "item": [
         {

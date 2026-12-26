@@ -5,7 +5,7 @@ import { Order } from '../models/Order.js'
 import { SubOrder } from '../models/SubOrder.js'
 import { ApiError } from '../utils/ApiError.js'
 import { tellSeller } from './notification.service.js'
-import { movePart, orderPayment, partPayment, tellCustomer } from './order.service.js'
+import { movePart, orderPayment, partMethod, partPayment, partRef, tellCustomer } from './order.service.js'
 
 const { trusted } = mongoose
 const SHOP = { path: 'seller', select: 'shopName' }
@@ -16,7 +16,8 @@ const toAdminOrder = (order, parts) => ({
   payment: { method: order.payment.method, status: orderPayment(order, parts), ref: order.payment.ref },
   parts: parts.map((p) => ({
     id: p._id, shop: p.seller?.shopName || 'Removed shop', status: p.status, canCancel: CANCELLABLE.includes(p.status), cancelReason: p.cancelReason || '',
-    payment: partPayment(p, order.payment), history: p.history.map(({ status, at }) => ({ status, at })),
+    payment: partPayment(p, order.payment), method: partMethod(p, order.payment), delivery: p.deliveryShare || 0,
+    qr: p.qr ? { amount: p.qr.amount, transactionId: p.qr.transactionId, proof: p.qr.hasImage ? p.qr.proof : null, note: p.qr.note } : null, history: p.history.map(({ status, at }) => ({ status, at })),
     items: p.items.map(({ product, name, sku, color, size, price, qty }) => ({ product, name, sku, color, size, price, qty })),
     subtotal: p.subtotal, discount: p.shopDiscount + p.platformDiscount, total: p.total, commission: p.commission, net: p.net,
   })),
@@ -48,7 +49,7 @@ export async function cancelPart(adminId, number, id, reason, sendEmail) {
 
 // Paid online, then rejected or cancelled.
 const DUE = { refundDue: true }
-const toRefund = (p) => ({ id: p._id, number: p.number, shop: p.seller?.shopName || 'Removed shop', reason: p.cancelReason || (p.status === 'rejected' ? 'Rejected by the shop' : p.status === 'returned' ? 'Returned' : 'Cancelled'), customer: p.order.address.name, phone: p.order.address.phone, method: p.order.payment.method, paymentRef: p.order.payment.ref, amount: p.refundAmount ?? p.total, status: p.refundDue ? 'refund_due' : 'refunded', reference: p.refundRef || '', refundedAt: p.refundedAt || null })
+const toRefund = (p) => ({ id: p._id, number: p.number, shop: p.seller?.shopName || 'Removed shop', reason: p.cancelReason || (p.status === 'rejected' ? 'Rejected by the shop' : p.status === 'returned' ? 'Returned' : 'Cancelled'), customer: p.order.address.name, phone: p.order.address.phone, method: partMethod(p, p.order.payment), paymentRef: partRef(p, p.order.payment), sentBy: p.qr ? 'shop' : 'marketplace', confirmed: p.qr?.status !== 'submitted', amount: p.refundAmount ?? p.total, status: p.refundDue ? 'refund_due' : 'refunded', reference: p.refundRef || '', refundedAt: p.refundedAt || null })
 
 export async function listRefunds({ page, limit }) {
   const filter = { $or: [DUE, { refundedAt: trusted({ $ne: null }) }] }

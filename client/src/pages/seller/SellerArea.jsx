@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { FiBell, FiBox, FiDollarSign, FiGrid, FiHelpCircle, FiHome, FiLayers, FiPercent, FiPlusSquare, FiSettings, FiShoppingCart, FiStar, FiTag, FiTrendingUp, FiUser, FiCreditCard } from 'react-icons/fi'
+import { FiBell, FiBox, FiDollarSign, FiGrid, FiHelpCircle, FiHome, FiLayers, FiPercent, FiPlusSquare, FiSettings, FiShoppingCart, FiStar, FiTag, FiTrendingUp, FiUser, FiCreditCard, FiMaximize } from 'react-icons/fi'
 import { api } from '../../api/client.js'
 import { useCatalogActions } from '../../features/catalog/useCatalogActions.js'
 import { useStore } from '../../store/store.jsx'
@@ -11,7 +11,7 @@ import * as S from './Sections.jsx'
 const sections = {
   overview: ['Overview', FiHome], 'add-product': ['Add new product', FiPlusSquare], products: ['My products', FiBox], inventory: ['Manage inventory', FiLayers],
   orders: ['Manage orders', FiShoppingCart], analytics: ['Sales analytics', FiTrendingUp], revenue: ['Revenue reports', FiDollarSign], discounts: ['Discounts and offers', FiPercent],
-  coupons: ['Coupon management', FiTag], reviews: ['Customer reviews', FiStar], payments: ['Payment history', FiCreditCard], payout: ['Payout information', FiGrid],
+  coupons: ['Coupon management', FiTag], reviews: ['Customer reviews', FiStar], payments: ['Payment history', FiCreditCard], payout: ['Payout information', FiGrid], qr: ['Payment QR', FiMaximize],
   profile: ['Store profile', FiUser], notifications: ['Notifications', FiBell], support: ['Customer support', FiHelpCircle], settings: ['Settings', FiSettings],
 }
 
@@ -73,7 +73,7 @@ export default function SellerArea() {
   const views = {
     overview: <S.Overview />, 'add-product': <S.AddProduct id={id} />, products: <S.Products />, inventory: <S.Inventory />, orders: id ? <S.OrderDetail id={id} /> : <S.Orders />,
     analytics: <S.Analytics />, revenue: <S.Revenue />, discounts: <S.Discounts />, coupons: <S.CouponsPage />, reviews: <S.Reviews />, payments: <S.Payments />,
-    payout: <S.Payout />, profile: <S.StoreProfile />, notifications: <S.Notifications />, support: <S.Support />, settings: <S.Password />,
+    payout: <S.Payout />, qr: <S.PaymentQr />, profile: <S.StoreProfile />, notifications: <S.Notifications />, support: <S.Support />, settings: <S.Password />,
   }
   return (
     <DashboardLayout role="Seller" base="/seller" current={current} title={title} badge={<Badge>Approved</Badge>}

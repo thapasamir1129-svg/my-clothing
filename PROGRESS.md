@@ -1,10 +1,30 @@
 # Progress: updated on 26 December 2026
 
 Phase 9 (checkout and multi-seller orders) is **finished** on the branch `phase-9-checkout`. Phase 10 (eSewa and Khalti) is **written and pushed, but not finished**: no payment has gone through the real test sites yet.
-**Start here next time:** "Still to do" under Phase 10.
-On 24 December, browser tabs crashed during automated checks. Low memory on this PC is the main suspect, but that is **not proven**.
+**Start here next time:** "Still to do" under Phase 10. **Khalti is switched off** for now (`KHALTI_ENABLED`), and its test payment is **pending**.
+On 26 December "Pay to seller's QR" was added. It is built and tested on a local database, and committed on this branch.
+On 24 December, browser tabs crashed during automated checks. It happened again on 26 December, with a code that does not point to low memory. The cause is **not known**.
 On 25 December the full server suite passed, and so did all 30 browser flows, four at a time, with no tab crash.
-On 26 December the exact browser set that crashed ran beside plain pages without a crash, and all 109 server tests passed. The cause of the old crash is still not known.
+On 26 December the exact browser set that crashed ran beside plain pages without a crash, and all 109 server tests passed. This item stays **pending**.
+
+## Phase 10: Pay to seller's QR (added on 26 December)
+
+### Done
+- Sellers add, change or remove their QR and account name under **Payment QR**.
+- After "Place order", the buyer sees each shop's QR with its exact amount, and sends a transaction ID and an optional screenshot. Shops without a QR are paid on delivery.
+- "Payment pending verification" until that shop confirms or rejects. Nothing marks it paid automatically.
+- Used transaction IDs are refused. Only the buyer, that shop and admins see the proof.
+- The rules are in `docs/architecture.md`, under "Pay to seller's QR".
+
+### Tested on 26 December
+- 131 of 131 server tests (22 new) and 17 of 17 website tests (1 new), on the temporary local MongoDB.
+- The whole QR flow in Chrome: add a QR, order from two shops, send an ID and screenshot, reject, refuse a used ID, confirm, guest payment, admin view, remove the QR. Khalti stayed off although a key was set.
+- The 34 older browser flows: 33 passed in the first run and all 34 in the second. The one failure came from the script, which left the page before the new address was saved.
+
+### Good to know
+- No real money was sent, and no real eSewa, Khalti or bank QR was tried. Try one with a small amount before relying on it.
+- A shop that sells only by QR owes its commission, but there is no way to collect it except from a later payout.
+- Pictures are stored in the database, up to 1 MB each. Atlas's free plan has 512 MB in total.
 
 ## Phase 10: eSewa and Khalti (branch `phase-10-payments`)
 
@@ -25,8 +45,9 @@ On 26 December the exact browser set that crashed ran beside plain pages without
 - Atlas refused connections from this PC that day. The likely reason is that its current IP address is not in Atlas under Network Access.
 
 ### Still to do
-1. **Khalti test key.** Sign up as a merchant on https://develop-admin.khalti.com and copy the `live_secret_key` (on that site it is a test key). Put it in `server/.env` as `KHALTI_SECRET_KEY`, keep `PAYMENTS_LIVE=false`, and restart the server.
-2. **A real Khalti test payment.** Pay for a demo product with Khalti ID `9800000000`, MPIN `1111`, OTP `987654`. Check that the order becomes paid and the shop is told. Also cancel one payment and try again.
+1. **Khalti test key (pending, Khalti is switched off).** The value in `server/.env` is only 9 characters, so it is not a real key. Khalti's test sites did not answer from the home internet, but opened on a phone. Turn the phone's Wi-Fi off before sharing its connection, because it otherwise passes on the home internet.
+   Sign up as a merchant on https://develop-admin.khalti.com and copy the `live_secret_key` (on that site it is a test key). Put it in `server/.env` as `KHALTI_SECRET_KEY`, add `KHALTI_ENABLED=true`, keep `PAYMENTS_LIVE=false`, and restart the server.
+2. **A real Khalti test payment (pending).** Pay for a demo product with Khalti ID `9800000000`, MPIN `1111`, OTP `987654`. Check that the order becomes paid and the shop is told. Also cancel one payment and try again.
    The order is saved in the real `my-clothing` database and lowers that product's stock.
 3. **eSewa test.** eSewa's documentation and test sites did not answer from this network, so try https://developer.esewa.com.np on another one, such as mobile data. Atlas may need that network's IP address too.
    Put the test product code and secret in `server/.env` as `ESEWA_PRODUCT_CODE` and `ESEWA_SECRET`, then pay once and cancel once.
@@ -84,9 +105,16 @@ The same 8 site browsers that all crashed on 24 December, the same website build
 | First run, while ASUS software was installing updates | Not a fair test: even plain pages loaded only 4 or 5 times. No crash |
 | **Second run, on a quieter PC** | **No crash.** 744 site loads and 229 plain loads. Lowest memory left: 998 MB |
 
-- The crash could not be reproduced, so there is still no crash code and no proven cause.
+- The crash could not be reproduced in these two runs. It did happen later that day, see below.
 - These site pages do not crash Chrome every time. Something on the PC on 24 December is more likely, but which thing is unknown.
 - The PC's sleep at 23:46 came after the crashes (about 23:27 to 23:35), so it was not the cause. The event log for 22:50 to 23:50 shows no program installs.
+
+**The crash happened once more on 26 December at 11:50, and this time its code was recorded.**
+- Three tabs of one Chrome crashed within a second: status `crashed`, code `-1073741819` (0xC0000005, a memory access error inside Chrome). About 1,080 MB of memory was left.
+- The shop's server was not running (the test script had failed to start it), so the server and database did not cause this one. The pages showed only the website's error state.
+- This is not the code Chrome uses when it runs out of memory, so low memory looks less likely as the direct cause. What does cause it is **still not known**.
+- Two full runs of the same flows right after it, with as little as 284 MB left, had no crash. Windows kept no record of it.
+- **Pending:** if it returns, start Chrome with a crash dump folder, and compare with other programs that load into Chrome (such as ASUS or security software) switched off.
 
 ### What the 24 December checks suggested
 - The Phase 9 website code did not introduce it: the Phase 8 website crashes too.

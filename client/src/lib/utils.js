@@ -1,4 +1,6 @@
 export const money = (n) => `Rs. ${Math.round(n || 0).toLocaleString('en-IN')}`
+// With paisa when there are any, for amounts that someone has to pay exactly.
+export const exactMoney = (n) => `Rs. ${n.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`
 // The date where the shopper is, not in London.
 export const today = () => new Date().toLocaleDateString('en-CA')
 export const niceDate = (d) => new Date(`${d}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })

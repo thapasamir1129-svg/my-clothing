@@ -70,8 +70,8 @@ export function createKhalti({ secretKey, live = false, url = KHALTI[live ? 'liv
   }
 }
 
-// The providers that have keys in the settings. The others are not offered at the checkout.
+// The providers that have keys in the settings. The others are not offered at the checkout. Khalti also needs KHALTI_ENABLED=true.
 export const createProviders = (env) => ({
   ...(env.ESEWA_SECRET && { esewa: createEsewa({ productCode: env.ESEWA_PRODUCT_CODE, secret: env.ESEWA_SECRET, live: env.PAYMENTS_LIVE, urls: env.ESEWA_STATUS_URL ? { status: env.ESEWA_STATUS_URL } : {} }) }),
-  ...(env.KHALTI_SECRET_KEY && { khalti: createKhalti({ secretKey: env.KHALTI_SECRET_KEY, live: env.PAYMENTS_LIVE }) }),
+  ...(env.KHALTI_ENABLED && env.KHALTI_SECRET_KEY && { khalti: createKhalti({ secretKey: env.KHALTI_SECRET_KEY, live: env.PAYMENTS_LIVE }) }),
 })

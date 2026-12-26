@@ -11,7 +11,7 @@ import Waiting from '../components/Waiting.jsx'
 import { useApi } from '../lib/useApi.js'
 import { useStore } from '../store/store.jsx'
 import { Empty, Field, Submit, useForm } from '../components/ui.jsx'
-import { money } from '../lib/utils.js'
+import { exactMoney, money } from '../lib/utils.js'
 import { DISTRICTS } from '../data/districts.js'
 import { sizeName } from '../components/ProductCard.jsx'
 import { Summary } from './Cart.jsx'
@@ -38,12 +38,16 @@ function CheckoutForm() {
   )
   const quote = useQuote(bag.lines, code, form.values.district)
   const q = quote.data
+  // Shops without a QR of their own cannot be paid this way, so the choice disappears when no shop in the bag has one.
+  const qrShops = q?.shops.filter((s) => s.qr) || []
+  const methods = catalog.paymentMethods.filter((m) => m !== 'qr' || qrShops.length)
+  const method = methods.includes(form.values.method) ? form.values.method : methods[0]
 
   const place = async (v) => {
     const address = { name: v.name, phone: v.phone, line: v.line, city: v.city, district: v.district }
     const placed = await attempt(async () => {
       try {
-        return await api.post(user ? '/orders' : '/orders/guest', { key, items: toItems(bag.lines), code: q.coupon, address, email: v.email, method: v.method, expectedTotal: q.exactTotal })
+        return await api.post(user ? '/orders' : '/orders/guest', { key, items: toItems(bag.lines), code: q.coupon, address, email: v.email, method, expectedTotal: q.exactTotal, ...(method === 'qr' && { qrShops: qrShops.map((s) => s.id) }) })
       } catch (e) {
         // The server names address fields "address.line"; the form just calls them "line".
         e.fields = Object.fromEntries(Object.entries(e.fields || {}).map(([name, text]) => [name.replace('address.', ''), text]))
@@ -58,7 +62,7 @@ function CheckoutForm() {
     await attempt(() => dispatch(clearBag()))
     if (user && v.save && !known) await attempt(() => dispatch(saveAddress(null, address)))
     // If this fails, the page that is already open has buttons to pay.
-    if (data.payment.canPay) await attempt(() => goAndPay({ number: data.number, method: v.method, phone: user ? undefined : v.phone }))
+    if (data.payment.canPay) await attempt(() => goAndPay({ number: data.number, method, phone: user ? undefined : v.phone }))
   }
 
   return (
@@ -87,17 +91,23 @@ function CheckoutForm() {
         <fieldset className="card">
           <h2 className="mb-3 text-xl">Payment method</h2>
           <div className="grid gap-2 sm:grid-cols-2">
-            {catalog.paymentMethods.map((m) => (
-              <label key={m} className={`flex items-center gap-2 rounded-xl border p-3 text-sm ${form.values.method === m ? 'border-ink bg-beige' : 'border-ink/15'}`}>
-                <input type="radio" name="method" checked={form.values.method === m} onChange={() => form.set('method', m)} /> {METHODS[m]}
+            {methods.map((m) => (
+              <label key={m} className={`flex items-center gap-2 rounded-xl border p-3 text-sm ${method === m ? 'border-ink bg-beige' : 'border-ink/15'}`}>
+                <input type="radio" name="method" checked={method === m} onChange={() => form.set('method', m)} /> {METHODS[m]}
               </label>
             ))}
           </div>
+          {method === 'qr' && (
+            <div className="mt-4 rounded-xl bg-beige p-4 text-sm">
+              <ul className="space-y-1">{q.shops.map((s) => <li key={s.id} className="flex justify-between gap-3"><span>{s.name}{!s.qr && ' (no QR: cash on delivery)'}</span><b className="whitespace-nowrap">{exactMoney(s.amount)}</b></li>)}</ul>
+              <p className="mt-3">Next, we hold your items and show each shop's QR. Pay each shop and send its transaction ID within 60 minutes. The amounts include the delivery fee.</p>
+            </div>
+          )}
         </fieldset>
       </div>
       <Summary quote={quote} code={code} setCode={setCode}>
         <ul className="my-3 border-t border-ink/20 pt-3 text-sm">{bag.lines.map((l) => <li key={l.variant}>{l.qty} × {l.product.name} <span className="text-ink/65">({l.color}, {sizeName(l.size)})</span></li>)}</ul>
-        <Submit form={form} className="w-full" disabled={!q || quote.loading || !!quote.error || q.problems.length > 0}>{form.values.method === 'cod' ? 'Place order' : `Pay with ${METHODS[form.values.method]}`}</Submit>
+        <Submit form={form} className="w-full" disabled={!q || quote.loading || !!quote.error || q.problems.length > 0}>{method === 'cod' ? 'Place order' : method === 'qr' ? 'Place order and show QR' : `Pay with ${METHODS[method]}`}</Submit>
         <p className="mt-3 text-xs text-ink/70">By ordering you agree to our <Link className="link" to="/terms">terms</Link> and <Link className="link" to="/delivery">returns policy</Link>.</p>
       </Summary>
     </form>
@@ -109,20 +119,22 @@ export function Placed() {
   const { number } = useParams()
   const { user } = useStore()
   const passed = useLocation().state?.order
+  const [newer, setNewer] = useState(null) // the order after a guest sent a transaction ID
   const online = passed && passed.payment.method !== 'cod' // it may have been paid since, so ask again
   const found = useApi((!passed || online) && user?.role === 'customer' ? `/orders/${encodeURIComponent(number)}` : null)
-  const data = found.data || passed
+  const data = found.data || (newer ? { ...passed, ...newer } : passed)
   if (!data) return found.loading || found.error ? <Waiting on={found} title="This order could not be loaded" /> : <Empty title="Order not found" text="Track it with its number and your mobile number."><Link className="btn btn-dark" to="/track">Track an order</Link></Empty>
   const order = toBuyerOrder(data)
+  const toPay = order.parts.some((p) => p.qr?.canSubmit)
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="text-center">
-        <h1 className="text-3xl">{order.payment.canPay ? 'Your order is saved. Pay to confirm it.' : 'Thank you. Your order is placed.'}</h1>
+        <h1 className="text-3xl">{toPay ? 'Your order is saved. Pay with the QR below.' : order.payment.canPay ? 'Your order is saved. Pay to confirm it.' : 'Thank you. Your order is placed.'}</h1>
         <p className="mt-2 text-sm">Order <b>{order.id}</b>. We sent the details to {order.email}.</p>
-        {order.payment.status === 'Pay on delivery' && <p className="mt-1 text-sm">Please keep {money(order.total)} ready{order.parts.length > 1 ? '. Each shop sends its own parcel, and you pay for each one when it arrives' : ' for the delivery person'}.</p>}
+        {order.payment.status === 'Pay on delivery' && !order.parts.some((p) => p.qr) && <p className="mt-1 text-sm">Please keep {money(order.total)} ready{order.parts.length > 1 ? '. Each shop sends its own parcel, and you pay for each one when it arrives' : ' for the delivery person'}.</p>}
         {!user && <p className="mt-1 text-sm">Keep your order number. You need it and your mobile number to track the order.</p>}
       </div>
-      <OrderCard order={order} phone={user ? undefined : order.address?.phone} />
+      <OrderCard order={order} phone={user ? undefined : order.address?.phone} onChange={user ? found.reload : setNewer} />
       <div className="flex flex-wrap justify-center gap-2">
         <Link className="btn btn-dark" to={user ? '/account/orders' : '/track'}>Track my order</Link>
         <Link className="btn btn-light" to="/shop">Continue shopping</Link>

@@ -1,10 +1,12 @@
 import { Router } from 'express'
+import * as qr from '../controllers/qr.controller.js'
 import * as seller from '../controllers/seller.controller.js'
 import { requireAuth, requireRole, requireShop } from '../middleware/auth.js'
 import { validate } from '../middleware/validate.js'
 import * as v from '../validators/catalog.validators.js'
 import * as k from '../validators/checkout.validators.js'
 import * as o from '../validators/order.validators.js'
+import * as q from '../validators/qr.validators.js'
 
 export function createSellerRoutes() {
   const routes = Router()
@@ -15,6 +17,8 @@ export function createSellerRoutes() {
 
   routes.use(requireShop('approved')) // nothing below works until an admin approves the shop
   routes.patch('/shop', validate({ body: v.shopChanges }), seller.patchShop)
+  routes.put('/qr', validate({ body: q.qrBody }), qr.putQr)
+  routes.delete('/qr', qr.deleteQr)
   routes.get('/products', validate({ query: v.pageQuery }), seller.getProducts)
   routes.post('/products', validate({ body: v.newProductBody }), seller.postProduct)
   routes.patch('/products/:id', validate({ params: v.idParams, body: v.productChanges }), seller.patchProduct)
@@ -26,6 +30,7 @@ export function createSellerRoutes() {
   routes.get('/orders', validate({ query: o.ordersQuery }), seller.getOrders)
   routes.get('/orders/:number', validate({ params: o.numberParams }), seller.getOrder)
   routes.put('/orders/:number/status', validate({ params: o.numberParams, body: o.sellerStepBody }), seller.putOrderStatus)
+  routes.put('/orders/:number/payment', validate({ params: o.numberParams, body: q.decisionBody }), qr.putDecision)
   routes.get('/earnings', seller.getEarnings)
   routes.post('/payouts', seller.postPayout)
 

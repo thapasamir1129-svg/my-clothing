@@ -35,8 +35,10 @@ export function Page({ id }) {
 }
 
 export function Faq() {
-  const names = useStore().catalog.paymentMethods.map((m) => METHODS[m])
-  const methods = `${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}.${names.length > 1 ? ' Pay an online order within 30 minutes, or it is cancelled.' : ''}`
+  const { paymentMethods } = useStore().catalog
+  const names = paymentMethods.map((m) => METHODS[m])
+  const has = (...some) => some.some((m) => paymentMethods.includes(m))
+  const methods = `${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}.${has('esewa', 'khalti') ? ' Pay an eSewa or Khalti order within 30 minutes, or it is cancelled.' : ''}${has('qr') ? " With a seller's QR you pay the shop directly and send the transaction ID within 60 minutes. The shop then checks and confirms your payment. Shops without a QR are paid on delivery." : ''}`
   return (
     <div className="mx-auto max-w-2xl"><h1 className="mb-4 text-4xl">FAQ</h1>
       {faq.map(([q, a]) => <details key={q} className="border-b border-ink/10 py-3"><summary className="font-medium">{q}</summary><p className="mt-2 text-sm">{a || methods}</p></details>)}
@@ -105,7 +107,7 @@ export function TrackOrder() {
         <Field form={form} name="phone" label="Mobile number on the order" type="tel" autoComplete="tel-national" />
         <Submit form={form}>Track order</Submit>
       </form>
-      <div aria-live="polite">{order && <OrderCard order={toBuyerOrder(order)} phone={phone} />}</div>
+      <div aria-live="polite">{order && <OrderCard order={toBuyerOrder(order)} phone={phone} onChange={setOrder} />}</div>
     </div>
   )
 }

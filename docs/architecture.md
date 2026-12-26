@@ -45,6 +45,7 @@
 - **Order (parent):** unique order number, customer, address copy, totals, coupon, delivery fee, payment status.
 - **SubOrder:** order, seller, item copies with prices paid, fulfillment status, history. Unique on order + seller.
 - **Payment:** order, the parts it pays for, provider, amount, status, unique key, unique receipt number per provider.
+- **PaymentProof:** a buyer's claim of having paid a shop's QR: order, sub-order, seller, amount, unique transaction ID, status. **StoredImage:** shop QR codes and payment screenshots.
 - **Commission:** one per sub-order, storing the rate used, commission and net earnings.
 - **Payout:** seller, amount, commissions covered, transfer reference, status.
 - **Review:** unique on user + product, linked to a delivered sub-order. **Coupon:** unique code, limits, dates.
@@ -116,7 +117,7 @@
 
 ## Payments
 - **Cash on Delivery:** marked paid when the sub-order is delivered.
-- **eSewa and Khalti:** offered only when their keys are set. The server starts the payment, then asks the provider for the result before marking the order paid.
+- **eSewa and Khalti:** offered only when their keys are set. Khalti also needs `KHALTI_ENABLED=true`. The server starts the payment, then asks the provider for the result before marking the order paid.
 - Both send the browser back to the website's `/payment/:key` page. What the browser brings back is never treated as proof.
 - Each try is a Payment record with its own random key. The provider's receipt number is unique, so one receipt cannot pay for two orders.
 - A new try first checks the earlier ones. It is refused while an earlier one is still unclear.
@@ -127,6 +128,19 @@
 - An order paid twice, or a payment of the wrong amount, is listed for an admin to send back.
 - An admin sends refunds by hand and records the reference. The providers' refund services are not used.
 
+### Pay to seller's QR
+- Each approved shop can add, change or remove one QR picture and account name. The shop comes from the login, so nobody can change another shop's QR.
+- The money goes straight to the shop. The marketplace never holds it and cannot check it.
+- Each shop is paid separately: its items after discounts, plus an equal share of the delivery fee. The amounts always add up to the order's total.
+- In a mixed bag, shops without a QR are paid on delivery.
+- The order is saved first, so the stock is held, and then the QR codes are shown. The buyer has 60 minutes to send a transaction ID and an optional screenshot.
+- After that the part is "Payment pending verification" until that shop confirms or rejects it. No job, admin or provider can mark it paid. An admin can only cancel it.
+- After a rejection the buyer has 60 more minutes to send another ID, up to 5 in total. The shop can still correct a wrong rejection.
+- A transaction ID can be used once in the whole marketplace, also after a rejection. Spaces, dashes and capital letters make no difference.
+- Pictures are kept in MongoDB, because Cloudinary links are public. Screenshots are sent only to the buyer, that shop and admins. Guests, and anyone tracking an order by phone number, never get them back.
+- On delivery, the shop already has the money. Its commission record is therefore negative: it owes the commission and its share of the delivery fee, taken off the next payout.
+- If a paid part is stopped or returned, the shop sends the money back and an admin records the reference.
+
 ## API plan (`/api/v1`)
 - **Auth:** `POST /auth/register, /login, /refresh, /logout, /forgot-password, /reset-password`; `GET /auth/me`
 - **Catalog:** `GET /products, /products/:slug, /products/:slug/related, /products/filters, /categories, /shops, /home`
@@ -135,6 +149,7 @@
 - **Checkout:** `POST /checkout/quote, /orders, /orders/guest, /orders/track`; `GET /orders, /orders/:number`
 - **One shop's part of an order:** `PUT /orders/:number/parts/:id/cancelled`, `POST /orders/:number/parts/:id/return`
 - **Payments:** `POST /payments/start, /payments/start/guest, /payments/:key/check`; `GET /admin/payments/attention`, `PUT /admin/payments/:id/refunded`
+- **Seller's QR:** `PUT, DELETE /seller/qr`, `PUT /seller/orders/:number/payment`, `GET /shops/qr/:id`, `POST /orders/:number/parts/:id/proof, /orders/guest/proof`, `GET /proofs/:id/image`
 - **Seller:** `POST /seller/apply`; `/seller/shop, /products, /uploads, /orders, /stats, /earnings, /payouts, /coupons, /reviews, /questions`
 - **Admin:** `/admin/stats, /users, /sellers, /products, /categories, /orders, /refunds, /payouts, /returns, /coupons, /reviews, /complaints, /settings, /banners`
 - **Site:** `GET /site`, `POST /newsletter`, `POST /contact`

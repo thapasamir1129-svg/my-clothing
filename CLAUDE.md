@@ -43,7 +43,9 @@ Request path: route → `validate()` → auth/role/shop middleware → controlle
 - `placeOrder` does stock, coupon, order and bag changes in one transaction. `checkoutKey` makes repeated requests safe, and `expectedTotal` rejects the order if prices changed. Stock changes also raise the product's `__v`, so a product form being saved at the same time notices.
 - The commission rate and amounts are saved on the sub-order, so later rate changes do not affect old sales. Shop coupons reduce what the seller earns; sitewide coupons are paid by the platform.
 - Notifications and emails go through `quietly`/`tell*` in `notification.service.js`, so their failure never undoes the main action.
-- eSewa and Khalti (`payment-providers.js`) are on only when their keys are in `.env`; they reach services as `config.providers`. Orders are marked paid only by `settle` in `payment.service.js`, after asking the provider. `jobs/payments.js` rechecks payments and cancels unpaid orders. Refunds and payouts only record money an admin has already sent.
+- eSewa and Khalti (`payment-providers.js`) are on only when their keys are in `.env` (Khalti also needs `KHALTI_ENABLED=true`); they reach services as `config.providers`. Orders are marked paid only by `settle` in `payment.service.js`, after asking the provider. `jobs/payments.js` rechecks payments and cancels unpaid orders. Refunds and payouts only record money an admin has already sent.
+- Method `qr` (`qr.service.js`): the buyer pays each shop's own QR, so payment status lives on `SubOrder.qr`, not on the order. Only `decideProof`, called by that shop, may set it to confirmed. In such orders, sub-orders without `qr` are cash on delivery. `Commission.net` is negative for QR sales because the shop already has the money.
+- QR codes and payment screenshots are in `StoredImage`, never on Cloudinary. The public QR address must only serve `kind: 'qr'`.
 - Dates in reports use Nepal time (`Asia/Kathmandu`).
 
 ## Client

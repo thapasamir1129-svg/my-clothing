@@ -34,8 +34,8 @@ export async function requestReturn(user, number, id, { type, reason }) {
 export const listMyReturns = async (user) => (await ReturnRequest.find({ user }).sort({ _id: -1 }).limit(100).populate(SHOP)).map(toView)
 
 export async function listReturns({ page, limit }) {
-  const [found, total] = await Promise.all([ReturnRequest.find().sort({ open: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).populate([SHOP, { path: 'user', select: 'name phone' }]), ReturnRequest.countDocuments()])
-  return { data: found.map((r) => ({ ...toView(r), customer: r.user?.name || '', phone: r.user?.phone || '' })), page, totalPages: Math.max(1, Math.ceil(total / limit)), total }
+  const [found, total] = await Promise.all([ReturnRequest.find().sort({ open: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).populate([SHOP, { path: 'user', select: 'name phone' }, { path: 'subOrder', select: 'qr' }]), ReturnRequest.countDocuments()])
+  return { data: found.map((r) => ({ ...toView(r), customer: r.user?.name || '', phone: r.user?.phone || '', sentBy: r.subOrder?.qr ? 'shop' : 'marketplace' })), page, totalPages: Math.max(1, Math.ceil(total / limit)), total }
 }
 
 // Approve, then complete once the item is back. Completing a return records money the admin has already sent.
@@ -63,9 +63,10 @@ export async function settleReturn(adminId, id, { status, note = '', reference =
     await AuditLog.create([{ admin: adminId, action: `return.${status}`, target: request._id }], { session })
   })
   const what = refund ? 'refunded' : status
+  const direct = status === 'approved' && request.type === 'return' && await SubOrder.exists({ _id: request.subOrder, 'qr.status': 'confirmed' })
   await Promise.all([
     tell(request.user, `Your ${request.type} request for ${request.number} is ${what}.${note && ` ${note}`}`, '/account/returns'),
-    tellSeller(request.seller, `The ${request.type} request on order ${request.number} is ${what}.`, `/seller/orders/${request.number}`),
+    tellSeller(request.seller, `The ${request.type} request on order ${request.number} is ${what}.${direct ? ` The buyer paid you directly, so send back Rs. ${(request.amount / 100).toFixed(2)} when the item arrives, then tell us the reference.` : ''}`, `/seller/orders/${request.number}`),
   ])
   return toView(await ReturnRequest.findById(id).populate(SHOP))
 }

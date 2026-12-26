@@ -14,7 +14,7 @@ export function useQuote(lines, code = '', district = 'Kathmandu') {
     if (!key) return
     let current = true
     api.post('/checkout/quote', JSON.parse(key)).then(
-      ({ data: q }) => current && setState({ key, data: { ...q, exactTotal: q.total, subtotal: rupees(q.subtotal), discount: rupees(q.discount), delivery: rupees(q.deliveryFee), total: rupees(q.total) } }),
+      ({ data: q }) => current && setState({ key, data: { ...q, exactTotal: q.total, subtotal: rupees(q.subtotal), discount: rupees(q.discount), delivery: rupees(q.deliveryFee), total: rupees(q.total), shops: q.shops.map((s) => ({ ...s, amount: rupees(s.amount) })) } }),
       (error) => current && setState((s) => ({ ...s, key, error })),
     )
     return () => { current = false }
