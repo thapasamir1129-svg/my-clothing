@@ -31,6 +31,16 @@ export default ({ browser }) => ({
     await p.reload()
     await p.getByRole('button', { name: 'Open bag, 0 items' }).waitFor()
   },
+  'a page that cannot be fetched says so': async (p) => {
+    await p.route(/assets\/Info-/, (route) => route.abort())
+    await p.goto(SITE + '/faq')
+    await p.getByText('This page could not be opened').waitFor()
+    await p.getByRole('link', { name: 'Women' }).first().click()
+    await p.locator('main article').first().waitFor()
+    await p.unroute(/assets\/Info-/)
+    await p.goto(SITE + '/faq')
+    await p.getByRole('heading', { name: /FAQ|questions/i }).first().waitFor()
+  },
   'search, filter and pages': async (p) => {
     await p.goto(SITE + '/shop')
     await p.getByText(/^2\d products$/).waitFor()

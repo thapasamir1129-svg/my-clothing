@@ -81,6 +81,7 @@ export default ({ browser, api }) => ({
     await btn(p, 'Place order').click()
     await p.getByText('Your order is placed').waitFor()
     const number = p.url().match(/MC-\d+/)[0]
+    await p.waitForLoadState('networkidle') // the address is saved just after the order
     await p.goto(SITE + '/account/orders')
     const part = p.locator('section').filter({ hasText: 'Pokhara Style House' }).last()
     await part.getByRole('button', { name: 'Cancel these items' }).click()

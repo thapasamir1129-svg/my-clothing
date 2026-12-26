@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { FiBell, FiHeart, FiMenu, FiSearch, FiShoppingBag, FiUser, FiX } from 'react-icons/fi'
 import { useDispatch } from 'react-redux'
@@ -11,6 +11,7 @@ import { METHODS } from '../features/orders/orders.js'
 import { useUnread } from '../features/orders/useUnread.js'
 import { compare, useBrowserList } from '../lib/browserList.js'
 import Bag from '../components/Bag.jsx'
+import PageError from '../components/PageError.jsx'
 import { toProduct } from '../features/catalog/catalogSlice.js'
 import { useApi, useSettled } from '../lib/useApi.js'
 import ProductImage from '../components/ProductImage.jsx'
@@ -96,7 +97,7 @@ export default function ShopLayout() {
         </nav>
       </header>
 
-      <main id="main" tabIndex={-1} className="outline-none mx-auto w-full max-w-7xl flex-1 px-4 py-6">{catalogStatus === 'ready' ? <Outlet /> : catalogStatus === 'loading' ? <p className="p-10 text-center">Loading…</p>
+      <main id="main" tabIndex={-1} className="outline-none mx-auto w-full max-w-7xl flex-1 px-4 py-6">{catalogStatus === 'ready' ? <PageError path={here.pathname}><Suspense fallback={<p className="p-10 text-center">Loading…</p>}><Outlet /></Suspense></PageError> : catalogStatus === 'loading' ? <p className="p-10 text-center">Loading…</p>
         : <Empty title="The shop could not be loaded" text="Check your connection and try again."><button className="btn btn-dark" onClick={() => dispatch(loadCatalog())}>Try again</button></Empty>}</main>
 
       {bagOpen && <Bag />}

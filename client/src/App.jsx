@@ -2,18 +2,23 @@ import { lazy, Suspense, useEffect } from 'react'
 import { Link, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { useStore } from './store/store.jsx'
 import ShopLayout from './layouts/ShopLayout.jsx'
+import PageError from './components/PageError.jsx'
 import { Empty, useTitle } from './components/ui.jsx'
 import Home from './pages/Home.jsx'
 import Catalog from './pages/Catalog.jsx'
 import ProductPage from './pages/ProductPage.jsx'
-import Cart from './pages/Cart.jsx'
-import Checkout, { Placed } from './pages/Checkout.jsx'
-import PaymentResult from './pages/PaymentResult.jsx'
-import Auth from './pages/Auth.jsx'
-import Account, { Wishlist } from './pages/Account.jsx'
-import { Compare, Contact, Delivery, Faq, Page, Sizes, TrackOrder } from './pages/Info.jsx'
 
-// Shoppers never need the dashboards, so they load only when opened.
+// Home, the shop and product pages come with the first load. Every other page loads when it is opened.
+const page = (load, name = 'default') => lazy(async () => ({ default: (await load())[name] }))
+const Cart = page(() => import('./pages/Cart.jsx'))
+const checkout = () => import('./pages/Checkout.jsx')
+const Checkout = page(checkout), Placed = page(checkout, 'Placed')
+const PaymentResult = page(() => import('./pages/PaymentResult.jsx'))
+const Auth = page(() => import('./pages/Auth.jsx'))
+const account = () => import('./pages/Account.jsx')
+const Account = page(account), Wishlist = page(account, 'Wishlist')
+const info = () => import('./pages/Info.jsx')
+const [Compare, Contact, Delivery, Faq, Page, Sizes, TrackOrder] = ['Compare', 'Contact', 'Delivery', 'Faq', 'Page', 'Sizes', 'TrackOrder'].map((name) => page(info, name))
 const SellerArea = lazy(() => import('./pages/seller/SellerArea.jsx'))
 const AdminArea = lazy(() => import('./pages/admin/AdminArea.jsx'))
 
@@ -35,9 +40,11 @@ function ScrollTop() {
 }
 
 export default function App() {
+  const { pathname } = useLocation()
   return (
     <>
       <ScrollTop />
+      <PageError path={pathname}>
       <Suspense fallback={<p className="p-10 text-center">Loading…</p>}>
       <Routes>
         <Route element={<ShopLayout />}>
@@ -72,6 +79,7 @@ export default function App() {
         <Route path="admin/*" element={<Titled name="admin"><AdminArea /></Titled>} />
       </Routes>
       </Suspense>
+      </PageError>
     </>
   )
 }

@@ -59,8 +59,8 @@ function CheckoutForm() {
     const { data } = placed
     const known = user?.addresses.some((a) => Object.keys(address).every((k) => a[k] === address[k]))
     go(`/order-placed/${data.number}`, { replace: true, state: { order: data } })
-    await attempt(() => dispatch(clearBag()))
-    if (user && v.save && !known) await attempt(() => dispatch(saveAddress(null, address)))
+    // Both at once, so a customer who leaves quickly does not lose the address.
+    await Promise.all([attempt(() => dispatch(clearBag())), user && v.save && !known && attempt(() => dispatch(saveAddress(null, address)))])
     // If this fails, the page that is already open has buttons to pay.
     if (data.payment.canPay) await attempt(() => goAndPay({ number: data.number, method, phone: user ? undefined : v.phone }))
   }

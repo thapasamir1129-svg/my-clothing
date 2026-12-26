@@ -7,11 +7,18 @@ Phases 1 to 9 are **finished**. **Online payments (Phase 10) are postponed**: th
 - [x] 1. Postpone online payments and check a full Cash on Delivery order
 - [x] 2. Testing (Phase 11): browser checks in the repository, tests on a local database, lint settings
 - [x] 3. Security (Phase 11): package check, secrets in the Git history, access rules and limits
-- [ ] 4. Speed (Phase 11): split the large website file, slow pages and database queries
+- [x] 4. Speed (Phase 11): split the large website file, slow pages and database queries
 - [ ] 5. Documentation and deployment preparation (Phase 12). Going live needs the owner's approval
 - [ ] 6. Needs the owner: email service, Cloudinary, real product photos, hosting accounts
 - [ ] 7. Optional: live notifications, PAN document upload, the Chrome crash if it returns
 - [ ] Contact page: waiting for `CONTACT_LAYOUT.md`, which was not found on this PC on 26 December
+
+## Phase 11: speed (26 December)
+- **Website:** the first file went from 532 kB to 448 kB (145 kB compressed). Only home, the shop and product pages come with it; the other pages load when opened.
+- **If a page's file cannot be fetched**, "This page could not be opened" appears with a Try again button, instead of a blank page.
+- **Database:** timed on a local copy with 5,000 products and 20,000 orders. Lists took 4 to 24 ms, the filters of the whole shop 101 ms, and the admin overview 203 ms. Extra indexes saved only a few milliseconds, so none were added. Atlas adds network time, which was not measured.
+- **Fixed:** a customer who left right after ordering could lose the new address, because it was saved last.
+- Results: 141 of 141 server tests, 18 of 18 website tests. Browser: 39 of 41 in the full run. One failure was the address problem above, the other a wrong check. Both passed after the fixes, run on their own.
 
 ## Phase 11: security (26 December)
 - **Access:** `server/tests/access.test.js` reads every server address (over 100) from the routers and checks it as a guest, customer, seller, unapproved seller and admin. All were guarded correctly. A new address without a login check fails this test.
