@@ -17,7 +17,7 @@ export function Field({ form, name, label, type = 'text', options, rows, classNa
   return (
     <div className={className}>
       <label className="block text-sm font-medium">
-        {label}
+        {label}{rest.required && <span aria-hidden="true" className="text-red-700"> *</span>}
         {options ? (
           <select {...props}>{options.map((o) => <option key={o} value={o}>{o}</option>)}</select>
         ) : rows ? <textarea rows={rows} {...props} /> : <input type={type} {...props} />}

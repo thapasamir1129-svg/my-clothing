@@ -9,7 +9,6 @@ import OrderCard from '../components/OrderCard.jsx'
 import { METHODS, toBuyerOrder } from '../features/orders/orders.js'
 import { compare, useBrowserList } from '../lib/browserList.js'
 import { Empty, Field, Submit, useForm } from '../components/ui.jsx'
-import Messages from '../components/Messages.jsx'
 import { Price } from '../components/ProductCard.jsx'
 import ProductImage from '../components/ProductImage.jsx'
 import SizeGuide from '../components/SizeGuide.jsx'
@@ -46,8 +45,6 @@ export function Faq() {
     </div>
   )
 }
-
-export const Contact = () => <><h1 className="mb-4 text-center text-4xl">Contact us</h1><Messages title="Send us a message" /></>
 
 export function Compare() {
   const ids = useBrowserList(compare)

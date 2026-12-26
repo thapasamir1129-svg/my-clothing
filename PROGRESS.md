@@ -11,7 +11,7 @@ Phases 1 to 9 are **finished**. **Online payments (Phase 10) are postponed**: th
 - [x] 5. Documentation and deployment preparation (Phase 12). Going live needs the owner's approval
 - [ ] 6. Needs the owner: email service, Cloudinary, real product photos, hosting accounts
 - [ ] 7. Optional: live notifications, PAN document upload, the Chrome crash if it returns
-- [ ] Contact page: waiting for `CONTACT_LAYOUT.md`, which was not found on this PC on 26 December
+- [x] Contact page: built from the general guide `contacts.md`, which the owner chose because `CONTACT_LAYOUT.md` was not found. Results: 144 of 144 server tests, 18 of 18 website tests, 42 of 42 browser checks
 
 ## Phase 12: documentation and deployment preparation (26 December)
 Nothing is online. The steps are in `docs/deployment.md`, and `render.yaml` holds the server's settings without any secrets.

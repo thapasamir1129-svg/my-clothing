@@ -8,6 +8,11 @@ export const finalPrice = (p) => (p.discountPrice > 0 && p.discountPrice < p.pri
 export const offPct = (p) => Math.round((1 - finalPrice(p) / p.price) * 100)
 export const average = (list) => (list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length : 0)
 
+// Text between two lengths, spaces around it not counted. The server has the same limits.
+export const between = (min, max) => (v) => {
+  const { length } = String(v ?? '').trim()
+  return !length ? 'This field is required.' : length < min ? `Use at least ${min} characters.` : length > max ? `Use ${max} characters or fewer.` : ''
+}
 export const rules = {
   required: (v) => (String(v ?? '').trim() ? '' : 'This field is required.'),
   email: (v) => (/^\S+@\S+\.\S+$/.test(v || '') ? '' : 'Enter a valid email address.'),

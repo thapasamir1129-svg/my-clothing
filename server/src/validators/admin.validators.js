@@ -32,6 +32,7 @@ export const settleBody = z.discriminatedUnion('status', [
 export const complaintsQuery = pageQuery.extend({ status: z.enum(['open', 'resolved', 'all']).default('all') })
 export const answerBody = z.object({ reply: text(2000), status: z.enum(['open', 'resolved']) }).partial().refine((b) => b.reply || b.status, { path: ['reply'], message: 'Write a reply.' })
 
-export const messageBody = z.object({ subject: text(120), text: text(2000) })
+const atLeast = (min, max) => text(max).refine((s) => !s || s.length >= min, `Use at least ${min} characters.`)
+export const messageBody = z.object({ subject: atLeast(3, 120), text: atLeast(10, 2000) })
 export const contactBody = messageBody.extend({ from: text(80), email })
 export const subscribeBody = z.object({ email })

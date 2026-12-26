@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { SITE, must, wait, demo, signUp } from '../helpers.js'
+import { SITE, must, wait, demo, fill, fits, signUp } from '../helpers.js'
 
 export default ({ browser, api }) => ({
   'admin products and categories': async (p) => {
@@ -123,6 +123,42 @@ export default ({ browser, api }) => ({
     await p.getByRole('button', { name: 'Confirm' }).click()
     await p.getByRole('cell', { name: 'Fresh banner' }).waitFor({ state: 'detached' })
   },
+  'contact page: rules, one sending at a time, errors and phone size': async (p) => {
+    await p.goto(SITE + '/contact')
+    await p.getByRole('heading', { name: 'Contact us' }).waitFor()
+    must((await p.locator('main a[href^="mailto:"]').innerText()).includes('@'), 'support email')
+    const send = p.getByRole('button', { name: 'Send message' })
+    await send.click()
+    must((await p.locator('main form [role=alert]').count()) === 4, 'every empty field says so')
+    must(await p.evaluate(() => document.activeElement.id === 'from'), 'the first mistake is focused')
+    await fill(p, { from: 'Visitor', email: 'wrong', subject: 'Hi', text: 'Short' })
+    await send.click()
+    await p.getByText('Enter a valid email address.').waitFor()
+    await p.getByText('Use at least 10 characters.').waitFor()
+    await fill(p, { email: 'phone@x.test', subject: 'Order question', text: 'Where is my order, please?' })
+    // The first try fails, so the text must stay.
+    await p.route('**/api/v1/contact', (route) => route.abort(), { times: 1 })
+    await send.click()
+    await p.getByText('Cannot reach the server').waitFor()
+    must((await p.inputValue('#text')).startsWith('Where is'), 'the text stays after an error')
+    let sent = 0
+    await p.route('**/api/v1/contact', async (route) => { sent++; await wait(700); await route.continue() })
+    await p.locator('main form').getByRole('button').dblclick()
+    must(await p.getByRole('button', { name: 'Sending…' }).isDisabled(), 'busy while sending')
+    await p.getByText('We will answer to phone@x.test').waitFor()
+    must(sent === 1, 'sent once')
+    must((await p.inputValue('#text')) === '', 'the form is empty again')
+    for (const width of [390, 768, 1280]) {
+      await p.setViewportSize({ width, height: 900 })
+      await fits(p, 'contact at ' + width)
+      if (process.env.PICTURES) await p.screenshot({ path: `${process.env.PICTURES}/contact-${width}.png`, fullPage: true })
+    }
+    for (const [name, path] of [['Track an order', '/track'], ['Delivery and returns', '/delivery'], ['FAQ', '/faq']]) {
+      await p.goto(SITE + '/contact')
+      await p.locator('main').getByRole('link', { name }).click()
+      await p.waitForURL('**' + path)
+    }
+  },
   'messages are answered': async (p) => {
     await signUp(p, 'asks@x.test')
     await p.goto(SITE + '/contact')
@@ -133,9 +169,9 @@ export default ({ browser, api }) => ({
     const g = await (await browser.newContext()).newPage()
     g.setDefaultTimeout(20000)
     await g.goto(SITE + '/contact')
-    for (const [k, v] of Object.entries({ from: 'Visitor', email: 'v@x.test', subject: 'Guest question', text: 'Hi' })) await g.fill('#' + k, v)
+    for (const [k, v] of Object.entries({ from: 'Visitor', email: 'v@x.test', subject: 'Guest question', text: 'Do you have this in blue?' })) await g.fill('#' + k, v)
     await g.getByRole('button', { name: 'Send message' }).click()
-    await g.getByText('Message sent.').waitFor()
+    await g.getByText('We will answer to v@x.test').waitFor()
     await g.context().close()
     const a = await (await browser.newContext()).newPage()
     a.setDefaultTimeout(20000)

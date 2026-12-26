@@ -37,7 +37,9 @@ test('banners link only inside the website, and switched-off ones are hidden', a
 test('messages are answered by email and on the account, and stay private', async () => {
   const [admin, one, two] = await Promise.all([ctx.admin(), ctx.signUp({ email: 'one@shop.test' }), ctx.signUp({ email: 'two@shop.test' })])
   await one.agent.post(`${V}/complaints`).send({ subject: 'Late', text: 'Where is it?', from: 'Someone else', email: 'fake@x.test', status: 'resolved' }).expect(201)
-  await request(ctx.app).post(`${V}/contact`).send({ from: 'Guest', email: 'guest@x.test', subject: 'Hi', text: 'Question' }).expect(201)
+  await request(ctx.app).post(`${V}/contact`).send({ from: 'Guest', email: 'guest@x.test', subject: 'Sizes', text: ' Which size fits me? ' }).expect(201)
+  const short = await request(ctx.app).post(`${V}/contact`).send({ from: '  ', email: 'nobody', subject: 'Hi', text: 'Question' }).expect(422)
+  expect(Object.keys(short.body.error.fields).sort()).toEqual(['email', 'from', 'subject', 'text'])
   await request(ctx.app).get(`${V}/complaints`).expect(401)
   const { data } = (await admin.get(`${ADMIN}/complaints?status=open`).expect(200)).body
   expect(data.map((c) => [c.from, c.email, c.role])).toEqual([['Guest', 'guest@x.test', 'visitor'], ['Sita', 'one@shop.test', 'customer']])
