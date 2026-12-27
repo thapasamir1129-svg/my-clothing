@@ -1,6 +1,6 @@
 # Going online
 
-Nothing here has been done yet. The website goes on Vercel, the server on Render and the data stays on MongoDB Atlas.
+The demo server is online on Render. The website is next. The website goes on Vercel, the server on Render and the data stays on MongoDB Atlas.
 Visitors only see the Vercel address: it passes `/api` on to Render, so login cookies work in every browser.
 
 ## What the owner needs first

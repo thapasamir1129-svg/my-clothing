@@ -1,7 +1,7 @@
 # Progress: updated on 27 December 2026
 
 Phases 1 to 9 are **finished**. **Online payments (Phase 10) are postponed**: the shop takes only Cash on Delivery.
-**Start here next time:** "Demo deployment" below, step 3 (Render), after the pull request from `fix-before-live` is merged into `main`.
+**Start here next time:** "Demo deployment" below, step 6 (Vercel).
 
 ## Remaining work, in order
 - [x] 1. Postpone online payments and check a full Cash on Delivery order
@@ -13,8 +13,8 @@ Phases 1 to 9 are **finished**. **Online payments (Phase 10) are postponed**: th
 - [ ] 7. Optional: live notifications, PAN document upload, the Chrome crash if it returns
 - [x] Contact page: built from the general guide `contacts.md`, which the owner chose because `CONTACT_LAYOUT.md` was not found. Results: 144 of 144 server tests, 18 of 18 website tests, 42 of 42 browser checks
 
-## Demo deployment: at step 3 (27 December)
-Nothing is online yet. The guide is `docs/deployment.md`. Go one step at a time and wait for the owner after each step.
+## Demo deployment: at step 6 (27 December)
+The server is online at https://my-clothing-api-yeuv.onrender.com. The website is not yet. The guide is `docs/deployment.md`. Go one step at a time and wait for the owner after each step.
 
 **Accounts ready (the owner's word, not tested yet)**
 - Render (server), Brevo (email, sender confirmed), Vercel (website) and MongoDB Atlas (database).
@@ -30,10 +30,10 @@ Nothing is online yet. The guide is `docs/deployment.md`. Go one step at a time 
 - [x] 2b. The connection to `my-clothing-demo` works from the owner's computer, and the database was empty. The address is kept in `server/.env.demo`, which Git ignores.
 - [x] 2c. The sample data is in `my-clothing-demo`, added with the owner's approval: 6 accounts, 3 shops, 24 products and 14 orders.
 - [x] 2d. Three problems fixed before going live, on the branch `fix-before-live`. See "Fixed before going live" below.
-- [ ] 3. **Next step: Render.** First the owner merges the pull request into `main`, because Render deploys from `main`. Then New > Blueprint, and stop before the final button until the owner says to deploy. List the names of the environment variables. The owner enters the values in the hosting dashboards.
+- [x] 3. Render is live from `main`. Checked from outside: the database is connected, 24 products load, and the demo seller cannot change anything. Email is not checked yet.
 - [ ] 4. Keep `PAYMENTS_LIVE=false`, `QR_ENABLED=false` and `KHALTI_ENABLED=false`: Cash on Delivery only. Do not set `VITE_SHOP_LIVE`.
-- [ ] 5. Atlas Network Access for Render: explain the risk first. Render's outgoing addresses are shared with other customers in the region.
-- [ ] 6. Ask the owner before deploying. Render first, then put its address in `client/vercel.json`, then Vercel.
+- [x] 5. Render reaches Atlas. Render's outgoing addresses are shared with other customers in the region.
+- [ ] 6. **Next step: Vercel.** The owner merges the pull request from `connect-website`, which puts the server's address in `client/vercel.json`. Then a new Vercel project with the root directory `client`. `CLIENT_ORIGINS` on Render is `https://my-clothing-demo.vercel.app`, so correct it if Vercel gives another address.
 - [ ] 7. Create the owner's own admin with `npm run create-admin`.
 - [ ] 8. Test on the live link: login, search, checkout, the seller page, email, and `TRUST_PROXY`.
 
