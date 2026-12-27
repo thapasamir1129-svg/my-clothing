@@ -29,6 +29,11 @@ const hideInAnswers = (res) => {
 // For seller addresses that show buyers.
 export const hideBuyers = (req, res, next) => { if (isLimited(req)) hideInAnswers(res); next() }
 
+// The demo seller may look at everything in its shop and change nothing. Also guards addresses that other roles share.
+export const limitDemoSeller = (req, res, next) =>
+  next(req.user.role === 'seller' && req.method !== 'GET' && isLimited(req)
+    ? new ApiError(403, 'DEMO_READ_ONLY', 'The demo seller can look at everything, but cannot change anything.') : undefined)
+
 // The demo admin may look at everything and change nothing.
 export function limitDemoAdmin(req, res, next) {
   if (!isLimited(req)) return next()

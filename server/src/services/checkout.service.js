@@ -8,7 +8,8 @@ import { Product } from '../models/Product.js'
 import { SubOrder } from '../models/SubOrder.js'
 import { ApiError } from '../utils/ApiError.js'
 import { toCustomerOrder } from './customer-order.service.js'
-import { quietly, tell, tellAdmins, tellSeller } from './notification.service.js'
+import { sendLater } from './email.service.js'
+import { tell, tellAdmins, tellSeller } from './notification.service.js'
 import { splitBySeller } from './order.service.js'
 import { priceOrder, splitFee } from './pricing.service.js'
 import { PARTS } from './product.service.js'
@@ -97,7 +98,7 @@ export async function placeOrder(customer, { key, items, code, address, email, m
   }
 
   const order = await Order.findOne({ checkoutKey: key }).lean()
-  if (String(order.customer) !== String(customer) || order.email !== email || order.address.phone !== address.phone) throw new ApiError(409, 'KEY_USED', 'Reload the checkout page and try again.')
+  if (String(order.customer) !== String(customer) || order.email !== email || order.address.phone !== address.phone) throw new ApiError(409, 'KEY_USED', 'This bag was already ordered with other contact details. Check your email or My orders before you order again.')
   const parts = await SubOrder.find({ order: order._id }).sort({ _id: 1 }).populate('seller', 'shopName slug qr').lean()
   const view = toCustomerOrder(order, parts)
   if (order._id.equals(_id)) {
@@ -106,11 +107,11 @@ export async function placeOrder(customer, { key, items, code, address, email, m
       // Shops hear about an online order when it is paid, and about a QR order when the buyer sends the transaction ID.
       tell(customer, online || byQr ? `Order ${number} is waiting for your payment.` : `Order ${number} is placed.`, `/account/orders/${number}`), !online && tellAdmins(`New order ${number}.`, '/admin/orders'),
       ...(online ? [] : parts.filter((p) => !p.qr)).map((p) => tellSeller(p.seller._id, `New order ${number}.`, `/seller/orders/${number}`)),
-      quietly(() => sendEmail({
-        to: email, subject: `Your order ${number}`,
-        text: `Hello ${address.name},\n\nThank you. We have your order ${number}.${online ? ` Please pay within ${PAY_MINUTES} minutes, or it will be cancelled.` : byQr ? ` Please pay each shop's QR and send the transaction ID within ${QR_MINUTES} minutes, or those items will be cancelled: ${clientUrl}${customer ? '/account/orders' : '/track'}` : ''}\n\n${parts.flatMap((p) => p.items.map((i) => `${i.qty} x ${i.name} (${i.color}, ${i.size}) ${rupees(i.price * i.qty)}`)).join('\n')}\n\nDelivery ${rupees(order.deliveryFee)}\nTotal ${rupees(order.total)}\n\nTrack it at ${clientUrl}/track with this number and your mobile number.\n\nMY CLOTHING`,
-      })),
     ])
+    sendLater(sendEmail, {
+      to: email, subject: `Your order ${number}`,
+      text: `Hello ${address.name},\n\nThank you. We have your order ${number}.${online ? ` Please pay within ${PAY_MINUTES} minutes, or it will be cancelled.` : byQr ? ` Please pay each shop's QR and send the transaction ID within ${QR_MINUTES} minutes, or those items will be cancelled: ${clientUrl}${customer ? '/account/orders' : '/track'}` : ''}\n\n${parts.flatMap((p) => p.items.map((i) => `${i.qty} x ${i.name} (${i.color}, ${i.size}) ${rupees(i.price * i.qty)}`)).join('\n')}\n\nDelivery ${rupees(order.deliveryFee)}\nTotal ${rupees(order.total)}\n\nTrack it at ${clientUrl}/track with this number and your mobile number.\n\nMY CLOTHING`,
+    })
   }
   return view
 }

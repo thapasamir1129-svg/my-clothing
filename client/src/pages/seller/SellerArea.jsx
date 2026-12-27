@@ -5,6 +5,7 @@ import { api } from '../../api/client.js'
 import { useCatalogActions } from '../../features/catalog/useCatalogActions.js'
 import { useStore } from '../../store/store.jsx'
 import DashboardLayout from '../../layouts/DashboardLayout.jsx'
+import { Loading } from '../../components/Waiting.jsx'
 import { Badge, Empty, Field, Submit, useForm } from '../../components/ui.jsx'
 import * as S from './Sections.jsx'
 import { DEMO } from '../../lib/live.js'
@@ -64,7 +65,7 @@ export default function SellerArea() {
       <div className="flex justify-center gap-2"><Link className="btn btn-dark" to="/login?type=seller" state={{ from: pathname }}>Log in</Link><Link className="btn btn-light" to="/register?type=seller">Register as Seller</Link></div></Empty></div>
   )
   if (!shop) return (
-    <div className="mx-auto max-w-md p-6">{status === 'loading' ? <p className="p-10 text-center">Loading…</p>
+    <div className="mx-auto max-w-md p-6">{status === 'loading' ? <Loading />
       : status === 'failed' ? <Empty title="Your shop could not be loaded" text="Check your connection, then reload the page." />
         : <Empty title="No seller application found" text="This account has no shop yet."><Link className="btn btn-dark" to="/register?type=seller">Apply for a shop</Link></Empty>}</div>
   )
@@ -81,6 +82,7 @@ export default function SellerArea() {
   return (
     <DashboardLayout role="Seller" base="/seller" current={current} title={title} badge={<Badge>Approved</Badge>}
       items={open.map((k) => [k, ...sections[k]])}>
+      {user.demo && <p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">You are using the shared demo seller. You can look at everything, but changes are refused and buyers' personal details are hidden.</p>}
       <p className="mb-4 text-sm text-ink/60">{shop.shopName}</p>
       {views[current]}
     </DashboardLayout>

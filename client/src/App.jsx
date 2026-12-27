@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes, useLocation, useNavigationType } from 'r
 import { useStore } from './store/store.jsx'
 import ShopLayout from './layouts/ShopLayout.jsx'
 import PageError from './components/PageError.jsx'
+import { Loading } from './components/Waiting.jsx'
 import { Empty, useTitle } from './components/ui.jsx'
 import Home from './pages/Home.jsx'
 import Catalog from './pages/Catalog.jsx'
@@ -29,7 +30,7 @@ const needsAccount = new Set(['checkout', 'order-placed', 'payment', 'login', 'r
 function Titled({ name, children }) {
   useTitle(titles[name] || 'Page not found')
   const { accountReady } = useStore()
-  return accountReady || !needsAccount.has(name) ? children : <p className="p-10 text-center">Loading…</p>
+  return accountReady || !needsAccount.has(name) ? children : <Loading />
 }
 
 function ScrollTop() {

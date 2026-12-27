@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client.js'
+import { startOver } from '../api/waking.js'
 
 // Reads from the server. While new parameters load, the previous answer stays on screen.
 // Pass null as the path to ask for nothing.
@@ -19,7 +20,7 @@ export function useApi(path, params) {
     return () => { current = false }
   }, [key, tries])
   const loading = !!key && state.key !== key
-  const retry = () => { setState({}); setTries((n) => n + 1) }
+  const retry = () => { startOver(); setState({}); setTries((n) => n + 1) }
   const reload = () => { setReloading(true); setTries((n) => n + 1) } // asks again, keeping the current answer on screen
   return { ...(key ? state.result : null), loading, error: loading ? null : state.error, retry, reload, reloading }
 }

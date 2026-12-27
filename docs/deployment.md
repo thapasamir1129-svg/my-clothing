@@ -12,15 +12,15 @@ Visitors only see the Vercel address: it passes `/api` on to Render, so login co
 ## Portfolio demo or real shop
 **The demo goes first** (decided 26 December). In production the shared demo accounts are always limited, without any setting:
 - The demo admin can look at everything and change nothing. Visitors' names, emails, phones, addresses and bank details are hidden from it.
-- The demo seller does not see visitors' details in orders either.
+- The demo seller can look at its whole shop and change nothing either. It does not see visitors' details in orders.
 - Nobody can change a demo account's name or password.
 - An admin made with `npm run create-admin` is not limited. Use that one to look after the site.
 
-**Still open to everybody:** the demo seller can change its own products and coupons, and the demo customer's orders and addresses are shared. The checkout and login pages tell visitors not to enter real details.
+**Still open to everybody:** the demo customer's orders and addresses are shared. The checkout and login pages tell visitors not to enter real details.
 
 ## 1. Database
 1. Make a **new, empty database**: `my-clothing-demo` for the demo or `my-clothing-live` for a real shop. Do not use `my-clothing`, which is for development.
-2. Give it its own database user, with access to that database only.
+2. Give it its own database user, with only `readWrite` on that database. The demo's user is also named `my-clothing-demo`.
 3. Under Network Access, allow Render's outgoing addresses (Render shows them under Connect).
 
 ## 2. Server on Render
@@ -29,7 +29,7 @@ Visitors only see the Vercel address: it passes `/api` on to Render, so login co
 3. Start with `TRUST_PROXY` at `1` and correct it in step 5.
 4. Open `https://YOUR-SERVER.onrender.com/api/v1/health`. It must say `"database":"connected"`.
 
-A free Render server sleeps when nobody uses it. The next visitor then waits for it to start.
+A free Render server sleeps when nobody uses it. The next visitor then sees "The server is waking up", and the page tries again for up to about 90 seconds.
 
 ## 3. Website on Vercel
 1. In `client/vercel.json`, add this as the **first** rewrite, with the server's real address:

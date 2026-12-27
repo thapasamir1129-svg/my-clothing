@@ -5,7 +5,7 @@ import { between } from '../lib/utils.js'
 import { label } from '../features/orders/orders.js'
 import { useApi } from '../lib/useApi.js'
 import { useStore } from '../store/store.jsx'
-import Waiting from './Waiting.jsx'
+import Waiting, { Loading } from './Waiting.jsx'
 import { Badge, Empty, Field, Submit, useForm } from './ui.jsx'
 
 // Writes to the marketplace team, and shows the answers. Visitors also give a name and email, and get their answer by email.
@@ -13,7 +13,7 @@ import { Badge, Empty, Field, Submit, useForm } from './ui.jsx'
 // stacked: the answers go below the form instead of beside it.
 export default function Messages({ title, stacked }) {
   const { user, accountReady } = useStore()
-  return accountReady ? <MessageForm key={user?.id || 'visitor'} title={title} stacked={stacked} /> : <p className="p-10 text-center" role="status">Loading…</p>
+  return accountReady ? <MessageForm key={user?.id || 'visitor'} title={title} stacked={stacked} /> : <Loading />
 }
 
 function MessageForm({ title, stacked }) {

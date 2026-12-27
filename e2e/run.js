@@ -64,7 +64,7 @@ async function group(name, files, { extra = {}, last } = {}) {
     await connection.close()
     await wait(4500)
   }
-  const tools = { browser, recheckPayments, api: { get log() { return server.log }, stop: () => stop(server) } }
+  const tools = { browser, recheckPayments, api: { get log() { return server.log }, stop: () => stop(server), start: () => { server = run(['server.js'], { extra: { MONGODB_URI, ...extra } }) } } }
   const flows = Object.entries(Object.assign({}, ...(await Promise.all(files.map(load))).map((make) => make(tools)))).filter(([n]) => !only || only.test(n))
   const after = last && Object.entries((await load(last))(tools)).filter(([n]) => !only || only.test(n))
   if (!flows.length && !after?.length) return

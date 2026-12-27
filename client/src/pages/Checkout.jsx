@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import { api } from '../api/client.js'
+import { noAnswer } from '../api/waking.js'
+import { checkoutKey, forgetCheckoutKey } from '../features/orders/checkoutKey.js'
 import { METHODS, toBuyerOrder } from '../features/orders/orders.js'
 import { goAndPay } from '../features/orders/pay.js'
 import { toItems, useQuote } from '../features/orders/useQuote.js'
@@ -30,7 +32,7 @@ function CheckoutForm() {
   const { catalog, bag, user, attempt } = useStore()
   const dispatch = useDispatch()
   const go = useNavigate()
-  const [key] = useState(() => crypto.randomUUID()) // the same for every try, so one checkout can never make two orders
+  const [unsure, setUnsure] = useState(false) // the order was sent, but no answer came
   const [code, setCode] = useState(useLocation().state?.code || '')
   const saved = user?.addresses[0]
   const form = useForm(
@@ -46,17 +48,22 @@ function CheckoutForm() {
 
   const place = async (v) => {
     const address = { name: v.name, phone: v.phone, line: v.line, city: v.city, district: v.district }
+    const items = toItems(bag.lines)
+    setUnsure(false)
     const placed = await attempt(async () => {
       try {
-        return await api.post(user ? '/orders' : '/orders/guest', { key, items: toItems(bag.lines), code: q.coupon, address, email: v.email, method, expectedTotal: q.exactTotal, ...(method === 'qr' && { qrShops: qrShops.map((s) => s.id) }) })
+        return await api.post(user ? '/orders' : '/orders/guest', { key: checkoutKey(user?.id, items), items, code: q.coupon, address, email: v.email, method, expectedTotal: q.exactTotal, ...(method === 'qr' && { qrShops: qrShops.map((s) => s.id) }) })
       } catch (e) {
         // The server names address fields "address.line"; the form just calls them "line".
         e.fields = Object.fromEntries(Object.entries(e.fields || {}).map(([name, text]) => [name.replace('address.', ''), text]))
+        if (e.code === 'KEY_USED') forgetCheckoutKey()
+        if (noAnswer(e)) { setUnsure(true); e.message = 'The server did not answer in time.' }
         if (e.status === 409) quote.retry() // a price, a coupon or the stock changed, so show the new total
         throw e
       }
     }, null, form)
     if (!placed) return
+    forgetCheckoutKey()
     const { data } = placed
     const known = user?.addresses.some((a) => Object.keys(address).every((k) => a[k] === address[k]))
     go(`/order-placed/${data.number}`, { replace: true, state: { order: data } })
@@ -110,6 +117,7 @@ function CheckoutForm() {
       <Summary quote={quote} code={code} setCode={setCode}>
         <ul className="my-3 border-t border-ink/20 pt-3 text-sm">{bag.lines.map((l) => <li key={l.variant}>{l.qty} × {l.product.name} <span className="text-ink/65">({l.color}, {sizeName(l.size)})</span></li>)}</ul>
         <Submit form={form} className="w-full" disabled={!q || quote.loading || !!quote.error || q.problems.length > 0}>{method === 'cod' ? 'Place order' : method === 'qr' ? 'Place order and show QR' : `Pay with ${METHODS[method]}`}</Submit>
+        {unsure && <p role="alert" className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">The server did not answer in time, so your order may already be saved. Press the button again to check: the same bag is never ordered twice.</p>}
         <p className="mt-3 text-xs text-ink/70">By ordering you agree to our <Link className="link" to="/terms">terms</Link> and <Link className="link" to="/delivery">returns policy</Link>.</p>
       </Summary>
     </form>
@@ -132,7 +140,7 @@ export function Placed() {
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="text-center">
         <h1 className="text-3xl">{toPay ? 'Your order is saved. Pay with the QR below.' : order.payment.canPay ? 'Your order is saved. Pay to confirm it.' : 'Thank you. Your order is placed.'}</h1>
-        <p className="mt-2 text-sm">Order <b>{order.id}</b>. We sent the details to {order.email}.</p>
+        <p className="mt-2 text-sm">Order <b>{order.id}</b>. We are sending the details to {order.email}.</p>
         {order.payment.status === 'Pay on delivery' && !order.parts.some((p) => p.qr) && <p className="mt-1 text-sm">Please keep {money(order.total)} ready{order.parts.length > 1 ? '. Each shop sends its own parcel, and you pay for each one when it arrives' : ' for the delivery person'}.</p>}
         {!user && <p className="mt-1 text-sm">Keep your order number. You need it and your mobile number to track the order.</p>}
       </div>

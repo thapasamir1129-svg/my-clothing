@@ -3,7 +3,9 @@ import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-r
 import { FiBell, FiHeart, FiMenu, FiSearch, FiShoppingBag, FiUser, FiX } from 'react-icons/fi'
 import { useDispatch } from 'react-redux'
 import { api } from '../api/client.js'
-import { loadCatalog } from '../features/catalog/catalogSlice.js'
+import { startOver } from '../api/waking.js'
+import { loadUser } from '../features/auth/authSlice.js'
+import { catalogStale, loadCatalog } from '../features/catalog/catalogSlice.js'
 import { Empty } from '../components/ui.jsx'
 import { useStore } from '../store/store.jsx'
 import { finalPrice, money, rules, today } from '../lib/utils.js'
@@ -12,6 +14,7 @@ import { useUnread } from '../features/orders/useUnread.js'
 import { compare, useBrowserList } from '../lib/browserList.js'
 import Bag from '../components/Bag.jsx'
 import PageError from '../components/PageError.jsx'
+import { Loading } from '../components/Waiting.jsx'
 import { toProduct } from '../features/catalog/catalogSlice.js'
 import { useApi, useSettled } from '../lib/useApi.js'
 import ProductImage from '../components/ProductImage.jsx'
@@ -67,6 +70,13 @@ export default function ShopLayout() {
   const icon = 'relative grid min-h-10 min-w-10 place-items-center rounded-full p-2 hover:bg-mist'
   const badge = (n) => n > 0 && <span className="absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-full bg-ink px-1 text-[10px] text-white">{n}</span>
 
+  // Asks who is signed in as well, because that may have failed too.
+  const retry = async () => {
+    startOver()
+    dispatch(catalogStale())
+    await dispatch(loadUser())
+    dispatch(loadCatalog())
+  }
   const subscribe = async (e) => {
     e.preventDefault()
     const problem = rules.email(email)
@@ -98,8 +108,8 @@ export default function ShopLayout() {
         </nav>
       </header>
 
-      <main id="main" tabIndex={-1} className="outline-none mx-auto w-full max-w-7xl flex-1 px-4 py-6">{catalogStatus === 'ready' ? <PageError path={here.pathname}><Suspense fallback={<p className="p-10 text-center">Loading…</p>}><Outlet /></Suspense></PageError> : catalogStatus === 'loading' ? <p className="p-10 text-center">Loading…</p>
-        : <Empty title="The shop could not be loaded" text="Check your connection and try again."><button className="btn btn-dark" onClick={() => dispatch(loadCatalog())}>Try again</button></Empty>}</main>
+      <main id="main" tabIndex={-1} className="outline-none mx-auto w-full max-w-7xl flex-1 px-4 py-6">{catalogStatus === 'ready' ? <PageError path={here.pathname}><Suspense fallback={<p className="p-10 text-center">Loading…</p>}><Outlet /></Suspense></PageError> : catalogStatus === 'loading' ? <Loading />
+        : <Empty title="The shop could not be loaded" text="The server did not answer. Check your connection and try again."><button className="btn btn-dark" onClick={retry}>Try again</button></Empty>}</main>
 
       {bagOpen && <Bag />}
       {comparing > 0 && <Link to="/compare" className="btn btn-dark fixed bottom-20 left-4 z-20 shadow-lg md:bottom-4">Compare ({comparing})</Link>}
