@@ -20,7 +20,7 @@ Visitors only see the Vercel address: it passes `/api` on to Render, so login co
 
 ## 1. Database
 1. Make a **new, empty database**: `my-clothing-demo` for the demo or `my-clothing-live` for a real shop. Do not use `my-clothing`, which is for development.
-2. Give it its own database user, with access to that database only.
+2. Give it its own database user, with only `readWrite` on that database. The demo's user is also named `my-clothing-demo`.
 3. Under Network Access, allow Render's outgoing addresses (Render shows them under Connect).
 
 ## 2. Server on Render

@@ -1,7 +1,7 @@
-# Progress: updated on 26 December 2026
+# Progress: updated on 27 December 2026
 
 Phases 1 to 9 are **finished**. **Online payments (Phase 10) are postponed**: the shop takes only Cash on Delivery.
-**Start here next time:** "Demo deployment" below, step 2a.
+**Start here next time:** "Demo deployment" below, step 3.
 
 ## Remaining work, in order
 - [x] 1. Postpone online payments and check a full Cash on Delivery order
@@ -13,7 +13,7 @@ Phases 1 to 9 are **finished**. **Online payments (Phase 10) are postponed**: th
 - [ ] 7. Optional: live notifications, PAN document upload, the Chrome crash if it returns
 - [x] Contact page: built from the general guide `contacts.md`, which the owner chose because `CONTACT_LAYOUT.md` was not found. Results: 144 of 144 server tests, 18 of 18 website tests, 42 of 42 browser checks
 
-## Demo deployment: at step 2a (stopped on 26 December)
+## Demo deployment: at step 3 (27 December)
 Nothing is online yet. The guide is `docs/deployment.md`. Go one step at a time and wait for the owner after each step.
 
 **Accounts ready (the owner's word, not tested yet)**
@@ -26,10 +26,10 @@ Nothing is online yet. The guide is `docs/deployment.md`. Go one step at a time 
 - [x] 1. Services chosen.
 
 **Left, in order**
-- [ ] 2a. **Next step, by the owner in Atlas:** create the database user `my-clothing-demo-app` with only `readWrite` on `my-clothing-demo`. Not confirmed yet.
-- [ ] 2b. Get the connection address for `my-clothing-demo` (never `my-clothing`) and test it without showing the password.
-- [ ] 2c. Ask the owner, then add the sample data with `DEMO_SITE=true` and `npm run seed`.
-- [ ] 3. List the names of the environment variables. The owner enters the values in the hosting dashboards.
+- [x] 2a. The database user is `my-clothing-demo`, the same name as the database. It has only `readWrite` on `my-clothing-demo` (confirmed by the test in 2b).
+- [x] 2b. The connection to `my-clothing-demo` works from the owner's computer, and the database was empty. The address is kept in `server/.env.demo`, which Git ignores.
+- [x] 2c. The sample data is in `my-clothing-demo`, added with the owner's approval: 6 accounts, 3 shops, 24 products and 14 orders.
+- [ ] 3. **Next step:** list the names of the environment variables. The owner enters the values in the hosting dashboards.
 - [ ] 4. Keep `PAYMENTS_LIVE=false`, `QR_ENABLED=false` and `KHALTI_ENABLED=false`: Cash on Delivery only. Do not set `VITE_SHOP_LIVE`.
 - [ ] 5. Atlas Network Access for Render: explain the risk first. Render's outgoing addresses are shared with other customers in the region.
 - [ ] 6. Ask the owner before deploying. Render first, then put its address in `client/vercel.json`, then Vercel.
