@@ -29,4 +29,13 @@ export default ({ browser }) => ({
     await a.getByText('cannot change anything').waitFor()
     await a.context().close()
   },
+  'demo seller: looks and changes nothing': async (p) => {
+    await demo(p, 'Seller')
+    for (const page of ['/orders', '/products', '/reviews', '/profile']) {
+      await p.goto(SITE + '/seller' + page)
+      await p.getByText('You are using the shared demo seller.').waitFor()
+    }
+    await p.getByRole('main').getByRole('button', { name: /^Save/ }).first().click()
+    await p.locator('.toasts p').getByText('cannot change anything').waitFor()
+  },
 })

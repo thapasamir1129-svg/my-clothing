@@ -6,6 +6,7 @@ import { Order } from '../models/Order.js'
 import { Product } from '../models/Product.js'
 import { SubOrder } from '../models/SubOrder.js'
 import { ApiError } from '../utils/ApiError.js'
+import { sendLater } from './email.service.js'
 import { quietly, tell, tellSeller, tellWaiting } from './notification.service.js'
 
 const { trusted } = mongoose
@@ -123,7 +124,7 @@ export const tellCustomer = (part, status, shopName, reason, sendEmail) => quiet
   const { customer, email, address } = await Order.findById(part.order).select('customer email address').lean()
   const text = `${shopName}'s part of order ${part.number} is ${status}.${reason && ` Reason: ${reason}`}`
   if (customer) await tell(customer, text, `/account/orders/${part.number}`)
-  else await sendEmail({ to: email, subject: `Your order ${part.number}`, text: `Hello ${address.name},\n\n${text}\n\nMY CLOTHING` })
+  else sendLater(sendEmail, { to: email, subject: `Your order ${part.number}`, text: `Hello ${address.name},\n\n${text}\n\nMY CLOTHING` })
 })
 
 // Changes one part's status. Everything that follows from it happens in one transaction, or not at all.

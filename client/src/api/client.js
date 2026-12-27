@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { untilAwake } from './waking.js'
 
 // The API is on the same address as the site (Vite forwards /api in development, Vercel in production),
 // so login cookies are first-party.
@@ -35,3 +36,7 @@ api.interceptors.response.use((response) => response.data, async (error) => {
   }
   return api({ ...error.config, retried: true })
 })
+
+// Only reading waits for a sleeping server. post, put, patch and delete are sent once, so nothing is ever ordered twice.
+const getOnce = api.get
+api.get = (url, config) => untilAwake((timeout) => getOnce(url, { timeout, ...config }))

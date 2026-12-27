@@ -2,6 +2,7 @@ import { Router } from 'express'
 import * as c from '../controllers/checkout.controller.js'
 import * as qr from '../controllers/qr.controller.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
+import { limitDemoSeller } from '../middleware/demo.js'
 import { limitRequests } from '../middleware/security.js'
 import { validate } from '../middleware/validate.js'
 import { pageQuery } from '../validators/catalog.validators.js'
@@ -39,6 +40,6 @@ export function createCheckoutRoutes() {
 
   routes.get('/notifications', requireAuth, c.getNotifications)
   routes.get('/notifications/unread', requireAuth, c.getUnread)
-  routes.put('/notifications/read', requireAuth, c.putRead)
+  routes.put('/notifications/read', requireAuth, limitDemoSeller, c.putRead)
   return routes
 }

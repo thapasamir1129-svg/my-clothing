@@ -2,7 +2,7 @@ import { Router } from 'express'
 import * as qr from '../controllers/qr.controller.js'
 import * as seller from '../controllers/seller.controller.js'
 import { requireAuth, requireRole, requireShop } from '../middleware/auth.js'
-import { hideBuyers } from '../middleware/demo.js'
+import { hideBuyers, limitDemoSeller } from '../middleware/demo.js'
 import { validate } from '../middleware/validate.js'
 import * as v from '../validators/catalog.validators.js'
 import * as k from '../validators/checkout.validators.js'
@@ -11,7 +11,7 @@ import * as q from '../validators/qr.validators.js'
 
 export function createSellerRoutes() {
   const routes = Router()
-  routes.use(requireAuth, requireRole('seller'))
+  routes.use(requireAuth, requireRole('seller'), limitDemoSeller)
   routes.post('/apply', validate({ body: v.applyBody }), seller.apply)
   routes.get('/shop', seller.getShop)
   routes.post('/resubmit', requireShop(), validate({ body: v.resubmitBody }), seller.resubmit)

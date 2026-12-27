@@ -1,6 +1,7 @@
 import { AuditLog } from '../models/AuditLog.js'
 import { Complaint } from '../models/Complaint.js'
 import { ApiError } from '../utils/ApiError.js'
+import { logEmailError } from './email.service.js'
 import { tell, tellAdmins } from './notification.service.js'
 import { findShop } from './seller.service.js'
 
@@ -41,7 +42,7 @@ export async function answerComplaint(adminId, id, { reply, status }, sendEmail)
     emailed = await sendEmail({
       to: complaint.email, subject: `Re: ${complaint.subject}`,
       text: `Hello ${complaint.from},\n\n${reply}\n\nMY CLOTHING support\n\nYou wrote:\n${complaint.text}`,
-    }).then(() => true, (error) => { console.error('Reply email failed:', error.message); return false })
+    }).then(() => true, (error) => { logEmailError('Support reply', error); return false })
   }
   return { ...toFull(complaint), emailed }
 }

@@ -1,6 +1,7 @@
 import { ACCESS_COOKIE } from '../middleware/auth.js'
 import { isLimited } from '../middleware/demo.js'
 import * as auth from '../services/auth.service.js'
+import { logEmailError } from '../services/email.service.js'
 import * as sessions from '../services/session.service.js'
 import { ApiError } from '../utils/ApiError.js'
 
@@ -72,7 +73,7 @@ export async function changePassword(req, res) {
 // Replies before looking anything up, so neither the answer nor its timing shows whether the email has an account.
 export function forgotPassword(req, res) {
   res.json({ data: null })
-  auth.sendResetLink(req.valid.body.email, config(req)).catch((error) => console.error('Reset email failed:', error.message))
+  auth.sendResetLink(req.valid.body.email, config(req)).catch((error) => logEmailError('Reset email', error))
 }
 
 export async function resetPassword(req, res) {

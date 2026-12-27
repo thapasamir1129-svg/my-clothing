@@ -1,8 +1,11 @@
 import request from 'supertest'
 import { beforeEach, expect, test } from 'vitest'
 import { createAdminRoutes } from '../src/routes/admin.routes.js'
+import { createSellerRoutes } from '../src/routes/seller.routes.js'
 import { HIDDEN, hidePersonal } from '../src/middleware/demo.js'
 import { Complaint } from '../src/models/Complaint.js'
+import { Product } from '../src/models/Product.js'
+import { Seller } from '../src/models/Seller.js'
 import { Setting } from '../src/models/Setting.js'
 import { User } from '../src/models/User.js'
 import { A } from './auth-helpers.js'
@@ -68,6 +71,28 @@ test('nobody can take over a demo account', async () => {
   const normal = await ctx.signUp({ email: 'me@real.test' })
   await normal.agent.patch(`${A}/me`).send({ name: 'New name', phone: '9811111111' }).expect(200)
   expect((await normal.agent.get(`${A}/me`)).body.data.demo).toBeUndefined()
+})
+
+test('the demo seller can look at its shop but change nothing, and other sellers work as before', async () => {
+  const limits = (on) => { ctx.app.get('config').demoLimits = on }
+  limits(false)
+  const [demo, real] = [await ctx.shop('seller@myclothing.test'), await ctx.shop('real@shop.test')]
+  const [mine, theirs] = [await demo.add(), await real.add({ sku: 'REAL' })]
+  limits(true)
+  const changes = createSellerRoutes().stack.filter((l) => l.route).flatMap(({ route }) => Object.keys(route.methods).map((m) => [m, S + route.path])).filter(([m]) => m !== 'get')
+  expect(changes.length).toBeGreaterThan(12)
+  for (const [method, path] of [...changes, ['post', '/api/v1/complaints'], ['put', '/api/v1/notifications/read']]) {
+    const res = await demo.agent[method](path.replace(/:\w+/g, mine.id))
+    expect([path, res.status, res.body.error?.code]).toEqual([path, 403, 'DEMO_READ_ONLY'])
+  }
+  await demo.agent.patch(`${S}/shop`).send({ shopName: 'Hacked' }).expect(403)
+  await demo.agent.delete(`${S}/products/${mine.id}`).expect(403)
+  expect([await Seller.countDocuments({ shopName: 'Hacked' }), await Product.countDocuments({ _id: mine.id })]).toEqual([0, 1])
+  for (const path of ['shop', 'products', 'orders', 'stats', 'earnings', 'coupons', 'reviews']) await demo.agent.get(`${S}/${path}`).expect(200)
+
+  await real.agent.patch(`${S}/shop`).send({ shopName: 'New name' }).expect(200)
+  await real.agent.put('/api/v1/notifications/read').expect(200)
+  await real.agent.delete(`${S}/products/${theirs.id}`).expect(200)
 })
 
 test('on your own computer the demo admin is not limited', async () => {

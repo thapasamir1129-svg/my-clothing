@@ -8,7 +8,8 @@ import { Payment } from '../models/Payment.js'
 import { SubOrder } from '../models/SubOrder.js'
 import { ApiError } from '../utils/ApiError.js'
 import { canPay, publicOrder } from './customer-order.service.js'
-import { quietly, tell, tellAdmins, tellSeller } from './notification.service.js'
+import { sendLater } from './email.service.js'
+import { tell, tellAdmins, tellSeller } from './notification.service.js'
 import { movePart } from './order.service.js'
 
 const { trusted } = mongoose
@@ -108,10 +109,10 @@ async function savePaid(payment, { received, transactionId }, config) {
   ])
 }
 
-export const tellBuyer = (order, text, { sendEmail }) => Promise.all([
-  tell(order.customer, text, '/account/orders'),
-  quietly(() => sendEmail({ to: order.email, subject: `Your order ${order.number}`, text: `Hello ${order.address.name},\n\n${text}\n\nMY CLOTHING` })),
-])
+export const tellBuyer = (order, text, { sendEmail }) => {
+  sendLater(sendEmail, { to: order.email, subject: `Your order ${order.number}`, text: `Hello ${order.address.name},\n\n${text}\n\nMY CLOTHING` })
+  return tell(order.customer, text, '/account/orders')
+}
 
 // Cancels an order that was not paid in time, and puts its stock and its coupon back.
 async function release(order, config) {

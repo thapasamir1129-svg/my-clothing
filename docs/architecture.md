@@ -178,4 +178,4 @@
 - One change: a basic cart API moves into Phase 6, because "add to cart" needs it. Checkout stays in Phase 9.
 - **You will need:** MongoDB Atlas (Phase 3), an email provider (Phase 4), Cloudinary and real product photos (Phase 5).
 - **Later:** eSewa and Khalti test credentials (Phase 10), Render (Phase 12).
-- **Known risk:** free Render servers sleep when idle, so first loads are slow and timed jobs pause. Jobs will also run at startup.
+- **Known risk:** free Render servers sleep when idle, so first loads are slow and timed jobs pause. The website retries reading for about 90 seconds, and never retries a change such as an order. Jobs will also run at startup.
